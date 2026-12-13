@@ -1,6 +1,6 @@
 # Scenario catalog
 
-Scenarios are how the agents adapt to each site. The lead profiles the page, selects the scenarios whose rules match, ranks them by risk and briefs each agent. Core scenarios run on every site. The decision behind this design is [ADR-0009](adr/0009-adaptive-scenario-planning.md).
+Scenarios are how the agents adapt to each site. The lead profiles the page, selects the scenarios whose rules match, ranks them by risk and briefs each agent. Core scenarios run on every site. The decisions behind this design are [ADR-0009](adr/0009-adaptive-scenario-planning.md) and, for search, [ADR-0011](adr/0011-typing-in-search-fields.md).
 
 ## Site profile
 
@@ -14,16 +14,19 @@ Reconnaissance records each signal with the evidence that produced it.
 | Landing page | Few internal links, a hero section, prominent calls to action |
 | Web app | Client-side rendering, an application shell, little server-rendered content |
 | Form-centric page | Forms as the main content |
+| Search | A field classified as search under [ADR-0011](adr/0011-typing-in-search-fields.md), and whether it shows suggestions as the user types |
+| Language | The `lang` attribute, the language of the visible text, `hreflang` links and a language switcher |
 | Framework | Framework globals and attributes, for example `__NEXT_DATA__`, `__NUXT__` and `ng-version`, and the `generator` meta tag |
 | Rendering mode | Text present in the server's HTML compared with the text after scripts run |
-| Features | Forms, menus, tabs, accordions, dialogs, carousels, lazy-loaded media, infinite scroll, video, iframes, a language switcher, a consent banner, the share of third-party requests |
+| Features | Forms, menus, tabs, accordions, dialogs, carousels, lazy-loaded media, infinite scroll, video, iframes, a consent banner, the share of third-party requests |
 
 ## Safety classes
 
 | Class | What the scenario may do |
 |---|---|
 | `passive` | Observe only: the page load, the DOM, network, console and screenshots. |
-| `interactive` | Use the safe action vocabulary: scroll, hover, press Escape, resize, wait, and click classified UI controls. The network guard is active. |
+| `interactive` | Use the safe action vocabulary: scroll, hover, press Escape, resize, wait, and click classified UI controls. The network and navigation guards are active. |
+| `search` | Everything in `interactive`, plus typing a page-derived term and a no-results term into a field classified as search, then clearing it. Never submits ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
 | `load` | Generate load, only on local or verified targets ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
 
 ## Scenarios by agent
@@ -32,12 +35,13 @@ Reconnaissance records each signal with the evidence that produced it.
 
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
-| `visual.core` | Always | Broken images, visible error text, overlapping and clipped elements | `passive` |
+| `visual.core` | Always | Broken images, visible error text, encoding errors, untranslated keys, overlapping and clipped elements | `passive` |
 | `visual.lazy-media` | Lazy-loaded media or a long page | Scrolls in steps, waits for media, re-checks images and video posters | `interactive` |
 | `visual.carousel` | A carousel | Advances every slide with its own controls and checks each slide's images and text | `interactive` |
 | `visual.tabs-accordions` | Tabs or accordions | Opens each panel and checks that it renders without error text or empty content | `interactive` |
 | `visual.dialogs` | Buttons that open dialogs | Opens up to three dialogs and checks that each fits the viewport, shows content and closes | `interactive` |
-| `visual.price-rendering` | A product or product listing | Checks prices for rendering bugs: `NaN`, `undefined`, a missing currency, unformatted numbers | `passive` |
+| `visual.price-rendering` | A product or product listing | Checks prices for rendering bugs: `NaN`, `undefined`, a missing currency, unformatted numbers, an old price lower than the new one | `passive` |
+| `visual.search` | Search | Types both terms on the desktop profile and on one phone, and checks that suggestions and the empty state render without error text, clipping or overflow | `search` |
 
 ### `responsive`
 
@@ -53,17 +57,19 @@ Reconnaissance records each signal with the evidence that produced it.
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
 | `dom.core` | Always | Structure, semantics, accessibility tree, testability inventory and selector suggestions | `passive` |
+| `dom.seo` | Always | Title, meta description, canonical link, heading outline, `lang`, `hreflang`, robots meta tag and structured data validity | `passive` |
 | `dom.forms` | Forms | Labels, input types, `autocomplete`, required-field markup and a test ID for every field and button, without typing or submitting | `passive` |
 | `dom.dynamic-content` | Menus, tabs, accordions or dialogs | Inventories the elements that appear only after interaction and includes them in the suggestions | `interactive` |
 | `dom.repeated-items` | Lists of similar items, such as product cards | Suggests one stable test ID pattern per item instead of position-based selectors | `passive` |
 | `dom.in-page-links` | Links to fragments (`#section`) | Checks that every fragment points to an existing element | `passive` |
+| `dom.search` | Search | Types both terms in the shared desktop context and audits the search field and its suggestion list: accessible name, the combobox pattern, keyboard support and test IDs | `search` |
 
 ### `console`
 
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
 | `console.core` | Always | Collects errors and warnings during load and confirms them on a second load | `passive` |
-| `console.interaction-smoke` | Interactive controls | Runs the safe interactions and captures errors that appear only after them | `interactive` |
+| `console.interaction-smoke` | Interactive controls or search | Captures errors that appear only after the safe interactions and the search typing in the shared context | `interactive` |
 | `console.hydration` | A framework that renders on the server and the client | Flags hydration mismatch errors and warnings | `passive` |
 | `console.third-party` | A high share of third-party requests | Separates third-party noise from first-party errors | `passive` |
 
@@ -72,7 +78,10 @@ Reconnaissance records each signal with the evidence that produced it.
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
 | `network.core` | Always | Failed requests, 4xx and 5xx responses, slow and heavy responses, compression, caching, mixed content | `passive` |
+| `network.security-headers` | An HTML main document | Compares the main document's response headers with the OWASP Secure Headers Project, and flags headers that reveal software versions | `passive` |
+| `network.privacy-signals` | Always | Lists the cookies (names, domains and flags, never values) and third-party domains present before any consent choice, and checks whether a consent banner offers a reject option. Signals for review, not a legal assessment | `passive` |
 | `network.api-health` | `fetch`, XHR or GraphQL calls | Groups calls by endpoint and flags errors, GraphQL `errors`, invalid JSON and slow responses | `passive` |
+| `network.search` | Search | Analyzes the requests made while `dom.search` types: status, latency per keystroke, requests per character typed, and requests blocked by the safety policy | `passive` |
 | `network.lazy-requests` | Lazy content or infinite scroll | Captures the requests triggered by a bounded scroll | `interactive` |
 | `network.third-party-budget` | A high share of third-party requests | Measures requests, bytes and blocking time per third-party domain | `passive` |
 | `network.redirects` | A redirected main document | Checks the chain length and the upgrade to HTTPS | `passive` |
@@ -91,12 +100,12 @@ Reconnaissance records each signal with the evidence that produced it.
 
 | Page type | Scenarios ranked first |
 |---|---|
-| Product or product listing | `visual.price-rendering`, `visual.carousel`, `dom.repeated-items`, `performance.media-weight` |
+| Product or product listing | `visual.price-rendering`, `visual.carousel`, `dom.repeated-items`, `visual.search`, `performance.media-weight` |
 | Article | `visual.lazy-media`, `performance.media-weight`, `network.third-party-budget`, `responsive.sticky-coverage` |
 | Web app | `console.interaction-smoke`, `network.api-health`, `console.hydration`, `dom.dynamic-content` |
-| Documentation | `responsive.mobile-navigation`, `dom.in-page-links`, `responsive.core` |
-| Landing page | `performance.core`, `visual.core`, `responsive.core` |
-| Form-centric page | `dom.forms`, `responsive.core` |
+| Documentation | `dom.search`, `responsive.mobile-navigation`, `dom.in-page-links`, `responsive.core` |
+| Landing page | `performance.core`, `visual.core`, `responsive.core`, `dom.seo` |
+| Form-centric page | `dom.forms`, `responsive.core`, `network.privacy-signals` |
 
 ## Follow-ups
 
@@ -108,6 +117,7 @@ Agents add follow-ups on their own to scope a finding, within their budget (thre
 | A broken image | Re-checks it after scrolling and at another pixel ratio, and looks up its request on the evidence board | `visual` |
 | A console error after an interaction | Replays the interaction in a fresh context to confirm it | `console` |
 | An API error | Checks whether the same endpoint fails again on a second page load | `network` |
+| No suggestions after typing | Types the second term, then checks whether a suggestions request was sent, failed or was blocked by the safety policy | `dom`, `network` |
 | A poor Largest Contentful Paint | Identifies the LCP element and the chain of resources it waits for | `performance` |
 
 ## Adding a scenario
