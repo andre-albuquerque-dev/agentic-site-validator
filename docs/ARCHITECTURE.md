@@ -10,7 +10,7 @@ This document describes how Agentic Site Validator is built: its components, the
 - **Run locally with one command.** No telemetry. Claude is optional; every check works without it.
 - **Safe for the target:** single-page analysis, no crawling, only safe interactions, load testing only on verified targets.
 - **Safe for the user's machine:** bounded concurrency, timeouts, memory and disk limits.
-- **Private by design (LGPD):** data minimization, redaction and local retention.
+- **Private by design (LGPD):** one purpose, data minimization, redaction, masked screenshots, no consent on anyone's behalf and local retention ([PRIVACY.md](PRIVACY.md)).
 
 ## System context
 
@@ -40,8 +40,10 @@ flowchart LR
 | `engine/profile` | The site profiler used during reconnaissance: page type, technology and features. |
 | `engine/scenarios` | The scenario catalog, the risk-based planner and the executor of the safe action vocabulary. |
 | `engine/browser` | Playwright session pool, device profiles, readiness strategies, obstacle handling and in-page probes. |
-| `engine/llm` | Optional Claude client, Agent Skills loader, prompt assembly, structured outputs, token accounting. |
-| `engine/safety` | URL intake and public address check, click classifier, network guard, ownership verification for load tests, redaction, resource guard. |
+| `engine/llm` | Optional Claude client, prompt assembly from agent definitions and skills, structured outputs, token accounting. |
+| `engine/skills` | Skill registry (project, vendored and local skills), assignment rules, and validation and quarantine of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md)). |
+| `engine/safety` | URL intake and public address check, click classifier, search field classifier, network and navigation guards, ownership verification for load tests, redaction, screenshot masking, resource guard. |
+| `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
 | `engine/report` | Report schema, scoring and exporters (JSON and standalone HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |
 | `fixtures/site` | Local test site with known defects and one page per page type. Agents are tested against it on every pull request. |
@@ -100,6 +102,7 @@ Agents never call each other ([ADR-0008](adr/0008-orchestrator-and-evidence-boar
 | `board.observation` | any agent → board |
 | `agent.help`, `agent.result` | specialist → lead |
 | `judge.verdict` | judge → lead |
+| `skill.assigned`, `skill.drafted`, `skill.rejected` | lead → bus |
 
 ## Agent contract
 
@@ -111,6 +114,7 @@ interface AgentBrief {
   objective: string;
   scenarios: ScenarioRef[];      // chosen by the lead, with the reason
   techniques: string[];          // e.g. "re-check broken images after lazy load"
+  skills: SkillRef[];            // assigned skills, each with its source and reason
   expectedOutput: SchemaId;      // schema the result must satisfy
   budget: { timeMs: number; maxAttempts: number; maxFollowUps: number };
   profile: SiteProfile;          // what reconnaissance learned about the page
@@ -156,8 +160,8 @@ interface Observation {
 
 Agents treat their first observation as a hypothesis, not a verdict:
 
-- **Readiness ladder.** Wait for `load`, then a bounded `networkidle`, then DOM stability (no mutations for a short window), then scroll to trigger lazy content. Each rung is a recorded step.
-- **Obstacles.** Consent banners are dismissed with known patterns or hidden for screenshots, and the step is recorded. Bot challenges, authentication walls and geographic blocks are reported as such, never as site defects.
+- **Readiness ladder.** Wait for `load`, then a bounded quiet period with no new requests, measured by the tool (Playwright discourages its own `networkidle` state), then DOM stability (no mutations for a short window), then scroll to trigger lazy content. Each rung is a recorded step.
+- **Obstacles.** Consent banners are rejected when they offer a "reject" or "necessary only" control, otherwise hidden for screenshots, and never accepted ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). The step is recorded. Bot challenges, authentication walls and geographic blocks are reported as such, never as site defects.
 - **Verification.** A finding is `confirmed` only when it reproduces: a broken image is re-checked after lazy loading, a console error is re-observed on a second load, otherwise it is marked intermittent with lower confidence.
 - **Follow-ups.** An agent scopes a finding with bounded follow-up scenarios, such as finding the exact width where a layout breaks.
 - **Asking for help.** A blocked agent sends `agent.help`, and the lead answers with a directive instead of letting the agent guess.
@@ -171,6 +175,8 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - Claude is called through the official Anthropic TypeScript SDK and the Messages API, with the agent loop running locally, because the tools drive a local browser and the data must stay on the machine.
 - Model `claude-opus-5-5` with adaptive thinking. Effort per role: lead `high`, specialists `low`, judge `high`.
 - Agent results use structured outputs, validated again with schemas. Tools are typed and validated before they run.
+- Each agent's prompt is composed from `agents/shared.md`, its definition, its skills' names and descriptions, and the brief, in that order, so the stable prefix is cached.
+- The lead may add catalog skills to an agent and draft new skills, which code validates before use ([ADR-0012](adr/0012-lead-managed-skills.md)).
 - The lead may compose new scenarios from the safe action vocabulary. They pass the same schema and safety validation as catalog scenarios before they run ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
 - **Skills use progressive disclosure:** each agent's prompt carries only the name and description of its skills; the full `SKILL.md` loads when the agent activates the skill, and reference files only on demand. The stable prefix (system prompt and skill metadata) is cached, which keeps token usage low.
 - **Data minimization:** only structured, redacted findings and small evidence snippets are sent. Screenshots are sent only if the user opts into vision review.
@@ -183,8 +189,11 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 |---|---|
 | Private network | Only public addresses, checked on every redirect. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)). |
 | Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
-| Interactions | Only the safe action vocabulary: no typing, no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
-| Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers and URL tokens, before anything is stored or sent ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md)). |
+| Interactions | Only the safe action vocabulary: no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
+| Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard aborts any page change ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
+| Skills | Skills add knowledge, never permissions. Drafted skills are validated for format, forbidden instructions, personal data and copied page text before use ([ADR-0012](adr/0012-lead-managed-skills.md)). |
+| Consent | Optional cookies are never accepted; banners are rejected or hidden ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
+| Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
 | User's machine | Bounded browser contexts, per-agent and global timeouts, a memory ceiling, screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
 | Network exposure | The server listens on `127.0.0.1` only. |
@@ -198,6 +207,8 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - **Incidents:** findings from different agents that share a root cause, grouped.
 - **Devices:** screenshot gallery for the device matrix ([DEVICES.md](DEVICES.md)).
 - **Verdict:** score per area, benchmark comparison, prioritized fixes, and what could not be checked.
+- **Skills:** the skills each agent used, with the reason for each assignment, and any drafts with their validation result.
+- **Privacy:** categories of data collected, redactions by type, what was masked, how the consent banner was handled, typed search terms, what was sent to Claude, and when the report will be deleted.
 - **Exports:** versioned JSON and a standalone HTML file.
 
 ## Repository layout
@@ -209,6 +220,7 @@ apps/
 packages/
   engine/          orchestrator, agents, bus, board, profile, scenarios,
                    browser, llm, safety, report
+agents/            agent definitions and shared rules
 skills/            Agent Skills (vendored and project-authored)
 fixtures/
   site/            local site with known defects and one page per page type
@@ -219,7 +231,8 @@ docs/              architecture, agents, scenarios, skills, devices, roadmap, AD
 
 | Level | Tool | What it proves |
 |---|---|---|
-| Unit | Vitest | Pure logic: URL intake, address checks, scoring, redaction, click classification, planning, selector suggestions, retry policy. |
+| Unit | Vitest | Pure logic: URL intake, address checks, scoring, redaction, click and search field classification, planning, skill assignment and draft validation, selector suggestions, retry policy. |
+| Privacy golden test | Vitest + Playwright | Synthetic personal data seeded in the fixture site never appears in a report, a prompt or a drafted skill. |
 | Agent golden tests | Vitest + Playwright | Each agent finds the known defects in the fixture site and reports nothing on the clean page. |
 | Planning tests | Vitest + Playwright | Each fixture page type produces the expected site profile and plan, and unsafe elements are never clicked. |
 | End-to-end | Playwright | The app works for a user: start a run, follow it live, read and export the report. |

@@ -34,7 +34,7 @@ The report shows the total run time, every check performed, how long each agent 
 | **Performance** | Core Web Vitals, Lighthouse lab metrics and, on verified targets only, load tests |
 | **Judge** | Scores each area, compares the site with public benchmarks and writes the verdict |
 
-What each agent checks, how it troubleshoots and which skills it uses is in [docs/AGENTS.md](docs/AGENTS.md).
+Each agent is configured by a file in [`agents/`](agents/): its role, what it receives and never receives, what it knows, how it works, how it judges severity and what it returns. All of them share [one set of rules](agents/shared.md) for safety, privacy and evidence. Details are in [docs/AGENTS.md](docs/AGENTS.md).
 
 ### How they communicate
 
@@ -70,6 +70,7 @@ Three rules keep the team predictable ([ADR-0008](docs/adr/0008-orchestrator-and
 | `lead.directive` | lead → specialist | Retry with another strategy, skip a scenario, or stop |
 | `agent.result` | specialist → lead | Findings, metrics and coverage |
 | `judge.verdict` | judge → lead | Scores, grade, benchmark comparison and top fixes |
+| `skill.assigned`, `skill.drafted` | lead → event log | Which skills each agent received and why, and skills the lead drafted |
 
 ### A run, step by step
 
@@ -121,7 +122,7 @@ Core scenarios run on every site. The profile adds the scenarios that matter for
 | An online store | Price rendering, every carousel slide, one test ID pattern per product card, image weight |
 | A news article or blog | Lazy-loaded media, third-party weight, sticky elements covering the text on phones |
 | A single-page app | Errors after interactions, API health, hydration errors, elements that appear only after a click |
-| A documentation site | Mobile navigation, links to sections that do not exist |
+| A documentation site | Search suggestions, mobile navigation, links to sections that do not exist |
 | A landing page | Core Web Vitals, visual and responsive checks first |
 | A form-centric page | Labels, input types and test IDs for every field, without typing or submitting |
 
@@ -140,7 +141,8 @@ flowchart LR
 
 - **Follow-ups.** When overflow appears on some phones only, the responsive agent scans the widths in between to find exactly where the layout breaks. When a console error follows a click, the console agent replays the click in a fresh browser context to confirm it.
 - **Coverage.** Every agent reports what it ran, what it skipped and why, and which limits it reached.
-- **Safe actions only.** Agents scroll, hover, press Escape, resize the window, wait, and click UI controls such as menus, tabs, accordions, carousel arrows and dialog buttons. They never type, submit forms, download files, click buy, pay, delete, subscribe or log-in controls, or leave the page. After the page loads, any request that could change data is aborted and reported.
+- **Safe actions only.** Agents scroll, hover, press Escape, resize the window, wait, and click UI controls such as menus, tabs, accordions, carousel arrows and dialog buttons. They never submit forms, download files, click buy, pay, delete, subscribe or log-in controls, or leave the page. After the page loads, any request that could change data is aborted and reported.
+- **Typing only in search.** When a field is identified as search, agents type two neutral terms, one taken from the page and one that matches nothing, to check suggestions and empty states. They never press Enter, click a suggestion or type anywhere else ([ADR-0011](docs/adr/0011-typing-in-search-fields.md)).
 - **Bounded autonomy.** By default, each agent runs at most 10 scenarios, 3 follow-ups per finding and 20 interactions per scenario, within the run's time budget.
 
 ### Troubleshooting before a verdict
@@ -150,11 +152,34 @@ flowchart LR
 - **Blocked is not broken.** A bot challenge, a login wall or a geographic block is reported as blocked, never as a site defect.
 - **Retry with limits.** Retries use backoff and a circuit breaker. When the budget runs out, the agent returns `inconclusive` with the reason instead of guessing.
 
+### Skills: what the agents know
+
+Each agent's expertise comes from skills in the open [Agent Skills format](https://agentskills.io/specification): 22 written for this project, plus six vendored from `addyosmani/web-quality-skills`. [docs/SKILLS.md](docs/SKILLS.md) describes each one and where its knowledge comes from.
+
+| Group | Skills |
+|---|---|
+| QA practice, shared | `evidence-and-reproduction`, `defect-reporting`, `exploratory-heuristics`, `systematic-troubleshooting` |
+| Privacy, mandatory | `privacy-guard`, plus `privacy-signals` for the network agent |
+| Lead | `qa-orchestration`, `skill-authoring` |
+| Specialists | `visual-defect-detection`, `interface-guidelines`, `responsive-audit`, `testability-selectors`, `forms-audit`, `search-testing`, `console-triage`, `network-triage`, `security-headers`, `performance-diagnosis`, `load-testing-safety` |
+| Judge | `site-rating-rubric` |
+| When the page calls for them | `ecommerce-quality`, `i18n-quality`, `forms-audit`, `search-testing` |
+
+**The lead manages skills.** It gives each agent the skills its definition lists and those that match the page, such as `ecommerce-quality` on a store. With Claude, it can add any catalog skill to an agent, and draft a new skill when the page has a feature no skill covers. Drafts contain general knowledge only, are validated by code, are used only in that run, and you decide whether to keep them ([ADR-0012](docs/adr/0012-lead-managed-skills.md)). Skills add knowledge, never permissions.
+
+### QA approach
+
+- **Risk-based:** scenarios are ranked by the impact of a defect on that type of page times its likelihood.
+- **Explicit oracles:** every finding says how we know it is a problem: a standard such as WCAG 2.2 or Core Web Vitals, or an inconsistency (FEW HICCUPPS).
+- **Coverage heuristics:** the product elements of the Heuristic Test Strategy Model, Nielsen's usability heuristics, boundaries and equivalence classes.
+- **Reproduce, then confirm:** confidence follows the reproduction rate; intermittent findings are labeled.
+- **Severity is not priority:** severity is the impact, confidence the strength of evidence, and priority the judge's order of fixing.
+
 ### Where Claude fits
 
 Every check runs on open-source tooling such as Playwright, Lighthouse and axe-core, and planning works on rules, so the tool runs every check without an AI model. Claude is optional ([ADR-0002](docs/adr/0002-deterministic-checks-with-optional-llm.md)). When you configure it:
 
-- The lead diagnoses failures and can compose extra scenarios from the same safe actions. Each one is validated before it runs.
+- The lead diagnoses failures, can compose extra scenarios from the same safe actions, and can add or draft skills. Each scenario and draft is validated before use.
 - Specialists explain root causes and suggest fixes in plain language.
 - The judge writes the verdict and cites a finding ID for every claim.
 
@@ -171,6 +196,17 @@ The tool accepts any public website, with any stack and in any language ([ADR-00
 - **Slow or heavy sites** get partial results with reasons when a limit is reached, instead of a failed run.
 - **Stated gaps.** Content inside cross-origin iframes and closed shadow roots cannot be inspected, and the report says so.
 
+## Privacy and the LGPD
+
+The tool is built to comply with Brazil's data protection law (LGPD) by design ([PRIVACY.md](docs/PRIVACY.md)):
+
+- **One purpose:** the technical quality of the page. Personal data on a page is never collected on purpose, listed or used to describe people.
+- **Minimum data:** no form values, cookie values or response bodies; short redacted snippets only; screenshots with form fields masked.
+- **No consent on anyone's behalf:** agents reject or hide cookie banners and never accept optional cookies.
+- **Local:** reports stay on your machine, with a retention limit. No telemetry.
+- **Claude is opt-in:** only redacted findings are sent, and the report says what was sent.
+- **Transparent:** every report has a privacy section listing what was collected, redacted and masked.
+
 ## Principles
 
 - **Local-first and private.** Runs on your machine with no telemetry. Reports stay local, and personal data and secrets are redacted (LGPD).
@@ -184,7 +220,9 @@ The tool accepts any public website, with any stack and in any language ([ADR-00
 | [Architecture](docs/ARCHITECTURE.md) | Components, life of a run, messages, agent contract, safety and privacy |
 | [Agents](docs/AGENTS.md) | What each agent checks, its scenarios, what it shares on the board and which skills it uses |
 | [Scenario catalog](docs/SCENARIOS.md) | Site profile signals, scenarios per agent, priorities by page type and follow-ups |
-| [Skills and tooling](docs/SKILLS.md) | Every skill and library, with source, license and evidence of adoption |
+| [Agent definitions](agents/) | Each agent's configuration and prompt, and the shared rules |
+| [Skills and tooling](docs/SKILLS.md) | Every skill at a high level, which agent loads it, and every library, with source, license and adoption |
+| [Privacy](docs/PRIVACY.md) | What a run collects and never collects, consent banners, retention and your role under the LGPD |
 | [Device matrix](docs/DEVICES.md) | The eight device profiles and where each value comes from |
 | [Decision records](docs/adr/) | Why the main technical decisions were made |
 | [Roadmap](docs/ROADMAP.md) | Stages and acceptance criteria |
