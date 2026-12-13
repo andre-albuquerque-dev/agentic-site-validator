@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, slug } from './docs-checks.ts';
+
+const skill = (fields: string, body = '# Title\n\nText.\n\n## References\n\n- x\n') =>
+  `---\n${fields}\n---\n${body}`;
+const goodSkill = skill(
+  'name: privacy-guard\ndescription: Redacts personal data. Use when handling page evidence.\nlicense: Apache-2.0\nmetadata:\n  version: "1.0"',
+);
+
+const agent = (overrides: Record<string, string> = {}) => {
+  const fields: Record<string, string> = {
+    id: 'visual',
+    name: 'Visual agent',
+    role: 'specialist',
+    area: 'visual',
+    version: '2',
+    claude:
+      '\n  model: claude-haiku-5-5\n  effort: low\n  thinking: adaptive\n  max-output-tokens: 2000\n  token-budget: 15000\n  escalation: { model: claude-sonnet-5-5, effort: medium }',
+    context: 'own',
+    'safety-classes': '[passive]',
+    scenarios: '[visual.core]',
+    skills: '\n  always: [privacy-guard]',
+    budget: '{}',
+    outputs: '[agent-result@1]',
+    ...overrides,
+  };
+  const yaml = Object.entries(fields)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n');
+  return { fileName: 'visual.md', text: `---\n${yaml}\n---\nPrompt.\n` };
+};
+const catalog = new Set(['visual.core']);
+const messages = (problems: { message: string }[]) => problems.map((p) => p.message);
+
+describe('checkSkill', () => {
+  it('accepts a valid skill', () => {
+    expect(checkSkill('privacy-guard', goodSkill)).toEqual([]);
+  });
+
+  it('rejects a name that does not match its folder', () => {
+    expect(messages(checkSkill('other', goodSkill))).toContain(
+      'name "privacy-guard" does not match folder "other"',
+    );
+  });
+
+  it('rejects unknown keys, a wrong license and a missing References section', () => {
+    const text = skill('name: x\ndescription: Does x. Use when y.\nlicense: MIT\nowner: me', '# T\n');
+    expect(messages(checkSkill('x', text))).toEqual([
+      'unknown frontmatter key "owner"',
+      'license is "MIT", expected Apache-2.0',
+      'no "## References" section',
+    ]);
+  });
+
+  it('rejects CR line endings and duplicate YAML keys', () => {
+    expect(messages(checkSkill('x', goodSkill.replaceAll('\n', '\r\n')))[0]).toMatch(/CR characters/);
+    expect(messages(checkSkill('x', skill('name: x\nname: y')))[0]).toMatch(/YAML error/);
+  });
+
+  it('warns when the description does not say when to use the skill', () => {
+    const text = skill('name: x\ndescription: Does x.\nlicense: Apache-2.0');
+    expect(checkSkill('x', text)).toEqual([
+      {
+        file: 'skills/x/SKILL.md',
+        message: 'description does not say when to use the skill',
+        level: 'warning',
+      },
+    ]);
+  });
+});
+
+describe('checkAgents', () => {
+  it('accepts a valid agent', () => {
+    expect(checkAgents([agent()], ['privacy-guard'], catalog)).toEqual([]);
+  });
+
+  it('rejects an unknown model and a missing escalation', () => {
+    const claude =
+      '\n  model: claude-haiku-9\n  effort: low\n  thinking: adaptive\n  max-output-tokens: 2000\n  token-budget: 15000';
+    expect(messages(checkAgents([agent({ claude })], ['privacy-guard'], catalog))).toEqual([
+      'claude.model "claude-haiku-9" is not a known model',
+      'a specialist needs a valid claude.escalation model and effort',
+    ]);
+  });
+
+  it('rejects an output limit above the budget', () => {
+    const claude =
+      '\n  model: claude-haiku-5-5\n  effort: low\n  thinking: adaptive\n  max-output-tokens: 20000\n  token-budget: 15000\n  escalation: { model: claude-sonnet-5-5, effort: medium }';
+    expect(messages(checkAgents([agent({ claude })], ['privacy-guard'], catalog))).toEqual([
+      'claude.max-output-tokens exceeds claude.token-budget',
+    ]);
+  });
+
+  it('requires privacy-guard and known skills and scenarios', () => {
+    const a = agent({ skills: '\n  always: [made-up]', scenarios: '[visual.nope]' });
+    expect(messages(checkAgents([a], ['privacy-guard'], catalog))).toEqual([
+      'privacy-guard is not always loaded',
+      'unknown skill "made-up"',
+      'unknown scenario "visual.nope"',
+      'catalog scenario "visual.core" is not listed',
+      'not used by any agent',
+    ]);
+  });
+});
+
+describe('Markdown helpers', () => {
+  it('builds GitHub anchors, numbering repeated headings', () => {
+    expect([
+      ...anchors('# How it works\n## Step 1: plan\n## Step 1: plan\n```\n# not a heading\n```\n'),
+    ]).toEqual(['how-it-works', 'step-1-plan', 'step-1-plan-1']);
+    expect(slug('`agents/` and **skills**')).toBe('agents-and-skills');
+  });
+
+  it('finds link targets outside code', () => {
+    expect(linkTargets('See [a](docs/A.md#x) and `[b](c.md)`.\n```\n[d](e.md)\n```')).toEqual([
+      'docs/A.md#x',
+    ]);
+  });
+
+  it('reads scenario IDs from catalog table rows', () => {
+    expect([...scenarioIds('| `visual.core` | Always |\n| other |\n| `dom.search-a11y` | x |')]).toEqual([
+      'visual.core',
+      'dom.search-a11y',
+    ]);
+  });
+});
