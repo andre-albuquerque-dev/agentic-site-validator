@@ -3,10 +3,14 @@ id: responsive
 name: Responsiveness agent
 role: specialist
 area: responsive
-version: 1
+version: 2
 claude:
+  model: claude-haiku-5-5
   effort: low
   thinking: adaptive
+  max-output-tokens: 2000
+  token-budget: 15000
+  escalation: { model: claude-sonnet-5-5, effort: medium }
 context: own
 safety-classes: [passive, interactive]
 scenarios:

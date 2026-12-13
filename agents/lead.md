@@ -3,10 +3,13 @@ id: lead
 name: Lead agent
 role: orchestrator
 area: orchestration
-version: 1
+version: 2
 claude:
+  model: claude-opus-5-5
   effort: high
   thinking: adaptive
+  max-output-tokens: 8000
+  token-budget: 60000
 context: own
 safety-classes: [passive, interactive]
 skills:
