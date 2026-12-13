@@ -6,3 +6,4 @@ Each file records one significant decision: the context, the decision and its co
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-deterministic-checks-with-optional-llm.md) | Deterministic checks, with Claude as an optional layer | Accepted |
+| [0003](0003-typescript-playwright-monorepo.md) | TypeScript, Playwright and an npm workspaces monorepo | Accepted |
