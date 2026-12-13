@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
+- **Amended by:** [ADR-0014](0014-model-effort-and-token-budget-per-role.md) (model, effort and token budget per role)
 
 ## Context
 
@@ -30,10 +31,10 @@ When credentials are present in the user's environment, Claude adds:
 ### How Claude is integrated
 
 - **Messages API with a local agent loop,** through the official Anthropic TypeScript SDK. The orchestration is code-controlled, the tools drive a browser on the user's machine, and run data stays local.
-- **Model:** `claude-opus-5-5` with adaptive thinking. Effort is always set explicitly, per role: `high` for `lead` and `judge`, `low` for specialists.
+- **Model and effort per role,** always set explicitly, with adaptive thinking: the lead on `claude-opus-5-5` at `high`, the judge on `claude-sonnet-5-5` at `medium`, specialists on `claude-haiku-5-5` at `low`. Superseded in detail by [ADR-0014](0014-model-effort-and-token-budget-per-role.md), which also sets token budgets.
 - **Structured outputs** for agent results, validated again with Zod at the boundary.
 - **Tools are typed and validated before they run.** There is no shell tool, and navigation cannot leave the target origin.
-- **Refusals are handled:** every response checks `stop_reason` before reading content, and requests opt into the API's server-side refusal fallbacks.
+- **Refusals are handled:** every response checks `stop_reason` before reading content, and requests opt into the API's server-side refusal fallbacks where the model offers them ([ADR-0014](0014-model-effort-and-token-budget-per-role.md#refusals)).
 - **Prompt caching** of the stable prefix: tool definitions, the system prompt and skill metadata.
 - **Credentials come from the environment** (`ant auth login` or `ANTHROPIC_API_KEY`). The app never stores them.
 - **Token usage is shown per agent** in the report.
