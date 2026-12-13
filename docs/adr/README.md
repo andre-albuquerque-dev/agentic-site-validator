@@ -15,3 +15,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0009](0009-adaptive-scenario-planning.md) | Agents plan their scenarios from the site profile | Accepted |
 | [0010](0010-accept-any-public-website.md) | Accept any public website | Accepted |
 | [0011](0011-typing-in-search-fields.md) | Agents may type in search fields, and never submit | Accepted |
+| [0012](0012-lead-managed-skills.md) | The lead assigns skills, and can draft new ones | Accepted |
