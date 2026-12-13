@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the URL you validated if it is public, and the options you used.
+      placeholder: |
+        1. Run ...
+        2. Validate https://example.com with ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version, and whether Claude was enabled.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or report excerpt
+      description: Remove any personal data or secrets before pasting.
+      render: text
