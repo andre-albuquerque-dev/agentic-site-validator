@@ -11,3 +11,6 @@ Each file records one significant decision: the context, the decision and its co
 | [0005](0005-local-first-privacy-and-lgpd.md) | Local-first privacy, aligned with the LGPD | Accepted |
 | [0006](0006-agent-skills-format-and-vendoring-policy.md) | Agent Skills format and vendoring policy | Accepted |
 | [0007](0007-protected-main-and-review-flow.md) | Protected `main` and the review flow | Accepted |
+| [0008](0008-orchestrator-and-evidence-board.md) | Agents coordinate through the lead and share an evidence board | Accepted |
+| [0009](0009-adaptive-scenario-planning.md) | Agents plan their scenarios from the site profile | Accepted |
+| [0010](0010-accept-any-public-website.md) | Accept any public website | Accepted |

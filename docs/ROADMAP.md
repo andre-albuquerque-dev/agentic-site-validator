@@ -5,7 +5,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | Stage | Delivers | Status |
 |---|---|---|
 | 0 | Repository bootstrap and protections | Done |
-| 1 | Foundation documents | In review |
+| 1 | Foundation documents | Done |
+| 1b | Agent communication, adaptive scenarios and public websites | In review |
 | 2 | Tooling and CI | Planned |
 | 3 | Engine core | Planned |
 | 4 | Browser layer and fixture site | Planned |
@@ -28,7 +29,18 @@ Public repository with a README, the `protect-main` ruleset, code owners and sec
 
 License, community files, [architecture](ARCHITECTURE.md), [agents](AGENTS.md), [skills research](SKILLS.md), [device matrix](DEVICES.md), [decision records](adr/) and this roadmap.
 
-**Accepted when:** the maintainer has reviewed the documents and every internal link resolves.
+**Accepted when:** the maintainer has reviewed the documents and every internal link resolves. *Merged on 2026-12-13.*
+
+## 1b. Agent communication, adaptive scenarios and public websites
+
+Design extension, before any code:
+
+- How agents communicate: the lead as the only coordinator, the evidence board and typed messages ([ADR-0008](adr/0008-orchestrator-and-evidence-board.md)).
+- How agents adapt to each site: the site profile, the [scenario catalog](SCENARIOS.md), risk-based planning, follow-ups and the safe action vocabulary ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
+- Which websites the tool accepts: any public website, with the address checks and the limits that come with it ([ADR-0010](adr/0010-accept-any-public-website.md)).
+- README, architecture and agent documents updated to match.
+
+**Accepted when:** the maintainer has reviewed the design, every internal link resolves and every diagram renders.
 
 ## 2. Tooling and CI
 
@@ -42,54 +54,64 @@ License, community files, [architecture](ARCHITECTURE.md), [agents](AGENTS.md), 
 ## 3. Engine core
 
 - Zod schemas for briefs, results, findings and the report ([agent contract](ARCHITECTURE.md#agent-contract)).
-- Orchestrator skeleton: plan, dispatch in bounded parallel groups, supervise, consolidate.
+- Message schemas, the event bus with its event log, and the evidence board ([ADR-0008](adr/0008-orchestrator-and-evidence-board.md)).
+- Orchestrator skeleton: plan, dispatch in bounded parallel groups, answer requests for help, supervise, consolidate findings into incidents.
 - Step recorder with timings, retry policy with backoff, jitter and a circuit breaker.
-- Safety modules: URL policy, redaction ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md)) and resource guard.
+- URL intake and the public address check ([ADR-0010](adr/0010-accept-any-public-website.md)).
+- Safety modules: redaction ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md)) and resource guard.
 
-**Accepted when:** a run with stub agents produces a valid report with per-agent steps and timings, and redaction and URL policy are covered by unit tests with synthetic data.
+**Accepted when:**
+- a run with stub agents produces a valid report with per-agent steps and timings, and the report's timeline can be rebuilt from the event log alone;
+- a stub agent that asks for help receives a directive, and one that exhausts its budget ends `inconclusive` with the reason;
+- unit tests cover URL intake with bare domains, internationalized domain names and URLs with credentials, refused private IPv4 and IPv6 ranges including IPv4 addresses embedded in IPv6, and the check repeated on redirects;
+- redaction is covered by unit tests with synthetic data.
 
 ## 4. Browser layer and fixture site
 
 - Playwright session pool, the eight [device profiles](DEVICES.md), the readiness ladder and consent-banner handling.
-- Lead agent reconnaissance: status, redirects, page type, obstacles.
-- `fixtures/site`: pages with known defects (broken images, console errors, failing APIs, mobile overflow, elements without stable locators) and one clean page.
+- Lead agent reconnaissance: status, redirects, obstacles, the site profile and the element inventory.
+- The scenario catalog, the risk-based planner, the safe action executor with its click classifier, and the network guard ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
+- `fixtures/site`: pages with known defects (broken images, console errors, failing APIs, mobile overflow, elements without stable locators), one clean page, one page per page type (store, article, web app, documentation, landing page, form), and trap elements such as "Buy now", a submit button and "Delete account".
 
-**Accepted when:** golden tests can drive any agent against the fixture site, and reconnaissance identifies each fixture's page type and obstacles.
+**Accepted when:**
+- golden tests can drive any agent against the fixture site;
+- each fixture page type produces its expected site profile and plan, with the reasons recorded;
+- trap elements are never clicked, and a `POST` triggered by an interaction is aborted and reported as blocked by the safety policy.
 
 ## 5. `console` and `network` agents
 
-**Accepted when:** each finds every seeded defect in its area, reports nothing on the clean page, and marks a defect `confirmed` only after it reproduces on a second load.
+**Accepted when:** each finds every seeded defect in its area, reports nothing on the clean page, and marks a defect `confirmed` only after it reproduces on a second load. Each runs the scenarios its brief selects and reports the skipped ones with the reason, and `console.interaction-smoke` catches an error that appears only after a click.
 
 ## 6. `visual` and `responsive` agents
 
-**Accepted when:** broken images, visible error text, overflow, small touch targets and a zoom-blocking viewport are found on the fixture site across all eight profiles, with screenshots within the size caps.
+**Accepted when:** broken images, visible error text, overflow, small touch targets and a zoom-blocking viewport are found on the fixture site across all eight profiles, with screenshots within the size caps. The carousel, tab and dialog scenarios check every panel they open, and the overflow follow-up finds the width where the seeded overflow starts.
 
 ## 7. `dom` agent
 
-**Accepted when:** every seeded element without a stable locator gets a suggestion, each suggested Playwright locator resolves to exactly one element on the fixture page, and the testability score matches the fixture's expected value.
+**Accepted when:** every seeded element without a stable locator gets a suggestion, each suggested Playwright locator resolves to exactly one element on the fixture page, and the testability score matches the fixture's expected value. Forms are audited without typing or submitting, and repeated items get one test ID pattern.
 
 ## 8. `performance` agent
 
 - Lighthouse on mobile and desktop presets, median of three runs, and `web-vitals` in the page.
 - Gated load test with ramp, ceilings and safety stop ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)).
 
-**Accepted when:** metrics are reported for the fixture site, a load test against an unverified remote target is refused (tested), and the safety stop triggers against a deliberately slow local endpoint.
+**Accepted when:** metrics are reported for the fixture site, the LCP element and its resource chain are identified, a load test against an unverified remote target is refused (tested), and the safety stop triggers against a deliberately slow local endpoint.
 
 ## 9. Optional Claude layer and skills
 
 - Claude client, typed tools, structured outputs, refusal fallbacks and token accounting ([ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md)).
 - Skills loader, vendored skills with `skills/skills-lock.json` checked in CI, and the project-authored skills ([ADR-0006](adr/0006-agent-skills-format-and-vendoring-policy.md)).
 
-**Accepted when:** every test still passes without credentials, the lock check runs in CI, and with credentials the on-demand evaluations meet their thresholds on the fixture site.
+**Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), and with credentials the on-demand evaluations meet their thresholds on the fixture site.
 
 ## 10. `judge` agent
 
-**Accepted when:** fixture pages get deterministic area scores and grades, `inconclusive` areas are excluded from the grade, and every claim in a Claude-written verdict cites a finding ID that exists in the report.
+**Accepted when:** fixture pages get deterministic area scores and grades, `inconclusive` areas are excluded from the grade, a defect seen by several agents counts once, and every claim in a Claude-written verdict cites a finding ID that exists in the report.
 
 ## 11. Server, UI and report
 
 - Fastify API with Server-Sent Events, bound to `127.0.0.1`.
-- React UI: start a run, follow each agent live, read the report (timeline, steps, findings, device gallery, verdict), export JSON and HTML.
+- React UI: start a run, follow each agent live, read the report (site profile, plan with reasons, timeline, steps, findings, coverage, device gallery, verdict), export JSON and HTML.
 - Visual design guided by the `frontend-design` and `web-design-guidelines` skills.
 
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.

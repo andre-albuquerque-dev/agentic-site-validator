@@ -1,21 +1,22 @@
 # Agents
 
-Eight agents validate a page: one lead, six specialists and one judge. This document specifies what each one does, how it troubleshoots, what it returns and which [skills](SKILLS.md) it uses. The runtime contract (briefs, results, findings) is in [ARCHITECTURE.md](ARCHITECTURE.md#agent-contract).
+Eight agents validate a page: one lead, six specialists and one judge. This document specifies what each one does, which scenarios it can choose, what it shares with the other agents, how it troubleshoots and which [skills](SKILLS.md) it uses. The runtime contract (briefs, results, findings) is in [ARCHITECTURE.md](ARCHITECTURE.md#agent-contract), and the scenario catalog in [SCENARIOS.md](SCENARIOS.md).
 
 ## Rules every agent follows
 
 1. **Evidence or it did not happen.** Every finding carries evidence: a selector, a screenshot crop, a request or a console entry. A finding without evidence is dropped.
 2. **Verify before the verdict.** First observations are hypotheses. A finding becomes `confirmed` only when it reproduces. Otherwise it stays `likely` or `possible`.
 3. **Blocked is not broken.** Bot challenges, authentication walls and geographic blocks are reported as such, never as site defects.
-4. **Stay within budget.** Each agent has a time budget and a maximum number of attempts. When they run out, it returns `inconclusive` with the reason instead of guessing.
+4. **Adapt within budget.** Each agent runs the scenarios in its brief and adds follow-ups when a finding needs scoping, within its time, attempt and follow-up budgets. When a budget runs out, it returns `inconclusive` with the reason instead of guessing.
 5. **Explain in plain language.** Each finding says what is wrong, why it matters, how to fix it, and links a reference (WCAG, web.dev, MDN, Playwright docs).
-6. **Observe, don't interfere.** Agents never submit forms, never replay requests that change data, and never leave the target origin.
+6. **Interact safely.** Agents only scroll, hover, press Escape, resize, wait and click classified UI controls. They never type, submit forms, download files, click purchase, account or delete controls, or leave the page. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
+7. **Talk through the lead and the board.** Agents never call each other. They take instructions only from the lead, ask the lead for help when blocked, and share facts only on the evidence board ([ADR-0008](adr/0008-orchestrator-and-evidence-board.md)).
 
 ## Overview
 
 | Agent | Area | Runs | Claude adds |
 |---|---|---|---|
-| `lead` | Orchestration | First and throughout | Adaptive plan, briefs, failure diagnosis |
+| `lead` | Orchestration | First and throughout | Extra scenarios from the safe actions, failure diagnosis |
 | `visual` | Visual integrity | Parallel group | Optional screenshot review (vision, opt-in) |
 | `responsive` | Responsiveness | Parallel group | Cross-device interpretation |
 | `dom` | DOM and testability | Parallel group | Naming of selector suggestions |
@@ -24,18 +25,47 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 | `performance` | Performance and stress | Alone, to keep metrics clean | Prioritized optimization advice |
 | `judge` | Rating | Last | Evidence-grounded verdict |
 
+## How a specialist works
+
+Each specialist repeats the same loop for every scenario in its brief:
+
+1. **Observe.** Run the scenario's steps and collect observations.
+2. **Hypothesize.** Turn each anomaly into a candidate finding.
+3. **Verify.** Try to reproduce the candidate, look for related evidence on the board, and add a follow-up when the finding needs scoping, such as the exact width where a layout breaks.
+4. **Decide.** Record the finding as `confirmed`, `likely` or `possible`, publish what other agents can use, and move to the next scenario.
+
+When something blocks it, such as an overlay that cannot be dismissed or a page that never settles, the agent sends `agent.help` and follows the lead's `lead.directive`. Its result includes its coverage: the scenarios it ran, the ones it skipped and why, and the caps it reached.
+
+## What agents share on the board
+
+Reconnaissance puts the site profile and the element inventory on the board. Specialists add the facts other agents can use. Reading the board is opportunistic: an agent uses what is already there, and the lead correlates everything once all specialists have finished.
+
+| Observation | Published by | Read by | Used to |
+|---|---|---|---|
+| `site.profile` | `lead` | Every agent | Adapt scenarios, readiness and thresholds to the page |
+| `page.elements` | `lead` | Specialists | Find the UI controls that scenarios may click, and the navigation to compare across devices |
+| `network.request.failed` | `network`, or any agent that sees one in its own browser context | `visual`, `console`, `performance` | Link a broken image, a console error or a slow paint to the request behind it |
+| `console.error` | `console` | `network`, `visual` | Link a CORS error to its request, or visible error text to an exception |
+| `layout.issue` | `visual`, `responsive` | `visual`, `responsive`, `dom` | Tell a defect that appears everywhere from one that appears only on some devices |
+| `screenshot` | `visual`, `responsive` | `visual`, the report | Opt-in vision review and the device gallery |
+| `page.blocked` | Any agent | Every agent, `lead` | Stop spending budget when a bot challenge, a login wall or the safety policy blocks the page |
+
 ## `lead`: orchestration
 
-**Mission:** plan the run, brief each specialist, supervise and consolidate.
+**Mission:** profile the page, plan the run, brief each specialist, supervise, and consolidate the results.
 
-**Reconnaissance** (one navigation): HTTP status, redirect chain, page type (static or single-page app), consent banner, bot challenge, authentication wall, `robots.txt` (informational).
+**Reconnaissance** (one navigation): HTTP status, redirect chain, TLS, consent banner, bot challenge, authentication wall, `robots.txt` (informational). It builds the [site profile](SCENARIOS.md#site-profile) (page type, technology and features, each with its evidence) and the element inventory, and publishes both on the board.
 
-**Planning techniques:**
-- Risk-based ordering. A single-page app gets a longer readiness ladder, a consent banner is dismissed before visual checks, and a bot challenge stops the run with a clear explanation.
-- Parallel groups under the resource limits. `console`, `network` and `dom` share one desktop page load. `responsive` and `visual` use their own contexts. `performance` runs alone, because parallel load would distort its measurements.
-- Each brief states the objective, the techniques to apply, the expected output schema and the budget.
+**Planning:**
+- Selects the scenarios whose rules match the profile from the [catalog](SCENARIOS.md), and ranks them by risk: the impact of a defect on that type of page times the likelihood suggested by the profile. The plan records why each scenario was chosen or skipped.
+- Adapts readiness to the page: a client-rendered app gets a longer readiness ladder, a consent banner is dismissed before visual checks, and a bot challenge stops the run with a clear explanation.
+- Orders agents into parallel groups under the resource limits. `console`, `network` and `dom` share one desktop page load. `responsive` and `visual` use their own contexts. `performance` runs alone, because parallel load would distort its measurements.
+- Each brief states the objective, the scenarios, the techniques to apply, the expected output schema and the budget.
+- With Claude enabled, it may compose extra scenarios from the safe actions. They must pass the same schema and safety validation as catalog scenarios.
 
-**Supervision:** when a specialist fails or times out, the lead retries with an alternative strategy (a different readiness rung or a fresh context), accepts partial results, or marks the area `inconclusive` with the reason.
+**Supervision:** answers `agent.help`, failures and timeouts with a directive: retry with an alternative strategy (a different readiness rung or a fresh context), skip a scenario, accept partial results, or mark the area `inconclusive` with the reason.
+
+**Consolidation:** groups findings that share evidence (the same URL, selector or console entry) into incidents, so the judge does not count one root cause twice.
 
 **Skills:** `qa-orchestration` (project), `web-quality-audit` (addyosmani).
 
@@ -50,7 +80,9 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 - Layout: overlapping text or interactive elements, clipped text (overflow hidden without an ellipsis), elements pushed outside the viewport, zero-size interactive elements, empty sections, broken embeds.
 - Accessibility signals that show as visual defects (axe-core): low contrast, images without text alternatives.
 
-**Troubleshooting:** re-check after scrolling and a short idle period to rule out lazy loading; take two screenshots to rule out animation artifacts.
+**Scenarios:** `visual.core` on every page; `visual.lazy-media`, `visual.carousel`, `visual.tabs-accordions`, `visual.dialogs` and `visual.price-rendering` when the profile calls for them ([catalog](SCENARIOS.md#visual)).
+
+**Troubleshooting:** re-checks after scrolling and a short idle period to rule out lazy loading; takes two screenshots to rule out animation artifacts; re-checks a broken image at another pixel ratio and looks up its request on the board.
 
 **Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 
@@ -74,7 +106,9 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 
 **Engines:** WebKit for Apple devices and Chromium for Android and desktop, as in Playwright's device registry. WebKit emulation is close to Safari but not identical, and the report says so.
 
-**Troubleshooting:** compare devices to tell breakpoint-specific problems from global ones; re-run a device that failed in a fresh context.
+**Scenarios:** `responsive.core` on every page; `responsive.mobile-navigation`, `responsive.sticky-coverage` and `responsive.orientation` when the profile calls for them ([catalog](SCENARIOS.md#responsive)).
+
+**Troubleshooting:** compares devices to tell breakpoint-specific problems from global ones; re-runs a device that failed in a fresh context; when overflow appears on some devices only, scans the widths in between to find where the layout breaks.
 
 **Skills:** `responsive-audit` (project), `web-design-guidelines` (Vercel).
 
@@ -97,6 +131,8 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 
 **Metric:** testability score, the share of interactive elements with a resilient locator.
 
+**Scenarios:** `dom.core` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items` and `dom.in-page-links` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting.
+
 **Skills:** `testability-selectors` (project), `playwright` (OpenAI), `accessibility` (addyosmani).
 
 **References:** Playwright locators and best practices; Testing Library query priority; WAI-ARIA Authoring Practices.
@@ -112,7 +148,9 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 - Severity: an uncaught first-party exception is `major`; a third-party warning is `minor` or `info`.
 - Plain-language explanation: what it means, the likely cause and how to fix it, with an MDN reference.
 
-**Troubleshooting:** a second load separates persistent errors from intermittent ones; a bounded interaction smoke test (scrolling, opening menus) surfaces errors that appear only after interaction.
+**Scenarios:** `console.core` on every page; `console.interaction-smoke`, `console.hydration` and `console.third-party` when the profile calls for them ([catalog](SCENARIOS.md#console)).
+
+**Troubleshooting:** a second load separates persistent errors from intermittent ones; the interaction smoke test surfaces errors that appear only after interaction; an error caused by an interaction is confirmed by replaying it in a fresh context.
 
 **Skills:** `console-triage` (project), `best-practices` (addyosmani).
 
@@ -129,9 +167,11 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 - Slow requests (time to first byte and total time above thresholds) and large payloads (scripts, styles and images above budget).
 - Text responses without compression, static assets with missing or weak caching, mixed content, redirect chains, excessive third-party requests.
 
+**Scenarios:** `network.core` on every page; `network.api-health`, `network.lazy-requests`, `network.third-party-budget` and `network.redirects` when the profile calls for them ([catalog](SCENARIOS.md#network)).
+
 **Privacy:** response bodies are not stored by default. Headers are redacted, and API errors keep only small sanitized snippets.
 
-**Troubleshooting:** a failed `GET` is re-observed on a second page load. Requests are never replayed, so nothing that changes data is ever sent twice.
+**Troubleshooting:** a failed `GET` is re-observed on a second page load. Requests are never replayed, so nothing that changes data is ever sent twice. A request aborted by the network guard during an interaction is reported as blocked by the safety policy, not as a failure.
 
 **Skills:** `network-triage` (project), `performance` (addyosmani).
 
@@ -151,6 +191,10 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 
 **Field data (optional):** Chrome UX Report p75 values for the origin, when the user provides an API key.
 
+**Scenarios:** `performance.core` on every page; `performance.interaction`, `performance.media-weight` and `performance.infinite-scroll` when the profile calls for them; `performance.load-test` only on verified targets, with the user's confirmation ([catalog](SCENARIOS.md#performance)).
+
+**Troubleshooting:** when Largest Contentful Paint is poor, identifies the LCP element and the chain of resources it waits for, using the requests on the board.
+
 **Skills:** `performance` and `core-web-vitals` (addyosmani), `web-perf` (Cloudflare), `load-testing-safety` (project).
 
 **References:** web.dev Core Web Vitals thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75); Lighthouse scoring documentation; Chrome UX Report documentation.
@@ -158,6 +202,8 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 ## `judge`: rating
 
 **Mission:** decide how good the site is, and explain why.
+
+**Input:** the incidents consolidated by the lead, the metrics and the coverage of every agent.
 
 **Scoring:**
 - Each area gets a 0–100 score from its findings (severity and confidence weights) and metrics (for example, Core Web Vitals thresholds).
