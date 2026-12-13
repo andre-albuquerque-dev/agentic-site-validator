@@ -3,10 +3,13 @@ id: judge
 name: Judge agent
 role: judge
 area: rating
-version: 1
+version: 2
 claude:
-  effort: high
+  model: claude-sonnet-5-5
+  effort: medium
   thinking: adaptive
+  max-output-tokens: 4000
+  token-budget: 25000
 context: none
 safety-classes: []
 skills:

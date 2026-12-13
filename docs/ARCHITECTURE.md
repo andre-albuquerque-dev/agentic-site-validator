@@ -173,7 +173,8 @@ Agents treat their first observation as a hypothesis, not a verdict:
 See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 
 - Claude is called through the official Anthropic TypeScript SDK and the Messages API, with the agent loop running locally, because the tools drive a local browser and the data must stay on the machine.
-- Model `claude-opus-5-5` with adaptive thinking. Effort per role: lead `high`, specialists `low`, judge `high`.
+- **Model and effort per role** ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)): lead on `claude-opus-5-5` at `high` effort, judge on `claude-sonnet-5-5` at `medium`, specialists on `claude-haiku-5-5` at `low`, with escalation of a single task to `claude-sonnet-5-5` after two invalid outputs or a request for help. Thinking is adaptive on all of them.
+- **Token budgets:** each agent has a maximum output per call and a token budget per run. Claude is called only when there are findings to explain or an ambiguity to resolve, with one batched call per agent. When a budget runs out, the remaining findings stay deterministic and are marked as not explained.
 - Agent results use structured outputs, validated again with schemas. Tools are typed and validated before they run.
 - Each agent's prompt is composed from `agents/shared.md`, its definition, its skills' names and descriptions, and the brief, in that order, so the stable prefix is cached.
 - The lead may add catalog skills to an agent and draft new skills, which code validates before use ([ADR-0012](adr/0012-lead-managed-skills.md)).
@@ -181,7 +182,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - **Skills use progressive disclosure:** each agent's prompt carries only the name and description of its skills; the full `SKILL.md` loads when the agent activates the skill, and reference files only on demand. The stable prefix (system prompt and skill metadata) is cached, which keeps token usage low.
 - **Data minimization:** only structured, redacted findings and small evidence snippets are sent. Screenshots are sent only if the user opts into vision review.
 - Authentication comes from the user's environment (`ant auth login` or `ANTHROPIC_API_KEY`). The app never stores credentials.
-- The report shows token usage per agent.
+- The report shows tokens, cache hits, escalations and cost per agent and per model.
 
 ## Safety and privacy
 

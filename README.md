@@ -183,6 +183,16 @@ Every check runs on open-source tooling such as Playwright, Lighthouse and axe-c
 - Specialists explain root causes and suggest fixes in plain language.
 - The judge writes the verdict and cites a finding ID for every claim.
 
+Each role uses the smallest model that does its job well, to keep cost low ([ADR-0014](docs/adr/0014-model-effort-and-token-budget-per-role.md)):
+
+| Agent | Model | Effort | Token budget per run |
+|---|---|---|---|
+| Lead | Claude Opus 5.5 | high | 60,000 |
+| Judge | Claude Sonnet 5.5 | medium | 25,000 |
+| Six specialists | Claude Haiku 5.5 | low | 15,000 each |
+
+Claude is called only when there are findings to explain, in one batched call per agent, and a clean page costs no specialist tokens. The report shows tokens and cost per agent.
+
 Only redacted findings are sent to Claude. Screenshots are sent only if you opt in.
 
 ## Any public website

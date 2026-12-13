@@ -33,16 +33,18 @@ Each agent is defined by a file in [`agents/`](../agents/): YAML frontmatter wit
 
 ## Overview
 
-| Agent | Area | Runs | Claude adds |
-|---|---|---|---|
-| `lead` | Orchestration | First and throughout | Extra scenarios from the safe actions, failure diagnosis |
-| `visual` | Visual integrity | Parallel group | Optional screenshot review (vision, opt-in) |
-| `responsive` | Responsiveness | Parallel group | Cross-device interpretation |
-| `dom` | DOM and testability | Parallel group | Naming of selector suggestions |
-| `console` | Console | Parallel group | Root-cause explanations |
-| `network` | Network | Parallel group | API failure diagnosis |
-| `performance` | Performance and stress | Alone, to keep metrics clean | Prioritized optimization advice |
-| `judge` | Rating | Last | Evidence-grounded verdict |
+| Agent | Area | Runs | Claude adds | Model and effort |
+|---|---|---|---|---|
+| `lead` | Orchestration | First and throughout | Extra scenarios from the safe actions, failure diagnosis | Opus 5.5, high |
+| `visual` | Visual integrity | Parallel group | Optional screenshot review (vision, opt-in) | Haiku 5.5, low |
+| `responsive` | Responsiveness | Parallel group | Cross-device interpretation | Haiku 5.5, low |
+| `dom` | DOM and testability | Parallel group | Naming of selector suggestions | Haiku 5.5, low |
+| `console` | Console | Parallel group | Root-cause explanations | Haiku 5.5, low |
+| `network` | Network | Parallel group | API failure diagnosis | Haiku 5.5, low |
+| `performance` | Performance and stress | Alone, to keep metrics clean | Prioritized optimization advice | Haiku 5.5, low |
+| `judge` | Rating | Last | Evidence-grounded verdict | Sonnet 5.5, medium |
+
+Specialists escalate a single task to Sonnet 5.5 after two invalid outputs or a request for help. Token budgets and the reasons for each model are in [ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md).
 
 ## How a specialist works
 

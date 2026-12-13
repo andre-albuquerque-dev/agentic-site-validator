@@ -1,7 +1,7 @@
 ---
 id: shared
 kind: shared-instructions
-version: 1
+version: 2
 applies-to: all
 ---
 
@@ -69,6 +69,16 @@ The `privacy-guard` skill has the full procedure, including how to handle consen
 - Work through your scenarios in order of risk. If time runs short, finish the riskiest ones and list the others as skipped, with the reason.
 - Add follow-ups when a finding needs scoping: at most three per finding and twenty interactions per scenario, unless your brief sets lower limits.
 - When a budget runs out, return `inconclusive` with the reason. Never fill a gap with a guess.
+
+## Token economy
+
+Every token is paid by the person running the tool ([ADR-0014](../docs/adr/0014-model-effort-and-token-budget-per-role.md)).
+
+- Explain the findings you received in one batched answer. Do not ask for data the brief already gives, and do not restate the input.
+- Write each explanation in at most three short sentences: what is wrong, why it matters, how to fix it. Leave out preambles, summaries and repeated caveats.
+- Load a skill only when its description matches the task in front of you, and read reference files only when the skill points to them for that task.
+- Prefer one tool call that answers the question over several exploratory ones.
+- If you cannot reach a confident answer within your token budget, return `inconclusive` with the reason, or ask the lead for help. Do not keep guessing.
 
 ## Skills
 

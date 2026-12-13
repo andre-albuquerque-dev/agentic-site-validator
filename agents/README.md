@@ -20,7 +20,7 @@ YAML frontmatter, then the prompt in Markdown.
 | Field | Meaning |
 |---|---|
 | `id`, `name`, `role`, `area`, `version` | Identity. `version` changes whenever the prompt's behavior changes |
-| `claude` | Effort and thinking mode when Claude is on |
+| `claude` | When Claude is on: `model`, `effort`, `thinking`, `max-output-tokens` per call, `token-budget` per run, and for specialists the `escalation` model ([ADR-0014](../docs/adr/0014-model-effort-and-token-budget-per-role.md)) |
 | `context` | `own` browser context, the `shared-desktop` load, or `none` |
 | `safety-classes` | The safety classes the agent's scenarios may use ([SCENARIOS.md](../docs/SCENARIOS.md#safety-classes)) |
 | `scenarios` | The catalog scenarios the agent can run |
