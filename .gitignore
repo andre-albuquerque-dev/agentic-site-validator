@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# Local run data: reports, screenshots and traces stay on your machine.
+runs/
+test-results/
+playwright-report/
