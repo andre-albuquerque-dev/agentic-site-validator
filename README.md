@@ -2,7 +2,7 @@
 
 > Multi-agent website quality validation. A lead agent coordinates specialist agents that check visual integrity, responsiveness, DOM testability, console, network and performance, and a judge agent rates the site from the full report.
 
-🚧 **Status: early development.** This README describes the target product. The architecture and roadmap arrive through reviewed pull requests.
+🚧 **Status: early development.** This README describes the target product. Progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What it will do
 
@@ -33,10 +33,21 @@ Every check runs on open-source tooling such as Playwright, Lighthouse and axe-c
 - **Safe by default.** Single-page analysis, resource limits that protect your computer, and load testing only on targets whose ownership is verified.
 - **Engineered like a product.** Typed contracts, tests against a fixture site with known defects, and CI on every pull request.
 
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Components, life of a run, agent contract, safety and privacy |
+| [Agents](docs/AGENTS.md) | What each of the eight agents checks, how it troubleshoots and which skills it uses |
+| [Skills and tooling](docs/SKILLS.md) | Every skill and library, with source, license and evidence of adoption |
+| [Device matrix](docs/DEVICES.md) | The eight device profiles and where each value comes from |
+| [Decision records](docs/adr/) | Why the main technical decisions were made |
+| [Roadmap](docs/ROADMAP.md) | Stages and acceptance criteria |
+
 ## Contributing
 
-`main` is protected. Every change, including the maintainer's, goes through a branch and a reviewed pull request.
+`main` is protected. Every change, including the maintainer's, goes through a branch and a reviewed pull request. See the [contributing guide](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
 
 ## License
 
-Apache License 2.0, added with the first pull request.
+[Apache License 2.0](LICENSE). Third-party skills and libraries keep their own licenses, listed in [docs/SKILLS.md](docs/SKILLS.md).

@@ -1,0 +1,13 @@
+# Architecture decision records
+
+Each file records one significant decision: the context, the decision and its consequences. The format follows Michael Nygard's [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), as described in [ADR-0001](0001-record-architecture-decisions.md).
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-deterministic-checks-with-optional-llm.md) | Deterministic checks, with Claude as an optional layer | Accepted |
+| [0003](0003-typescript-playwright-monorepo.md) | TypeScript, Playwright and an npm workspaces monorepo | Accepted |
+| [0004](0004-load-testing-only-on-verified-targets.md) | Load testing only on verified targets | Accepted |
+| [0005](0005-local-first-privacy-and-lgpd.md) | Local-first privacy, aligned with the LGPD | Accepted |
+| [0006](0006-agent-skills-format-and-vendoring-policy.md) | Agent Skills format and vendoring policy | Accepted |
+| [0007](0007-protected-main-and-review-flow.md) | Protected `main` and the review flow | Accepted |
