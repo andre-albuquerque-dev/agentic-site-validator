@@ -1,13 +1,14 @@
 # Architecture
 
-This document describes how Agentic Site Validator is built: its components, the life of a validation run, the contract every agent follows, and the safety, privacy and resource guarantees. Decisions behind it are recorded in [`docs/adr/`](adr/).
+This document describes how Agentic Site Validator is built: its components, the life of a validation run, how agents communicate, the contract every agent follows, and the safety, privacy and resource guarantees. Decisions behind it are recorded in [`docs/adr/`](adr/).
 
 ## Goals and constraints
 
-- **Validate one public page** across six areas (visual integrity, responsiveness, DOM testability, console, network, performance) and rate it.
+- **Validate any public page** across six areas (visual integrity, responsiveness, DOM testability, console, network, performance) and rate it ([ADR-0010](adr/0010-accept-any-public-website.md)).
+- **Adapt to each site:** agents choose their scenarios from the site's profile ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
 - **Explain the run:** total duration, what each agent checked, the steps it took, how long it took and why it reached its verdict.
 - **Run locally with one command.** No telemetry. Claude is optional; every check works without it.
-- **Safe for the target:** single-page analysis, no crawling, load testing only on verified targets.
+- **Safe for the target:** single-page analysis, no crawling, only safe interactions, load testing only on verified targets.
 - **Safe for the user's machine:** bounded concurrency, timeouts, memory and disk limits.
 - **Private by design (LGPD):** data minimization, redaction and local retention.
 
@@ -34,42 +35,71 @@ flowchart LR
 | `packages/engine` | Everything that performs a validation. Usable without the UI, which keeps a future CLI and CI usage cheap. |
 | `engine/orchestrator` | Runtime of the lead agent: reconnaissance, run plan, dispatch, supervision, consolidation. |
 | `engine/agents` | The six specialist agents and the judge agent. |
+| `engine/bus` | Typed messages, the run's event log, and the feed for live progress. |
+| `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
+| `engine/profile` | The site profiler used during reconnaissance: page type, technology and features. |
+| `engine/scenarios` | The scenario catalog, the risk-based planner and the executor of the safe action vocabulary. |
 | `engine/browser` | Playwright session pool, device profiles, readiness strategies, obstacle handling and in-page probes. |
 | `engine/llm` | Optional Claude client, Agent Skills loader, prompt assembly, structured outputs, token accounting. |
-| `engine/safety` | URL policy, ownership verification for load tests, redaction, resource guard. |
+| `engine/safety` | URL intake and public address check, click classifier, network guard, ownership verification for load tests, redaction, resource guard. |
 | `engine/report` | Report schema, scoring and exporters (JSON and standalone HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |
-| `fixtures/site` | Local test site with known defects. Agents are tested against it on every pull request. |
+| `fixtures/site` | Local test site with known defects and one page per page type. Agents are tested against it on every pull request. |
 
 ## Life of a run
 
 ```mermaid
 sequenceDiagram
-  participant U as User
+  autonumber
+  actor U as User
   participant L as Lead agent
+  participant B as Evidence board
   participant S as Specialist agents
   participant J as Judge agent
-  U->>L: URL and options
-  L->>L: URL policy and reconnaissance
-  L->>L: Run plan: agents, order, budgets, briefs
+  U->>L: URL or domain
+  L->>L: URL intake and public address check
+  L->>B: recon.completed (site profile)
+  L->>L: plan.created (scenarios, budgets, reasons)
   par Bounded parallel groups
-    L->>S: Brief (objective, techniques, expected output, budget)
-    S->>S: Preflight, checks, verification, retries
-    S-->>L: Result (status, steps, findings, metrics)
+    L->>S: agent.brief
+    S->>B: board.observation
+    B-->>S: observations from other agents
+    S-->>L: agent.help (when blocked)
+    L->>S: lead.directive
+    S-->>L: agent.result (findings, metrics, coverage)
   end
-  L->>L: Supervise: retry, change strategy or mark inconclusive
-  L->>J: Consolidated results
-  J-->>L: Scores, grade, benchmark comparison, top fixes
-  L-->>U: Report, live events, timings
+  L->>L: Consolidation into incidents
+  L->>J: Incidents, metrics and coverage
+  J-->>L: judge.verdict
+  L-->>U: Report and live timeline
 ```
 
-1. **URL policy.** Only `http` and `https`. Private and loopback addresses are refused unless the user explicitly allows local targets. The URL is normalized and redirects are followed with a limit.
-2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, page type (static or single-page app), consent banners, bot challenges and authentication walls.
-3. **Run plan.** The lead agent selects agents, orders them into parallel groups that respect the resource limits, and writes a brief for each one: objective, techniques to apply, expected output schema, time budget and retry budget.
-4. **Specialists run.** Each agent records every step with its status, attempt number and duration.
-5. **Supervision.** When an agent fails or times out, the lead agent retries with an alternative strategy, accepts partial results, or marks the area `inconclusive` with the reason. A blocked page is never reported as a broken page.
-6. **Judgment.** The judge agent scores each area, compares the results with public benchmarks and writes the verdict.
-7. **Persistence.** The report is saved locally and the UI receives the final event.
+1. **URL intake.** A full URL or a bare domain is normalized. Every resolved address must be public, and the check repeats on each redirect; local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)).
+2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, consent banners, bot challenges and authentication walls, and builds the **site profile**: page type, technology and features, each with its evidence.
+3. **Plan.** The lead selects the applicable scenarios from the [catalog](SCENARIOS.md), ranks them by risk, orders agents into parallel groups within the resource limits, and writes a brief for each one: objective, scenarios, techniques, expected output schema, time budget and retry budget. The plan records why each scenario was chosen or skipped.
+4. **Specialists run.** Each agent runs its scenarios, adds follow-ups to scope findings, publishes observations to the board, reads the observations of others to correlate evidence, and records every step with its status, attempt number and duration.
+5. **Supervision.** When an agent asks for help, fails or times out, the lead answers with a directive: retry with an alternative strategy, skip a scenario, accept partial results, or mark the area `inconclusive` with the reason. A blocked page is never reported as a broken page.
+6. **Consolidation.** The lead groups findings that share evidence (the same URL, selector or console entry) into incidents, so one root cause is not counted twice.
+7. **Judgment.** The judge agent scores each area, compares the results with public benchmarks and writes the verdict.
+8. **Persistence.** The report is saved locally and the UI receives the final event.
+
+## How agents communicate
+
+Agents never call each other ([ADR-0008](adr/0008-orchestrator-and-evidence-board.md)):
+
+- **Coordination is hub and spoke.** Only the lead sends briefs and directives; specialists report steps, requests for help and results back to it.
+- **Evidence is shared on the board.** Observations are typed and append-only. Any agent can publish them and read those of others, for example to link a broken image to the failed request for it.
+- **Every message is typed and logged** with the run ID, sender, sequence number and timestamp. The live UI and the report's timeline come from the same event log, after redaction.
+
+| Message | From → to |
+|---|---|
+| `run.started`, `plan.created`, `run.completed` | lead → bus |
+| `recon.completed` | lead → board |
+| `agent.brief`, `lead.directive` | lead → specialist |
+| `agent.step` | specialist → bus |
+| `board.observation` | any agent → board |
+| `agent.help`, `agent.result` | specialist → lead |
+| `judge.verdict` | judge → lead |
 
 ## Agent contract
 
@@ -79,10 +109,11 @@ Every agent receives a brief and returns a result. Both are validated with schem
 interface AgentBrief {
   agentId: AgentId;
   objective: string;
+  scenarios: ScenarioRef[];      // chosen by the lead, with the reason
   techniques: string[];          // e.g. "re-check broken images after lazy load"
   expectedOutput: SchemaId;      // schema the result must satisfy
-  budget: { timeMs: number; maxAttempts: number };
-  recon: Reconnaissance;         // what the lead agent learned about the page
+  budget: { timeMs: number; maxAttempts: number; maxFollowUps: number };
+  profile: SiteProfile;          // what reconnaissance learned about the page
 }
 
 interface AgentResult {
@@ -94,6 +125,7 @@ interface AgentResult {
   steps: Step[];                 // name, status, attempt, durationMs, note
   findings: Finding[];
   metrics: Record<string, number>;
+  coverage: Coverage;            // scenarios run, skipped and why, caps reached
   llm?: { inputTokens: number; outputTokens: number };
 }
 
@@ -107,7 +139,16 @@ interface Finding {
   evidence: Evidence[];          // selector, screenshot crop, request, console entry
   recommendation: string;
   references: string[];          // WCAG, web.dev, MDN, ...
+  scenarioId?: string;
   devices?: DeviceId[];
+}
+
+interface Observation {
+  id: string;
+  type: ObservationType;         // e.g. 'network.request.failed', 'console.error'
+  source: AgentId;
+  data: unknown;                 // validated by the schema for its type
+  at: string;
 }
 ```
 
@@ -118,8 +159,10 @@ Agents treat their first observation as a hypothesis, not a verdict:
 - **Readiness ladder.** Wait for `load`, then a bounded `networkidle`, then DOM stability (no mutations for a short window), then scroll to trigger lazy content. Each rung is a recorded step.
 - **Obstacles.** Consent banners are dismissed with known patterns or hidden for screenshots, and the step is recorded. Bot challenges, authentication walls and geographic blocks are reported as such, never as site defects.
 - **Verification.** A finding is `confirmed` only when it reproduces: a broken image is re-checked after lazy loading, a console error is re-observed on a second load, otherwise it is marked intermittent with lower confidence.
+- **Follow-ups.** An agent scopes a finding with bounded follow-up scenarios, such as finding the exact width where a layout breaks.
+- **Asking for help.** A blocked agent sends `agent.help`, and the lead answers with a directive instead of letting the agent guess.
 - **Retries.** Exponential backoff with jitter, per-step timeouts, and a per-agent circuit breaker. When the budget runs out, the agent returns `inconclusive` with the reason.
-- **With Claude enabled,** a failed step is diagnosed by the model through typed, gated tools such as `dismiss_overlay`, `scroll_page`, `wait_for_selector` and `reload_with_strategy`. There is no shell tool, and navigation cannot leave the target origin.
+- **With Claude enabled,** a failed step is diagnosed by the model through typed, gated tools such as `dismiss_overlay`, `scroll_page`, `wait_for_selector` and `reload_with_strategy`. There is no shell tool, and navigation cannot leave the target page.
 
 ## Optional LLM layer
 
@@ -128,6 +171,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - Claude is called through the official Anthropic TypeScript SDK and the Messages API, with the agent loop running locally, because the tools drive a local browser and the data must stay on the machine.
 - Model `claude-opus-5-5` with adaptive thinking. Effort per role: lead `high`, specialists `low`, judge `high`.
 - Agent results use structured outputs, validated again with schemas. Tools are typed and validated before they run.
+- The lead may compose new scenarios from the safe action vocabulary. They pass the same schema and safety validation as catalog scenarios before they run ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
 - **Skills use progressive disclosure:** each agent's prompt carries only the name and description of its skills; the full `SKILL.md` loads when the agent activates the skill, and reference files only on demand. The stable prefix (system prompt and skill metadata) is cached, which keeps token usage low.
 - **Data minimization:** only structured, redacted findings and small evidence snippets are sent. Screenshots are sent only if the user opts into vision review.
 - Authentication comes from the user's environment (`ant auth login` or `ANTHROPIC_API_KEY`). The app never stores credentials.
@@ -137,7 +181,9 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 
 | Concern | Guarantee |
 |---|---|
-| Target safety | One page per run, no crawling, a clear `User-Agent` suffix, `robots.txt` shown as information. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
+| Private network | Only public addresses, checked on every redirect. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)). |
+| Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
+| Interactions | Only the safe action vocabulary: no typing, no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
 | Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers and URL tokens, before anything is stored or sent ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
 | User's machine | Bounded browser contexts, per-agent and global timeouts, a memory ceiling, screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
@@ -146,10 +192,12 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 ## Report
 
 - **Header:** URL, date, total duration, grade, whether Claude was used.
-- **Timeline:** one bar per agent with duration and attempts.
-- **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics.
+- **Site profile and plan:** what the lead detected, with evidence, and which scenarios ran or were skipped, and why.
+- **Timeline:** one bar per agent with duration and attempts, built from the event log.
+- **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics and coverage.
+- **Incidents:** findings from different agents that share a root cause, grouped.
 - **Devices:** screenshot gallery for the device matrix ([DEVICES.md](DEVICES.md)).
-- **Verdict:** score per area, benchmark comparison and prioritized fixes.
+- **Verdict:** score per area, benchmark comparison, prioritized fixes, and what could not be checked.
 - **Exports:** versioned JSON and a standalone HTML file.
 
 ## Repository layout
@@ -159,20 +207,22 @@ apps/
   server/          Fastify API, SSE, static hosting
   web/             React + Vite UI
 packages/
-  engine/          orchestrator, agents, browser, llm, safety, report
+  engine/          orchestrator, agents, bus, board, profile, scenarios,
+                   browser, llm, safety, report
 skills/            Agent Skills (vendored and project-authored)
 fixtures/
-  site/            local site with known defects, used by tests
-docs/              architecture, agents, skills, devices, roadmap, ADRs
+  site/            local site with known defects and one page per page type
+docs/              architecture, agents, scenarios, skills, devices, roadmap, ADRs
 ```
 
 ## Testing strategy
 
 | Level | Tool | What it proves |
 |---|---|---|
-| Unit | Vitest | Pure logic: scoring, redaction, URL policy, selector suggestions, retry policy. |
+| Unit | Vitest | Pure logic: URL intake, address checks, scoring, redaction, click classification, planning, selector suggestions, retry policy. |
 | Agent golden tests | Vitest + Playwright | Each agent finds the known defects in the fixture site and reports nothing on the clean page. |
+| Planning tests | Vitest + Playwright | Each fixture page type produces the expected site profile and plan, and unsafe elements are never clicked. |
 | End-to-end | Playwright | The app works for a user: start a run, follow it live, read and export the report. |
 | LLM evaluations | Fixture expectations | Claude-assisted agents keep their precision. They run on demand, since they cost tokens. |
 
-CI runs lint, type checking, unit, golden and end-to-end tests, a license check and a dependency audit on every pull request.
+CI runs lint, type checking, unit, golden, planning and end-to-end tests, a license check and a dependency audit on every pull request.
