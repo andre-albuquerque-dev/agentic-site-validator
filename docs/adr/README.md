@@ -14,3 +14,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0008](0008-orchestrator-and-evidence-board.md) | Agents coordinate through the lead and share an evidence board | Accepted |
 | [0009](0009-adaptive-scenario-planning.md) | Agents plan their scenarios from the site profile | Accepted |
 | [0010](0010-accept-any-public-website.md) | Accept any public website | Accepted |
+| [0011](0011-typing-in-search-fields.md) | Agents may type in search fields, and never submit | Accepted |

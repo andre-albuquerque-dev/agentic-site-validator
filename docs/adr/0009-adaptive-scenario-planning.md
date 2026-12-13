@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
+- **Amended by:** [ADR-0011](0011-typing-in-search-fields.md), which lets agents type in search fields
 
 ## Context
 
@@ -45,7 +46,7 @@ A click is refused when the element:
 - is a submit button or sits inside a form;
 - has an accessible name that matches the multi-language deny list, such as "buy", "pay", "checkout", "add to cart", "delete", "subscribe", "log in", "sign up", "comprar", "pagar", "adicionar ao carrinho", "excluir", "assinar", "entrar" or "cadastrar".
 
-Typing into fields, submitting forms, downloading files and leaving the page are never allowed.
+Submitting forms, downloading files and leaving the page are never allowed. Typing is allowed only in fields classified as search, under the rules of [ADR-0011](0011-typing-in-search-fields.md).
 
 ### 6. Network guard during interactions
 
