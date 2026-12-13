@@ -7,7 +7,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 0 | Repository bootstrap and protections | Done |
 | 1 | Foundation documents | Done |
 | 1b | Agent communication, adaptive scenarios and public websites | Done |
-| 1c | Agent configuration, skills, search typing and privacy rules | In review |
+| 1c | Agent configuration, skills, search typing and privacy rules | Done |
+| 1d | Model, effort and token budget per role | In review |
 | 2 | Tooling and CI | Planned |
 | 3 | Engine core | Planned |
 | 4 | Browser layer and fixture site | Planned |
@@ -51,7 +52,14 @@ Design extension, before any code:
 - The lead assigns, adds and drafts skills ([ADR-0012](adr/0012-lead-managed-skills.md)).
 - Explicit LGPD rules for every agent ([ADR-0013](adr/0013-privacy-rules-for-agents.md), [PRIVACY.md](PRIVACY.md)).
 
-**Accepted when:** every skill's frontmatter conforms to the Agent Skills specification, every agent definition references only existing skills and scenarios, every internal link resolves, and the maintainer has reviewed the design.
+**Accepted when:** every skill's frontmatter conforms to the Agent Skills specification, every agent definition references only existing skills and scenarios, every internal link resolves, and the maintainer has reviewed the design. *Merged on 2026-12-13.*
+
+## 1d. Model, effort and token budget per role
+
+- Lead on Claude Opus 5.5 at high effort, judge on Sonnet 5.5 at medium, specialists on Haiku 5.5 at low, with a narrow escalation rule ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)).
+- Model, effort, maximum output and token budget in each agent's frontmatter; a token economy section in the shared instructions.
+
+**Accepted when:** every agent definition names a known model and effort, every internal link resolves, and the maintainer has reviewed the design.
 
 ## 2. Tooling and CI
 
@@ -113,11 +121,12 @@ Design extension, before any code:
 ## 9. Optional Claude layer and skills
 
 - Claude client, typed tools, structured outputs, refusal fallbacks and token accounting ([ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md)).
+- Model, effort and budget per agent read from `agents/`, escalation to Sonnet 5.5, hard budgets and cost per agent in the report ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)).
 - Skills loader, vendored skills with `skills/skills-lock.json` checked in CI, and the project-authored skills ([ADR-0006](adr/0006-agent-skills-format-and-vendoring-policy.md)).
 - Prompt composition from `agents/`, the skill registry, assignment rules, and drafting with validation, quarantine and promotion by the user ([ADR-0012](adr/0012-lead-managed-skills.md)).
 - CI validation of every skill and agent definition.
 
-**Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), and with credentials the on-demand evaluations meet their thresholds on the fixture site.
+**Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), with credentials the on-demand evaluations meet their thresholds on the fixture site, and an evaluation compares specialists on Haiku 5.5 against Opus 5.5 at low effort to confirm or change the default model.
 
 ## 10. `judge` agent
 
