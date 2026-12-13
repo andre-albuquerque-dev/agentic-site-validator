@@ -6,7 +6,7 @@
 
 ## What it will do
 
-Clone the repository, run one command, open the local app, paste a URL and get a report covering:
+Clone the repository, run one command, open the local app, paste the address of any public website and get a report covering:
 
 | Area | What the agent checks |
 |---|---|
@@ -19,26 +19,171 @@ Clone the repository, run one command, open the local app, paste a URL and get a
 
 The report shows the total run time, every check performed, how long each agent took, the steps it ran and the final verdict.
 
-## How it works
+## How the agents work
 
-- **Lead agent** plans the run, briefs each specialist (task, expected output, techniques) and coordinates retries.
-- **Specialist agents**, one per area, each with Agent Skills for its domain, troubleshoot and retry before reaching a verdict.
-- **Judge agent** rates the site from the full report, using performance and maintainability criteria and public benchmarks.
+### The team
 
-Every check runs on open-source tooling such as Playwright, Lighthouse and axe-core. Claude is optional: when configured, it adds reasoning to the agents. Without it, the tool still runs every check.
+| Agent | Role |
+|---|---|
+| **Lead** | Profiles the page, plans the run, briefs and supervises the specialists, and consolidates their findings |
+| **Visual** | Broken images, icons and fonts, visible error text, overlapping and clipped elements |
+| **Responsive** | The eight device profiles: overflow, touch targets, legibility, navigation on small screens |
+| **DOM** | HTML structure, semantics and accessibility, and test selector suggestions |
+| **Console** | Errors, warnings, exceptions and DevTools issues, deduplicated and explained |
+| **Network** | Failed and slow requests, broken APIs, GraphQL errors, compression and caching |
+| **Performance** | Core Web Vitals, Lighthouse lab metrics and, on verified targets only, load tests |
+| **Judge** | Scores each area, compares the site with public benchmarks and writes the verdict |
+
+What each agent checks, how it troubleshoots and which skills it uses is in [docs/AGENTS.md](docs/AGENTS.md).
+
+### How they communicate
+
+```mermaid
+flowchart LR
+  you([You]) -->|URL| lead[Lead agent]
+  lead -->|brief, directive| specs[Six specialist agents<br/>visual · responsive · dom<br/>console · network · performance]
+  specs -->|help, result| lead
+  lead -->|incidents, metrics, coverage| judge[Judge agent]
+  judge -->|verdict| lead
+  lead <-->|site profile, element inventory| board[(Evidence board)]
+  specs <-->|observations| board
+  lead -.-> log[[Event log]]
+  specs -.-> log
+  judge -.-> log
+  log --> view[Live view and report]
+```
+
+Three rules keep the team predictable ([ADR-0008](docs/adr/0008-orchestrator-and-evidence-board.md)):
+
+- **Instructions flow through the lead.** Agents never call each other. The lead sends each specialist a brief, and a specialist that gets stuck asks the lead for help instead of guessing.
+- **Evidence is shared on the board.** Agents publish typed observations that others can use. When the visual agent finds a broken image, it looks on the board for the failed request behind it.
+- **Every message is typed and logged.** The live view and the report's timeline are built from the same event log, after personal data is redacted.
+
+| Message | From → to | Carries |
+|---|---|---|
+| `recon.completed` | lead → board | The site profile and the element inventory |
+| `plan.created` | lead → event log | The scenarios chosen for each agent, the budgets, and why |
+| `agent.brief` | lead → specialist | Objective, scenarios, techniques, expected output and budget |
+| `agent.step` | specialist → event log | Each step with its status, attempt and duration |
+| `board.observation` | any agent → board | A fact other agents can use, such as a failed request |
+| `agent.help` | specialist → lead | A blocker, such as an overlay that cannot be dismissed |
+| `lead.directive` | lead → specialist | Retry with another strategy, skip a scenario, or stop |
+| `agent.result` | specialist → lead | Findings, metrics and coverage |
+| `judge.verdict` | judge → lead | Scores, grade, benchmark comparison and top fixes |
+
+### A run, step by step
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as You
+  participant L as Lead agent
+  participant B as Evidence board
+  participant S as Specialist agents
+  participant J as Judge agent
+  U->>L: URL or domain
+  L->>L: Check that the address is public
+  L->>B: Site profile and element inventory
+  L->>L: Plan scenarios by risk
+  par Parallel groups within resource limits
+    L->>S: Briefs
+    S->>B: Observations
+    B-->>S: Observations from other agents
+    S-->>L: Help requests, when blocked
+    L->>S: Directives
+    S-->>L: Results with coverage
+  end
+  L->>L: Group related findings into incidents
+  L->>J: Incidents, metrics and coverage
+  J-->>L: Verdict
+  L-->>U: Live timeline and final report
+```
+
+1. **Check the address.** Accept a full URL or a bare domain, and refuse anything that is not a public address.
+2. **Profile the page.** One visit tells the lead what kind of page it is, what technology it uses and which features it has.
+3. **Plan.** The lead picks the scenarios that fit the page and ranks them by risk.
+4. **Validate.** The specialists run in parallel groups. `performance` runs alone, so the others do not distort its measurements.
+5. **Consolidate.** Findings that share a root cause become one incident, so the same defect is not counted twice.
+6. **Judge.** The judge scores the incidents and metrics and writes the verdict.
+
+### How agents adapt to each site
+
+Agents do not run a fixed checklist ([ADR-0009](docs/adr/0009-adaptive-scenario-planning.md)). The lead builds a **site profile**, each signal with its evidence:
+
+- **Page type:** product or product listing, article, documentation, landing page, web app or form-centric page.
+- **Technology:** framework fingerprints such as Next.js, Nuxt, Angular or WordPress, and whether the page renders on the server or in the browser.
+- **Features:** menus, tabs, accordions, dialogs, carousels, forms, lazy-loaded media, infinite scroll, video, a consent banner, third-party weight.
+
+Core scenarios run on every site. The profile adds the scenarios that matter for that page, from the [scenario catalog](docs/SCENARIOS.md):
+
+| The lead detects | The plan adds, for example |
+|---|---|
+| An online store | Price rendering, every carousel slide, one test ID pattern per product card, image weight |
+| A news article or blog | Lazy-loaded media, third-party weight, sticky elements covering the text on phones |
+| A single-page app | Errors after interactions, API health, hydration errors, elements that appear only after a click |
+| A documentation site | Mobile navigation, links to sections that do not exist |
+| A landing page | Core Web Vitals, visual and responsive checks first |
+| A form-centric page | Labels, input types and test IDs for every field, without typing or submitting |
+
+Inside its scenarios, each specialist works on its own:
+
+```mermaid
+flowchart LR
+  observe[Observe] --> hypothesis[Form a hypothesis]
+  hypothesis --> verify[Verify]
+  verify -->|reproduces| decide[Record the finding]
+  verify -->|needs scoping| followup[Add a follow-up]
+  followup --> observe
+  verify -->|blocked| help[Ask the lead]
+  help --> directive[Retry, skip or stop]
+```
+
+- **Follow-ups.** When overflow appears on some phones only, the responsive agent scans the widths in between to find exactly where the layout breaks. When a console error follows a click, the console agent replays the click in a fresh browser context to confirm it.
+- **Coverage.** Every agent reports what it ran, what it skipped and why, and which limits it reached.
+- **Safe actions only.** Agents scroll, hover, press Escape, resize the window, wait, and click UI controls such as menus, tabs, accordions, carousel arrows and dialog buttons. They never type, submit forms, download files, click buy, pay, delete, subscribe or log-in controls, or leave the page. After the page loads, any request that could change data is aborted and reported.
+- **Bounded autonomy.** By default, each agent runs at most 10 scenarios, 3 follow-ups per finding and 20 interactions per scenario, within the run's time budget.
+
+### Troubleshooting before a verdict
+
+- **Wait for the page to be ready:** load, network idle, a stable DOM, then scrolling to trigger lazy content. Each step is recorded.
+- **Reproduce before confirming.** A finding is `confirmed` only when it reproduces. Otherwise it is `likely` or `possible`.
+- **Blocked is not broken.** A bot challenge, a login wall or a geographic block is reported as blocked, never as a site defect.
+- **Retry with limits.** Retries use backoff and a circuit breaker. When the budget runs out, the agent returns `inconclusive` with the reason instead of guessing.
+
+### Where Claude fits
+
+Every check runs on open-source tooling such as Playwright, Lighthouse and axe-core, and planning works on rules, so the tool runs every check without an AI model. Claude is optional ([ADR-0002](docs/adr/0002-deterministic-checks-with-optional-llm.md)). When you configure it:
+
+- The lead diagnoses failures and can compose extra scenarios from the same safe actions. Each one is validated before it runs.
+- Specialists explain root causes and suggest fixes in plain language.
+- The judge writes the verdict and cites a finding ID for every claim.
+
+Only redacted findings are sent to Claude. Screenshots are sent only if you opt in.
+
+## Any public website
+
+The tool accepts any public website, with any stack and in any language ([ADR-0010](docs/adr/0010-accept-any-public-website.md)):
+
+- **Paste a full URL or just a domain**, such as `example.com`. Internationalized domain names work. HTTPS is tried first; if it fails, HTTP is tried once and the missing HTTPS is reported.
+- **Public addresses only.** Addresses in your private network, such as your router or `localhost`, are refused, and the check repeats on every redirect. To test your own development server, enable local targets explicitly.
+- **Whatever the site returns is analyzed.** A 404 or 500 page is reported and still validated. An invalid certificate stops the run unless you choose to continue. A PDF, image or JSON response is reported as such.
+- **Protections are respected.** CAPTCHAs, bot challenges, login walls and paywalls are reported as blocked, never bypassed. The tool always identifies itself in its user agent.
+- **Slow or heavy sites** get partial results with reasons when a limit is reached, instead of a failed run.
+- **Stated gaps.** Content inside cross-origin iframes and closed shadow roots cannot be inspected, and the report says so.
 
 ## Principles
 
 - **Local-first and private.** Runs on your machine with no telemetry. Reports stay local, and personal data and secrets are redacted (LGPD).
-- **Safe by default.** Single-page analysis, resource limits that protect your computer, and load testing only on targets whose ownership is verified.
+- **Safe by default.** Single-page analysis, safe interactions only, resource limits that protect your computer, and load testing only on targets whose ownership is verified.
 - **Engineered like a product.** Typed contracts, tests against a fixture site with known defects, and CI on every pull request.
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| [Architecture](docs/ARCHITECTURE.md) | Components, life of a run, agent contract, safety and privacy |
-| [Agents](docs/AGENTS.md) | What each of the eight agents checks, how it troubleshoots and which skills it uses |
+| [Architecture](docs/ARCHITECTURE.md) | Components, life of a run, messages, agent contract, safety and privacy |
+| [Agents](docs/AGENTS.md) | What each agent checks, its scenarios, what it shares on the board and which skills it uses |
+| [Scenario catalog](docs/SCENARIOS.md) | Site profile signals, scenarios per agent, priorities by page type and follow-ups |
 | [Skills and tooling](docs/SKILLS.md) | Every skill and library, with source, license and evidence of adoption |
 | [Device matrix](docs/DEVICES.md) | The eight device profiles and where each value comes from |
 | [Decision records](docs/adr/) | Why the main technical decisions were made |
