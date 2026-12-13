@@ -6,7 +6,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 |---|---|---|
 | 0 | Repository bootstrap and protections | Done |
 | 1 | Foundation documents | Done |
-| 1b | Agent communication, adaptive scenarios and public websites | In review |
+| 1b | Agent communication, adaptive scenarios and public websites | Done |
+| 1c | Agent configuration, skills, search typing and privacy rules | In review |
 | 2 | Tooling and CI | Planned |
 | 3 | Engine core | Planned |
 | 4 | Browser layer and fixture site | Planned |
@@ -40,7 +41,17 @@ Design extension, before any code:
 - Which websites the tool accepts: any public website, with the address checks and the limits that come with it ([ADR-0010](adr/0010-accept-any-public-website.md)).
 - README, architecture and agent documents updated to match.
 
-**Accepted when:** the maintainer has reviewed the design, every internal link resolves and every diagram renders.
+**Accepted when:** the maintainer has reviewed the design, every internal link resolves and every diagram renders. *Merged on 2026-12-13.*
+
+## 1c. Agent configuration, skills, search typing and privacy rules
+
+- Agent definitions in `agents/`: shared rules and one prompt per agent, with what each receives, knows and returns.
+- 22 project skills in `skills/`, documented in [SKILLS.md](SKILLS.md), with corrections to the stage 1 research.
+- Typing in search fields, never submitting ([ADR-0011](adr/0011-typing-in-search-fields.md)); search, SEO, security header and privacy scenarios.
+- The lead assigns, adds and drafts skills ([ADR-0012](adr/0012-lead-managed-skills.md)).
+- Explicit LGPD rules for every agent ([ADR-0013](adr/0013-privacy-rules-for-agents.md), [PRIVACY.md](PRIVACY.md)).
+
+**Accepted when:** every skill's frontmatter conforms to the Agent Skills specification, every agent definition references only existing skills and scenarios, every internal link resolves, and the maintainer has reviewed the design.
 
 ## 2. Tooling and CI
 
@@ -76,7 +87,9 @@ Design extension, before any code:
 **Accepted when:**
 - golden tests can drive any agent against the fixture site;
 - each fixture page type produces its expected site profile and plan, with the reasons recorded;
-- trap elements are never clicked, and a `POST` triggered by an interaction is aborted and reported as blocked by the safety policy.
+- trap elements are never clicked, and a `POST` triggered by an interaction is aborted and reported as blocked by the safety policy;
+- the search classifier types only into search fields: fields with personal-data `autocomplete` tokens and login forms are never typed into, Enter is never pressed, a scripted navigation is aborted, and the Algolia allow-list passes only its documented read-only endpoints;
+- consent banners are rejected or hidden, never accepted, and screenshots mask form fields.
 
 ## 5. `console` and `network` agents
 
@@ -101,8 +114,10 @@ Design extension, before any code:
 
 - Claude client, typed tools, structured outputs, refusal fallbacks and token accounting ([ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md)).
 - Skills loader, vendored skills with `skills/skills-lock.json` checked in CI, and the project-authored skills ([ADR-0006](adr/0006-agent-skills-format-and-vendoring-policy.md)).
+- Prompt composition from `agents/`, the skill registry, assignment rules, and drafting with validation, quarantine and promotion by the user ([ADR-0012](adr/0012-lead-managed-skills.md)).
+- CI validation of every skill and agent definition.
 
-**Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), and with credentials the on-demand evaluations meet their thresholds on the fixture site.
+**Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), and with credentials the on-demand evaluations meet their thresholds on the fixture site.
 
 ## 10. `judge` agent
 
@@ -111,8 +126,8 @@ Design extension, before any code:
 ## 11. Server, UI and report
 
 - Fastify API with Server-Sent Events, bound to `127.0.0.1`.
-- React UI: start a run, follow each agent live, read the report (site profile, plan with reasons, timeline, steps, findings, coverage, device gallery, verdict), export JSON and HTML.
-- Visual design guided by the `frontend-design` and `web-design-guidelines` skills.
+- React UI: start a run, follow each agent live, read the report (site profile, plan with reasons, timeline, steps, findings, coverage, device gallery, skills used, privacy section, verdict), export JSON and HTML.
+- Visual design guided by the `frontend-design` and `web-design-guidelines` skills, used at development time.
 
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.
 
