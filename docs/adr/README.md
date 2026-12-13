@@ -10,3 +10,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0004](0004-load-testing-only-on-verified-targets.md) | Load testing only on verified targets | Accepted |
 | [0005](0005-local-first-privacy-and-lgpd.md) | Local-first privacy, aligned with the LGPD | Accepted |
 | [0006](0006-agent-skills-format-and-vendoring-policy.md) | Agent Skills format and vendoring policy | Accepted |
+| [0007](0007-protected-main-and-review-flow.md) | Protected `main` and the review flow | Accepted |
