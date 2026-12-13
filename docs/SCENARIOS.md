@@ -1,0 +1,117 @@
+# Scenario catalog
+
+Scenarios are how the agents adapt to each site. The lead profiles the page, selects the scenarios whose rules match, ranks them by risk and briefs each agent. Core scenarios run on every site. The decision behind this design is [ADR-0009](adr/0009-adaptive-scenario-planning.md).
+
+## Site profile
+
+Reconnaissance records each signal with the evidence that produced it.
+
+| Signal | Detected from |
+|---|---|
+| Product or product listing | schema.org `Product`, `Offer` or `ItemList`; Open Graph type `product`; price patterns; add-to-cart controls |
+| Article | schema.org `Article`, `NewsArticle` or `BlogPosting`; Open Graph type `article`; an `article` element with long text |
+| Documentation | Sidebar navigation with many same-site links, `pre` and `code` blocks, documentation generators in the `generator` meta tag |
+| Landing page | Few internal links, a hero section, prominent calls to action |
+| Web app | Client-side rendering, an application shell, little server-rendered content |
+| Form-centric page | Forms as the main content |
+| Framework | Framework globals and attributes, for example `__NEXT_DATA__`, `__NUXT__` and `ng-version`, and the `generator` meta tag |
+| Rendering mode | Text present in the server's HTML compared with the text after scripts run |
+| Features | Forms, menus, tabs, accordions, dialogs, carousels, lazy-loaded media, infinite scroll, video, iframes, a language switcher, a consent banner, the share of third-party requests |
+
+## Safety classes
+
+| Class | What the scenario may do |
+|---|---|
+| `passive` | Observe only: the page load, the DOM, network, console and screenshots. |
+| `interactive` | Use the safe action vocabulary: scroll, hover, press Escape, resize, wait, and click classified UI controls. The network guard is active. |
+| `load` | Generate load, only on local or verified targets ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
+
+## Scenarios by agent
+
+### `visual`
+
+| Scenario | Runs when | What it does | Class |
+|---|---|---|---|
+| `visual.core` | Always | Broken images, visible error text, overlapping and clipped elements | `passive` |
+| `visual.lazy-media` | Lazy-loaded media or a long page | Scrolls in steps, waits for media, re-checks images and video posters | `interactive` |
+| `visual.carousel` | A carousel | Advances every slide with its own controls and checks each slide's images and text | `interactive` |
+| `visual.tabs-accordions` | Tabs or accordions | Opens each panel and checks that it renders without error text or empty content | `interactive` |
+| `visual.dialogs` | Buttons that open dialogs | Opens up to three dialogs and checks that each fits the viewport, shows content and closes | `interactive` |
+| `visual.price-rendering` | A product or product listing | Checks prices for rendering bugs: `NaN`, `undefined`, a missing currency, unformatted numbers | `passive` |
+
+### `responsive`
+
+| Scenario | Runs when | What it does | Class |
+|---|---|---|---|
+| `responsive.core` | Always | The eight [device profiles](DEVICES.md): overflow, viewport meta tag, touch targets, legibility | `passive` |
+| `responsive.mobile-navigation` | Desktop navigation with links | On phones, opens the menu toggle and checks that the same destinations are reachable | `interactive` |
+| `responsive.sticky-coverage` | Fixed or sticky elements | Measures how much of each phone's viewport they cover while scrolling | `interactive` |
+| `responsive.orientation` | A web app or a media-heavy page | Repeats the core checks on phones and the tablet in landscape | `passive` |
+
+### `dom`
+
+| Scenario | Runs when | What it does | Class |
+|---|---|---|---|
+| `dom.core` | Always | Structure, semantics, accessibility tree, testability inventory and selector suggestions | `passive` |
+| `dom.forms` | Forms | Labels, input types, `autocomplete`, required-field markup and a test ID for every field and button, without typing or submitting | `passive` |
+| `dom.dynamic-content` | Menus, tabs, accordions or dialogs | Inventories the elements that appear only after interaction and includes them in the suggestions | `interactive` |
+| `dom.repeated-items` | Lists of similar items, such as product cards | Suggests one stable test ID pattern per item instead of position-based selectors | `passive` |
+| `dom.in-page-links` | Links to fragments (`#section`) | Checks that every fragment points to an existing element | `passive` |
+
+### `console`
+
+| Scenario | Runs when | What it does | Class |
+|---|---|---|---|
+| `console.core` | Always | Collects errors and warnings during load and confirms them on a second load | `passive` |
+| `console.interaction-smoke` | Interactive controls | Runs the safe interactions and captures errors that appear only after them | `interactive` |
+| `console.hydration` | A framework that renders on the server and the client | Flags hydration mismatch errors and warnings | `passive` |
+| `console.third-party` | A high share of third-party requests | Separates third-party noise from first-party errors | `passive` |
+
+### `network`
+
+| Scenario | Runs when | What it does | Class |
+|---|---|---|---|
+| `network.core` | Always | Failed requests, 4xx and 5xx responses, slow and heavy responses, compression, caching, mixed content | `passive` |
+| `network.api-health` | `fetch`, XHR or GraphQL calls | Groups calls by endpoint and flags errors, GraphQL `errors`, invalid JSON and slow responses | `passive` |
+| `network.lazy-requests` | Lazy content or infinite scroll | Captures the requests triggered by a bounded scroll | `interactive` |
+| `network.third-party-budget` | A high share of third-party requests | Measures requests, bytes and blocking time per third-party domain | `passive` |
+| `network.redirects` | A redirected main document | Checks the chain length and the upgrade to HTTPS | `passive` |
+
+### `performance`
+
+| Scenario | Runs when | What it does | Class |
+|---|---|---|---|
+| `performance.core` | Always | Lighthouse on mobile and desktop presets (median of three runs) and in-page Core Web Vitals | `passive` |
+| `performance.interaction` | Interactive controls | Measures the responsiveness of the safe interactions | `interactive` |
+| `performance.media-weight` | A media-heavy page | Image formats, intrinsic size compared with rendered size, lazy loading below the fold | `passive` |
+| `performance.infinite-scroll` | Infinite scroll | Scrolls a bounded number of times and tracks DOM size and JavaScript heap growth | `interactive` |
+| `performance.load-test` | A local or verified target, with the user's confirmation | Ramped load with hard ceilings and safety stops | `load` |
+
+## Priorities by page type
+
+| Page type | Scenarios ranked first |
+|---|---|
+| Product or product listing | `visual.price-rendering`, `visual.carousel`, `dom.repeated-items`, `performance.media-weight` |
+| Article | `visual.lazy-media`, `performance.media-weight`, `network.third-party-budget`, `responsive.sticky-coverage` |
+| Web app | `console.interaction-smoke`, `network.api-health`, `console.hydration`, `dom.dynamic-content` |
+| Documentation | `responsive.mobile-navigation`, `dom.in-page-links`, `responsive.core` |
+| Landing page | `performance.core`, `visual.core`, `responsive.core` |
+| Form-centric page | `dom.forms`, `responsive.core` |
+
+## Follow-ups
+
+Agents add follow-ups on their own to scope a finding, within their budget (three per finding by default).
+
+| Trigger | Follow-up | Agent |
+|---|---|---|
+| Horizontal overflow on some devices only | Scans the widths between a passing and a failing device to find where the layout breaks | `responsive` |
+| A broken image | Re-checks it after scrolling and at another pixel ratio, and looks up its request on the evidence board | `visual` |
+| A console error after an interaction | Replays the interaction in a fresh context to confirm it | `console` |
+| An API error | Checks whether the same endpoint fails again on a second page load | `network` |
+| A poor Largest Contentful Paint | Identifies the LCP element and the chain of resources it waits for | `performance` |
+
+## Adding a scenario
+
+1. Define it in the catalog module with its applicability rule, safety class, steps and budget.
+2. Add a fixture page where it must run and one where it must not.
+3. Document it in this page in the same pull request.
