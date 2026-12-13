@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
+- **Extended by:** [ADR-0013](0013-privacy-rules-for-agents.md), the privacy rules every agent follows
 
 ## Context
 
