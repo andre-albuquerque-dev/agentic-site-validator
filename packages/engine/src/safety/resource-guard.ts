@@ -96,9 +96,12 @@ export class ResourceGuard {
     return { note: this.#gate.describe(admission, 'agent'), release };
   }
 
-  /** Runs the task when a slot is free; at most `maxParallelAgents` run at once. */
-  run<T>(task: () => Promise<T>): Promise<T> {
-    return this.#slots.run(task);
+  /**
+   * Runs the task when a slot is free; at most `maxParallelAgents` run at once.
+   * A task whose signal aborts while it waits never starts.
+   */
+  run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    return this.#slots.run(task, signal);
   }
 
   /** Raises the ceiling by 30% if the machine can afford it; says why, or undefined. */

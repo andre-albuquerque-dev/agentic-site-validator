@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { AgentId, AgentResult, ResultStatus, Severity, SiteProfile } from './contract.ts';
-import { BusEvent, RunPlan } from './messages.ts';
+import { BusEvent, RunPlan, RunStatus } from './messages.ts';
 
 export const REPORT_SCHEMA_VERSION = 1;
 
@@ -39,7 +39,7 @@ export const Report = z.strictObject({
   schemaVersion: z.literal(REPORT_SCHEMA_VERSION),
   runId: z.string().min(1),
   url: z.string().min(1),
-  status: z.enum(['completed', 'blocked', 'failed']),
+  status: RunStatus,
   reason: z.string().optional(),
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime(),

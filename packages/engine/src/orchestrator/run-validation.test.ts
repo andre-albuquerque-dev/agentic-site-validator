@@ -351,6 +351,94 @@ describe('runValidation', () => {
     expect(agentResult(report, 'dom')?.status).toBe('failed');
   });
 
+  it('streams every event to a listener as it is published', async () => {
+    const seen: BusEvent[] = [];
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        onEvent: (event) => {
+          seen.push(event);
+        },
+      }),
+    );
+    expect(seen).toEqual(report.events);
+    expect(seen.map((e) => e.type).at(0)).toBe('run.started');
+  });
+
+  it('cancels a run: running agents stop, and the report keeps what finished', async () => {
+    const controller = new AbortController();
+    const finished = new Set<string>();
+    let othersDone: () => void = () => undefined;
+    const waitForOthers = new Promise<void>((resolve) => (othersDone = resolve));
+    const report = await runValidation(
+      { url: 'shop.example', signal: controller.signal },
+      deps({
+        agents: ALL.map((id) =>
+          id === 'network'
+            ? stub(id, async () => {
+                await waitForOthers;
+                controller.abort();
+                return new Promise<never>(() => undefined);
+              })
+            : stub(id),
+        ),
+        onEvent: (event) => {
+          if (event.type === 'agent.result') finished.add(event.payload.result.agentId);
+          if (['console', 'dom', 'responsive', 'visual'].every((id) => finished.has(id))) othersDone();
+        },
+      }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run was cancelled' });
+    expect(report.agents.map((a) => [a.agentId, a.status])).toEqual([
+      ['console', 'passed'],
+      ['network', 'inconclusive'],
+      ['dom', 'passed'],
+      ['responsive', 'passed'],
+      ['visual', 'passed'],
+    ]);
+    expect(agentResult(report, 'network')?.reason).toBe('the run stopped before this agent finished');
+    // performance had not started: the plan lists it, and it has no result.
+    expect(report.plan?.agents.at(-1)?.agentId).toBe('performance');
+    expect(report.events.at(-1)).toMatchObject({ type: 'run.completed', payload: { status: 'cancelled' } });
+  });
+
+  it('stops agents at its deadline and keeps the results that came in', async () => {
+    const hang = stub('network', () => new Promise<never>(() => undefined));
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ agents: [stub('console'), hang], deadlineMs: 50 }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run reached its 50 ms deadline' });
+    expect(report.agents.map((a) => [a.agentId, a.status])).toEqual([
+      ['console', 'passed'],
+      ['network', 'inconclusive'],
+    ]);
+  });
+
+  it('stops at its deadline while reconnaissance hangs', async () => {
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ deadlineMs: 30, recon: () => new Promise<SiteProfile>(() => undefined) }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run reached its 30 ms deadline' });
+    expect(report.profile).toBeUndefined();
+  });
+
+  it('does not start a run cancelled before it begins', async () => {
+    let surveyed = 0;
+    const report = await runValidation(
+      { url: 'shop.example', signal: AbortSignal.abort() },
+      deps({
+        recon: () => {
+          surveyed++;
+          return Promise.resolve(profile);
+        },
+      }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run was cancelled', agents: [] });
+    expect(surveyed).toBe(0);
+  });
+
   it('makes agents take turns while the machine is short of free memory', async () => {
     let running = 0;
     let peak = 0;

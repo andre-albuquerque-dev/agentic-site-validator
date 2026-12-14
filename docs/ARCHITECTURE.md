@@ -77,13 +77,15 @@ sequenceDiagram
 ```
 
 1. **URL intake.** A full URL or a bare domain is normalized. Every resolved address must be public, and the check repeats on each redirect; local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)).
-2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, consent banners, bot challenges and authentication walls, and builds the **site profile**: page type, technology and features, each with its evidence.
+2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, consent banners, bot challenges and authentication walls, and builds the **site profile**: page type, rendering mode, languages, technology and features, each with its evidence.
 3. **Plan.** The lead selects the applicable scenarios from the [catalog](SCENARIOS.md), ranks them by risk, sets each agent's concurrency mode and dispatch order ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)), and writes a brief for each one: objective, scenarios, techniques, expected output schema, time budget per attempt and retry budget. The plan records why each scenario was chosen or skipped.
 4. **Specialists run.** Each agent runs its scenarios, adds follow-ups to scope findings, publishes observations to the board, reads the observations of others to correlate evidence, and records every step with its status, attempt number and duration.
 5. **Supervision.** When an agent asks for help, fails or times out, the lead answers with a directive: retry with an alternative strategy, skip a scenario, accept partial results, or mark the area `inconclusive` with the reason. A blocked page is never reported as a broken page.
 6. **Consolidation.** The lead groups findings that share evidence (the same URL, selector or console entry) into incidents, so one root cause is not counted twice.
 7. **Judgment.** The judge agent scores each area, compares the results with public benchmarks and writes the verdict.
 8. **Persistence.** The report is saved locally and the UI receives the final event.
+
+**Live progress and stopping early.** A listener on the event bus receives every event as it is published, which is how the UI follows a run. The user can cancel a run, and every run stops at a 15-minute deadline: running agents stop at once, agents that have not started never start, and the report, with the status `cancelled`, keeps the profile, the plan and every result that came in.
 
 ## How agents communicate
 

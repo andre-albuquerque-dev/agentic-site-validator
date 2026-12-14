@@ -33,7 +33,7 @@ export interface AgentContext {
   readonly brief: AgentBrief;
   readonly board: EvidenceBoard;
   readonly steps: StepRecorder;
-  /** Aborted when this attempt's time budget runs out. */
+  /** Aborted when this attempt's time budget runs out, or when the run is cancelled or reaches its deadline. */
   readonly signal: AbortSignal;
   /** 1 for the first attempt. */
   readonly attempt: number;
@@ -66,6 +66,8 @@ export interface RunContext {
   readonly supervisor: Supervisor;
   readonly clock: Clock;
   readonly profile: SiteProfile;
+  /** Aborted when the run is cancelled or reaches its deadline: every agent stops. */
+  readonly signal?: AbortSignal;
   readonly budgets?: Partial<Record<SpecialistId, Budget>>;
   /** Delays between attempts; the number of attempts comes from the agent's budget. */
   readonly backoff?: Pick<RetryPolicy, 'baseDelayMs' | 'maxDelayMs'>;
@@ -84,6 +86,9 @@ class ContractError extends Error {}
 
 /** The agent's time budget ran out while it was working. */
 class TimeBudgetError extends Error {}
+
+/** The run stopped, cancelled or at its deadline, while the agent was working: not the agent's failure. */
+const RUN_STOPPED = 'the run stopped before this agent finished';
 
 export function runAgent(agent: SpecialistAgent, run: RunContext): Promise<AgentResult> {
   return new AgentRun(agent, run).execute();
@@ -120,7 +125,7 @@ class AgentRun {
     }).payload.brief;
 
     const admittedAt = clock.now();
-    const { note, release } = await guard.admit();
+    const { note, release } = await guard.admit(this.#run.signal);
     try {
       if (note) this.#steps.record('capacity.memory', 'passed', note, admittedAt);
       return await this.#work(brief);
@@ -143,12 +148,14 @@ class AgentRun {
         compact({
           clock: this.#run.clock,
           random: this.#run.random,
+          signal: this.#run.signal,
           // A broken contract is a bug; an attempt that ran out of time gets another, longer one.
           shouldRetry: (error: unknown) => !(error instanceof ContractError),
         }),
       );
       return this.#conclude(output);
     } catch (error) {
+      if (this.#run.signal?.aborted) return this.#conclude({ status: 'inconclusive', reason: RUN_STOPPED });
       return this.#conclude(failureOutcome(error, this.#timeBudgets));
     }
   }
@@ -158,7 +165,9 @@ class AgentRun {
     this.#steps.attempt = attempt;
     const timeMs = escalate(this.#budget.timeMs, this.#escalation);
     this.#timeBudgets.push(timeMs);
-    const signal = AbortSignal.timeout(timeMs);
+    const timeout = AbortSignal.timeout(timeMs);
+    const stop = this.#run.signal;
+    const signal = stop ? AbortSignal.any([stop, timeout]) : timeout;
     const context: AgentContext = {
       brief,
       board: this.#run.board,
@@ -170,7 +179,10 @@ class AgentRun {
       askHelp: (reason) => Promise.resolve(this.#askHelp(reason, attempt)),
     };
     const startedAt = this.#run.clock.now();
-    const timeUp = () => new TimeBudgetError(`time budget of ${formatDuration(timeMs)} exhausted`);
+    const timeUp = () =>
+      stop?.aborted
+        ? new Error(RUN_STOPPED)
+        : new TimeBudgetError(`time budget of ${formatDuration(timeMs)} exhausted`);
     try {
       return checkOutput(await abortable(this.#agent.run(context), signal, timeUp), this.#agent.id);
     } catch (error) {
