@@ -39,6 +39,7 @@ Code is read far more often than it is written. These rules keep it easy to read
   | `orchestrator/` | The run: plan, scheduling, supervision, one agent's lifecycle |
   | `report/` | Incidents, timeline and the report itself |
   | `browser/` | Device profiles, the browser pool and sessions, readiness, consent banners and screenshots |
+  | `profile/` | Reconnaissance and the site profile: the markers read in the page, and the rules that classify them |
   | `testing/` | Test support, such as the fixture site's server; left out of the build |
 
   Tests sit next to the code they test. Scripts follow the same rule: `scripts/docs/` and `scripts/licenses/` each hold an entry point, its logic and its tests.

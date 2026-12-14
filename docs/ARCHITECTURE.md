@@ -37,7 +37,7 @@ flowchart LR
 | `engine/agents` | The six specialist agents and the judge agent. |
 | `engine/bus` | Typed messages, the run's event log, and the feed for live progress. |
 | `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
-| `engine/profile` | The site profiler used during reconnaissance: page type, technology and features. |
+| `engine/profile` | Reconnaissance and the site profiler: status, redirect chain, obstacles, page type, rendering mode, technologies, features and the element inventory, each conclusion with its evidence. Markers are data tables matched in the page by one function. |
 | `engine/scenarios` | The scenario catalog, the risk-based planner and the executor of the safe action vocabulary. |
 | `engine/browser` | Playwright session pool, device profiles, readiness ladder, consent banners, masked screenshots, obstacle handling and in-page probes. The shared page load uses the `desktop-24` profile, the most used desktop resolution. |
 | `engine/llm` | Optional Claude client, prompt assembly from agent definitions and skills, structured outputs, token accounting. |
