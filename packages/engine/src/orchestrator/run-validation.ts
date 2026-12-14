@@ -5,6 +5,8 @@
  * flow is testable with stubs.
  */
 import { randomUUID } from 'node:crypto';
+import { abortable } from '../core/abortable.ts';
+import { escalate, formatDuration } from '../core/capacity.ts';
 import { systemClock, type Clock } from '../core/clock.ts';
 import { compact } from '../core/compact.ts';
 import { errorMessage } from '../core/errors.ts';
@@ -12,7 +14,8 @@ import { EventBus } from '../messaging/event-bus.ts';
 import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
-import { ResourceGuard, type ResourceLimits } from '../safety/resource-guard.ts';
+import { StepRecorder } from '../resilience/step-recorder.ts';
+import { ResourceGuard, type MemoryProbes, type ResourceLimits } from '../safety/resource-guard.ts';
 import { ensurePublicHost, IntakeError, parseTarget, type Lookup } from '../safety/url-intake.ts';
 import type { AgentResult, Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
@@ -31,8 +34,10 @@ export interface EngineDependencies {
   runId?: string;
   lookup?: Lookup;
   limits?: Partial<ResourceLimits>;
-  /** Reads this process's memory use; injectable for tests. */
-  readMemory?: () => number;
+  /** Reads this process's memory use and the machine's free memory; injectable for tests. */
+  memory?: Partial<MemoryProbes>;
+  /** Reconnaissance's first time budget; injectable for tests. */
+  reconTimeoutMs?: number;
   budgets?: Partial<Record<SpecialistId, Budget>>;
   /** Delays between an agent's attempts; the count comes from its budget. */
   backoff?: Pick<RetryPolicy, 'baseDelayMs' | 'maxDelayMs'>;
@@ -45,6 +50,8 @@ export interface RunRequest {
 
 /** Reconnaissance loads the page once; the navigation itself has its own, shorter timeout (ADR-0010). */
 export const RECON_TIMEOUT_MS = 60_000;
+/** Reconnaissance gets one more try, 30% longer, when it runs out of time (ADR-0017). */
+export const RECON_ATTEMPTS = 2;
 
 export async function runValidation(request: RunRequest, deps: EngineDependencies): Promise<Report> {
   const clock = deps.clock ?? systemClock;
@@ -64,7 +71,7 @@ export async function runValidation(request: RunRequest, deps: EngineDependencie
   if ('reason' in target) return finish({ status: 'failed', reason: target.reason });
 
   // 2. Reconnaissance.
-  const recon = await reconnoiter(deps.recon, target.url);
+  const recon = await reconnoiter(deps.recon, target.url, bus, deps.reconTimeoutMs ?? RECON_TIMEOUT_MS);
   if ('reason' in recon) return finish({ status: 'failed', reason: recon.reason });
   const { profile } = bus.publish('recon.completed', 'lead', recon).payload;
 
@@ -79,7 +86,7 @@ export async function runValidation(request: RunRequest, deps: EngineDependencie
   }
 
   // 4. Dispatch.
-  const guard = new ResourceGuard(deps.limits, deps.readMemory);
+  const guard = new ResourceGuard(deps.limits, deps.memory);
   const run: RunContext = compact({
     bus,
     board: new EvidenceBoard(bus),
@@ -115,14 +122,37 @@ async function intake(
   }
 }
 
+/**
+ * Runs reconnaissance within its time budget, so a reconnaissance that stops
+ * responding cannot hold the run. When it runs out of time, it gets one more
+ * try with 30% more time (ADR-0017), recorded as a step of the lead.
+ */
 async function reconnoiter(
   recon: Reconnaissance,
   url: URL,
+  bus: EventBus,
+  timeoutMs: number,
 ): Promise<{ profile: SiteProfile } | { reason: string }> {
-  try {
-    return { profile: await recon(url, AbortSignal.timeout(RECON_TIMEOUT_MS)) };
-  } catch (error) {
-    return { reason: `reconnaissance failed: ${errorMessage(error)}` };
+  const steps = new StepRecorder(
+    (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
+    bus.clock,
+  );
+  for (let attempt = 1; ; attempt++) {
+    const limit = escalate(timeoutMs, attempt - 1);
+    const signal = AbortSignal.timeout(limit);
+    const startedAt = bus.clock.now();
+    const timeUp = () => new Error(`ran out of its ${formatDuration(limit)} time budget`);
+    try {
+      return { profile: await abortable(recon(url, signal), signal, timeUp) };
+    } catch (error) {
+      if (!signal.aborted || attempt >= RECON_ATTEMPTS) {
+        return { reason: `reconnaissance failed: ${errorMessage(error)}` };
+      }
+      steps.attempt = attempt;
+      const next = formatDuration(escalate(timeoutMs, attempt));
+      const note = `reconnaissance ran out of its ${formatDuration(limit)} time budget; the next attempt gets ${next} (+30%)`;
+      steps.record('capacity.time', 'inconclusive', note, startedAt);
+    }
   }
 }
 

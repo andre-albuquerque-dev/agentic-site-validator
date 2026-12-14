@@ -1,6 +1,6 @@
 # ADR-0010: Accept any public website
 
-- **Status:** Accepted, public address check extended by [ADR-0016](0016-address-pinning-egress-proxy.md)
+- **Status:** Accepted, public address check extended by [ADR-0016](0016-address-pinning-egress-proxy.md), navigation timeout raised on a retry by [ADR-0017](0017-capacity-escalation-after-limit-failures.md)
 - **Date:** 2026-12-13
 
 ## Context

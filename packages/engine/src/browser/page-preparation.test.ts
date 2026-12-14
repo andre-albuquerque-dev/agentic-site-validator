@@ -8,7 +8,7 @@ import { FixtureSite } from '../testing/fixture-site.ts';
 import { BrowserPool } from './browser-pool.ts';
 import { handleConsent, isRejectName } from './consent.ts';
 import { DESKTOP } from './devices.ts';
-import { waitForReady } from './readiness.ts';
+import { DEFAULT_READINESS, escalateReadiness, waitForReady } from './readiness.ts';
 import { MASKED_FIELDS, maskedScreenshot } from './screenshot.ts';
 import type { BrowserSession } from './session.ts';
 
@@ -31,6 +31,17 @@ const onPage = <T>(path: string, use: (session: BrowserSession) => Promise<T>): 
   });
 
 describe('readiness ladder', { timeout: 30_000 }, () => {
+  it('scales the limits that can run out with the attempt, and keeps what counts as quiet (ADR-0017)', () => {
+    expect(escalateReadiness(0)).toEqual(DEFAULT_READINESS);
+    expect(escalateReadiness(2)).toEqual({
+      ...DEFAULT_READINESS,
+      loadTimeoutMs: 50_700,
+      networkMaxMs: 8_450,
+      domMaxMs: 5_070,
+      maxScreens: 34,
+    });
+  });
+
   it('waits for late requests, late DOM changes and lazy images, recording each rung', async () => {
     const steps = new StepRecorder();
     await onPage('/readiness.html', async (session) => {

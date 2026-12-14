@@ -16,13 +16,14 @@ export class Semaphore {
   /**
    * Runs the task when a slot is free. A finishing task hands its slot straight
    * to the next waiting task, so a task arriving in between can never take it
-   * and exceed the limit.
+   * and exceed the limit. A task whose signal aborts while it waits leaves the
+   * queue without taking a slot.
    */
-  async run<T>(task: () => Promise<T>): Promise<T> {
+  async run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     if (this.#active < this.limit) {
       this.#active++;
     } else {
-      await new Promise<void>((resolve) => this.#waiting.push(resolve));
+      await this.#wait(signal);
     }
     try {
       return await task();
@@ -31,5 +32,21 @@ export class Semaphore {
       if (next) next();
       else this.#active--;
     }
+  }
+
+  #wait(signal: AbortSignal | undefined): Promise<void> {
+    signal?.throwIfAborted();
+    return new Promise<void>((resolve, reject) => {
+      const onAbort = () => {
+        this.#waiting.splice(this.#waiting.indexOf(handOff), 1);
+        reject(signal?.reason as Error);
+      };
+      const handOff = () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      };
+      this.#waiting.push(handOff);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
   }
 }

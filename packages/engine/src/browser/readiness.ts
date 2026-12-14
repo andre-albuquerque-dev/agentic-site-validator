@@ -10,8 +10,9 @@
  * response body keeps that request open forever.
  */
 import type { Page } from 'playwright';
-import { systemClock } from '../core/clock.ts';
 import { errors } from 'playwright';
+import { escalate } from '../core/capacity.ts';
+import { systemClock } from '../core/clock.ts';
 import { StepOutcome, type StepRecorder } from '../resilience/step-recorder.ts';
 import type { BrowserSession } from './session.ts';
 
@@ -38,6 +39,24 @@ export const DEFAULT_READINESS: ReadinessOptions = {
   maxScreens: 20,
   scrollPauseMs: 150,
 };
+
+/**
+ * The waits for an attempt whose time budget grew `level` times (ADR-0017):
+ * each limit that can run out grows by the same 30% steps. What counts as
+ * quiet or stable does not change.
+ */
+export function escalateReadiness(
+  level: number,
+  base: ReadinessOptions = DEFAULT_READINESS,
+): ReadinessOptions {
+  return {
+    ...base,
+    loadTimeoutMs: escalate(base.loadTimeoutMs, level),
+    networkMaxMs: escalate(base.networkMaxMs, level),
+    domMaxMs: escalate(base.domMaxMs, level),
+    maxScreens: escalate(base.maxScreens, level),
+  };
+}
 
 /**
  * Climbs the ladder on a freshly navigated session. The initial load ends

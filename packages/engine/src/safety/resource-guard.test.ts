@@ -55,15 +55,50 @@ describe('ResourceGuard', () => {
     await expect(guard.run(() => Promise.resolve('next'))).resolves.toBe('next');
   });
 
-  it('reports when memory is above the ceiling', () => {
-    let used = 100 * 1024 ** 2;
-    const guard = new ResourceGuard({ memoryCeilingBytes: 512 * 1024 ** 2 }, () => used);
+  const MiB = 1024 ** 2;
+  const GiB = 1024 ** 3;
+
+  it('reports when memory is above the ceiling and the machine has no room to raise it', () => {
+    let used = 100 * MiB;
+    const guard = new ResourceGuard({ memoryCeilingBytes: 512 * MiB }, { used: () => used, free: () => 0 });
     expect(guard.checkMemory()).toEqual({ ok: true });
-    used = 600 * 1024 ** 2;
+    used = 600 * MiB;
     expect(guard.checkMemory()).toEqual({
       ok: false,
       reason: 'memory ceiling reached: 600 MiB used, limit 512 MiB',
     });
+  });
+
+  it('raises the ceiling by 30% when free memory covers the increase and the reserve (ADR-0017)', () => {
+    let used = 600 * MiB;
+    const guard = new ResourceGuard(
+      { memoryCeilingBytes: 512 * MiB },
+      { used: () => used, free: () => 2 * GiB },
+    );
+    expect(guard.checkMemory()).toEqual({
+      ok: true,
+      raised: 'memory ceiling raised by 30% to 666 MiB: 600 MiB used, 2048 MiB free on this machine',
+    });
+    expect(guard.memoryCeilingBytes).toBe(Math.round(512 * MiB * 1.3));
+    used = 800 * MiB;
+    expect(guard.checkMemory()).toEqual({
+      ok: true,
+      raised: 'memory ceiling raised by 30% to 865 MiB: 800 MiB used, 2048 MiB free on this machine',
+    });
+    used = 1_000 * MiB;
+    expect(guard.checkMemory()).toEqual({
+      ok: false,
+      reason: 'memory ceiling reached: 1000 MiB used, limit 865 MiB',
+    });
+  });
+
+  it('never raises the ceiling into the reserve the machine keeps', () => {
+    const guard = new ResourceGuard(
+      { memoryCeilingBytes: 512 * MiB },
+      { used: () => 600 * MiB, free: () => GiB + 50 * MiB },
+    );
+    expect(guard.checkMemory()).toMatchObject({ ok: false });
+    expect(guard.memoryCeilingBytes).toBe(512 * MiB);
   });
 
   it('rejects a limit below one', () => {

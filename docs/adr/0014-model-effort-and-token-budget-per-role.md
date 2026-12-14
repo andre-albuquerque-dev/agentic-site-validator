@@ -1,6 +1,6 @@
 # ADR-0014: Model, effort and token budget per role
 
-- **Status:** Accepted
+- **Status:** Accepted, max output per call raised after a truncated answer by [ADR-0017](0017-capacity-escalation-after-limit-failures.md)
 - **Date:** 2026-12-13
 - **Amends:** [ADR-0002](0002-deterministic-checks-with-optional-llm.md) (model choice)
 
