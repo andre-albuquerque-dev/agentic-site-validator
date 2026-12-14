@@ -9,8 +9,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 1b | Agent communication, adaptive scenarios and public websites | Done |
 | 1c | Agent configuration, skills, search typing and privacy rules | Done |
 | 1d | Model, effort and token budget per role | Done |
-| 2 | Tooling and CI | In review |
-| 3 | Engine core | Planned |
+| 2 | Tooling and CI | Done |
+| 3 | Engine core | In review |
 | 4 | Browser layer and fixture site | Planned |
 | 5 | `console` and `network` agents | Planned |
 | 6 | `visual` and `responsive` agents | Planned |

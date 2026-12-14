@@ -123,6 +123,7 @@ interface AgentBrief {
 interface AgentResult {
   agentId: AgentId;
   status: 'passed' | 'issues' | 'inconclusive' | 'failed';
+  reason?: string;               // required when inconclusive or failed
   startedAt: string;
   durationMs: number;
   attempts: number;
