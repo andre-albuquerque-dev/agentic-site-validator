@@ -3,6 +3,7 @@
  * many agents run at once and refuses to start an agent when memory is above
  * the ceiling. Browser contexts get their own bound in the browser layer.
  */
+import { Semaphore } from '../core/semaphore.ts';
 
 export interface ResourceLimits {
   /** Agents that may run at the same time. */
@@ -21,8 +22,7 @@ export type MemoryCheck = { ok: true } | { ok: false; reason: string };
 export class ResourceGuard {
   readonly limits: ResourceLimits;
   readonly #readMemory: () => number;
-  #active = 0;
-  readonly #waiting: (() => void)[] = [];
+  readonly #slots: Semaphore;
 
   constructor(
     limits: Partial<ResourceLimits> = {},
@@ -33,10 +33,11 @@ export class ResourceGuard {
       throw new RangeError('maxParallelAgents must be a positive integer');
     }
     this.#readMemory = readMemory;
+    this.#slots = new Semaphore(this.limits.maxParallelAgents);
   }
 
   get active(): number {
-    return this.#active;
+    return this.#slots.active;
   }
 
   checkMemory(): MemoryCheck {
@@ -49,23 +50,8 @@ export class ResourceGuard {
     };
   }
 
-  /**
-   * Runs the task when a slot is free; at most `maxParallelAgents` run at once.
-   * A finishing task hands its slot straight to the next waiting task, so a
-   * task arriving in between can never take it and exceed the limit.
-   */
-  async run<T>(task: () => Promise<T>): Promise<T> {
-    if (this.#active < this.limits.maxParallelAgents) {
-      this.#active++;
-    } else {
-      await new Promise<void>((resolve) => this.#waiting.push(resolve));
-    }
-    try {
-      return await task();
-    } finally {
-      const next = this.#waiting.shift();
-      if (next) next();
-      else this.#active--;
-    }
+  /** Runs the task when a slot is free; at most `maxParallelAgents` run at once. */
+  run<T>(task: () => Promise<T>): Promise<T> {
+    return this.#slots.run(task);
   }
 }
