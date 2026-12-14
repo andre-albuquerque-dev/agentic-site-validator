@@ -35,13 +35,13 @@ Each agent is defined by a file in [`agents/`](../agents/): YAML frontmatter wit
 
 | Agent | Area | Runs | Claude adds | Model and effort |
 |---|---|---|---|---|
-| `lead` | Orchestration | First and throughout | Extra scenarios from the safe actions, failure diagnosis | Opus 5.5, high |
-| `visual` | Visual integrity | Parallel group | Optional screenshot review (vision, opt-in) | Haiku 5.5, low |
-| `responsive` | Responsiveness | Parallel group | Cross-device interpretation | Haiku 5.5, low |
-| `dom` | DOM and testability | Parallel group | Naming of selector suggestions | Haiku 5.5, low |
-| `console` | Console | Parallel group | Root-cause explanations | Haiku 5.5, low |
-| `network` | Network | Parallel group | API failure diagnosis | Haiku 5.5, low |
-| `performance` | Performance and stress | Alone, to keep metrics clean | Prioritized optimization advice | Haiku 5.5, low |
+| `lead` | Orchestration | First and throughout | Extra scenarios from the safe actions, failure diagnosis | Opus 5.5, high to plan, low for directives |
+| `visual` | Visual integrity | In parallel, own context | Optional screenshot review (vision, opt-in) | Haiku 5.5, low |
+| `responsive` | Responsiveness | In parallel, own contexts | Cross-device interpretation | Haiku 5.5, low |
+| `dom` | DOM and testability | In parallel, shared load | Naming of selector suggestions | Haiku 5.5, low |
+| `console` | Console | In parallel, shared load | Root-cause explanations | Haiku 5.5, low |
+| `network` | Network | In parallel, shared load | API failure diagnosis | Haiku 5.5, low |
+| `performance` | Performance and stress | Alone and last, to keep metrics clean | Prioritized optimization advice | Haiku 5.5, low |
 | `judge` | Rating | Last | Evidence-grounded verdict | Sonnet 5.5, medium |
 
 Specialists escalate a single task to Sonnet 5.5 after two invalid outputs or a request for help. Token budgets and the reasons for each model are in [ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md).
@@ -80,7 +80,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 **Planning:**
 - Selects the scenarios whose rules match the profile from the [catalog](SCENARIOS.md), and ranks them by risk: the impact of a defect on that type of page times the likelihood suggested by the profile. The plan records why each scenario was chosen or skipped.
 - Adapts readiness to the page: a client-rendered app gets a longer readiness ladder, a consent banner is dismissed before visual checks, and a bot challenge stops the run with a clear explanation.
-- Orders agents into parallel groups under the resource limits. `console`, `network` and `dom` share one desktop page load. `responsive` and `visual` use their own contexts. `performance` runs alone, because parallel load would distort its measurements.
+- Sets each agent's concurrency mode ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)). `console`, `network` and `dom` share one desktop page load and start first. `responsive` and `visual` use their own contexts and start as soon as a slot frees, with no waiting between agents. `performance` runs alone at the end, because parallel load would distort its measurements.
 - Each brief states the objective, the scenarios, the techniques to apply, the expected output schema and the budget.
 - With Claude enabled, it may compose extra scenarios from the safe actions. They must pass the same schema and safety validation as catalog scenarios.
 

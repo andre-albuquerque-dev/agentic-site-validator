@@ -83,6 +83,16 @@ describe('checkAgents', () => {
     ]);
   });
 
+  it('checks the effort of every task', () => {
+    const claude = (byTask: string) =>
+      `\n  model: claude-haiku-5-5\n  effort: low\n  effort-by-task: ${byTask}\n  thinking: adaptive\n  max-output-tokens: 2000\n  token-budget: 15000\n  escalation: { model: claude-sonnet-5-5, effort: medium }`;
+    const check = (byTask: string) =>
+      messages(checkAgents([agent({ claude: claude(byTask) })], ['privacy-guard'], catalog));
+    expect(check('{ plan: high, directive: low }')).toEqual([]);
+    expect(check('{ plan: huge }')).toEqual(['claude.effort-by-task.plan "huge" is invalid']);
+    expect(check('[high]')).toEqual(['claude.effort-by-task must map tasks to efforts']);
+  });
+
   it('rejects an output limit above the budget', () => {
     const claude =
       '\n  model: claude-haiku-5-5\n  effort: low\n  thinking: adaptive\n  max-output-tokens: 20000\n  token-budget: 15000\n  escalation: { model: claude-sonnet-5-5, effort: medium }';

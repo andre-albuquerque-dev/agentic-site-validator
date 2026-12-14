@@ -1,0 +1,381 @@
+/**
+ * End-to-end runs of the orchestrator with stub agents: the acceptance
+ * criteria of stage 3 (docs/ROADMAP.md). No browser and no network: DNS and
+ * reconnaissance are faked, and the clock is manual where time is not the point.
+ */
+import { describe, expect, it } from 'vitest';
+import { manualClock, systemClock } from '../clock.ts';
+import type { Lookup } from '../safety/url-intake.ts';
+import type { AgentOutput, Finding, SiteProfile, SpecialistId } from '../schemas/contract.ts';
+import { BusEvent } from '../schemas/messages.ts';
+import { Report } from '../schemas/report.ts';
+import { timelineFromLog } from '../report/timeline.ts';
+import { runValidation, type AgentContext, type EngineDependencies, type SpecialistAgent } from './run.ts';
+
+const lookup: Lookup = (host) =>
+  host === 'shop.example' ? Promise.resolve(['93.184.215.14']) : Promise.reject(new Error('ENOTFOUND'));
+
+const profile: SiteProfile = {
+  url: 'https://shop.example/',
+  finalUrl: 'https://shop.example/',
+  status: 200,
+  pageType: 'store',
+  technologies: [],
+  features: ['carousel'],
+};
+
+const clean = (): AgentOutput => ({
+  status: 'passed',
+  findings: [],
+  metrics: {},
+  coverage: { scenariosRun: [], scenariosSkipped: [], capsReached: [] },
+});
+
+const finding = (agentId: SpecialistId, id: string, extra: Partial<Finding> = {}): Finding => ({
+  id,
+  agentId,
+  severity: 'major',
+  confidence: 'confirmed',
+  title: 'Hero image is missing',
+  description: 'The hero image request fails.',
+  evidence: [{ kind: 'request', method: 'GET', url: 'https://shop.example/hero.png', status: 404 }],
+  recommendation: 'Restore the image.',
+  references: [],
+  ...extra,
+});
+
+/** A stub agent that records one step and returns what `behave` decides. */
+const stub = (
+  id: SpecialistId,
+  behave: (ctx: AgentContext) => Promise<AgentOutput> = () => Promise.resolve(clean()),
+): SpecialistAgent => ({
+  id,
+  run: (ctx) => ctx.steps.run(`${id} check`, () => behave(ctx)),
+});
+
+const ALL: SpecialistId[] = ['console', 'network', 'dom', 'responsive', 'visual', 'performance'];
+
+const deps = (overrides: Partial<EngineDependencies> = {}): EngineDependencies => ({
+  agents: ALL.map((id) => stub(id)),
+  recon: () => Promise.resolve(profile),
+  clock: manualClock(),
+  random: () => 0,
+  runId: 'run-1',
+  lookup,
+  backoff: { baseDelayMs: 10, maxDelayMs: 10 },
+  ...overrides,
+});
+
+const agentResult = (report: Report, id: SpecialistId) => report.agents.find((a) => a.agentId === id);
+
+describe('runValidation', () => {
+  it('produces a valid report with per-agent steps and timings, in plan order', async () => {
+    const report = await runValidation({ url: 'shop.example' }, deps());
+
+    expect(Report.parse(report)).toEqual(report);
+    expect(report.status).toBe('completed');
+    expect(report.agents.map((a) => a.agentId)).toEqual(ALL);
+    for (const result of report.agents) {
+      expect(result.status).toBe('passed');
+      expect(result.attempts).toBe(1);
+      expect(result.steps).toEqual([
+        expect.objectContaining({ name: `${result.agentId} check`, status: 'passed', attempt: 1 }),
+      ]);
+      expect(result.durationMs).toBeGreaterThanOrEqual(0);
+    }
+    expect(report.plan?.agents.map((a) => [a.agentId, a.concurrency])).toEqual([
+      ['console', 'shared-load'],
+      ['network', 'shared-load'],
+      ['dom', 'shared-load'],
+      ['responsive', 'own-context'],
+      ['visual', 'own-context'],
+      ['performance', 'exclusive'],
+    ]);
+  });
+
+  it('builds a timeline that can be rebuilt from the event log alone', async () => {
+    const report = await runValidation({ url: 'shop.example' }, deps());
+    expect(report.timeline).toHaveLength(6);
+
+    // Serialize and reload the log, as a stored report would be, and rebuild.
+    const reloaded = (JSON.parse(JSON.stringify(report.events)) as unknown[]).map((e) => BusEvent.parse(e));
+    expect(timelineFromLog(reloaded)).toEqual(report.timeline);
+    expect(report.events.map((e) => e.seq)).toEqual(report.events.map((_, i) => i));
+  });
+
+  it('answers a request for help with a directive the next attempt can use', async () => {
+    const seen: (string | undefined)[] = [];
+    const visual = stub('visual', async (ctx) => {
+      seen.push(ctx.directive?.strategy);
+      if (ctx.attempt === 1) {
+        const directive = await ctx.askHelp('the carousel never settles');
+        expect(directive.action).toBe('retry-alternative');
+        throw new Error(`retrying with ${String(directive.strategy)}`);
+      }
+      return clean();
+    });
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [visual] }));
+
+    expect(seen).toEqual([undefined, 'longer-readiness']);
+    expect(agentResult(report, 'visual')).toMatchObject({ status: 'passed', attempts: 2 });
+    const types = report.events.map((e) => e.type);
+    expect(types).toContain('agent.help');
+    expect(types).toContain('lead.directive');
+    const directive = report.events.find((e) => e.type === 'lead.directive');
+    expect(directive?.sender).toBe('lead');
+  });
+
+  it('marks an agent inconclusive with the reason when alternatives run out', async () => {
+    const dom = stub('dom', async (ctx) => {
+      const directive = await ctx.askHelp(`shadow root closed (attempt ${String(ctx.attempt)})`);
+      if (directive.action === 'mark-inconclusive') {
+        return { ...clean(), status: 'inconclusive', reason: directive.reason };
+      }
+      throw new Error('try again');
+    });
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [dom] }));
+    const result = agentResult(report, 'dom');
+
+    expect(result?.status).toBe('inconclusive');
+    expect(result?.attempts).toBe(3);
+    expect(result?.reason).toMatch(/^no alternative strategy left after 3 requests for help/);
+  });
+
+  it('ends inconclusive when the retry budget runs out', async () => {
+    const network = stub('network', () => Promise.reject(new Error('page crashed')));
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [network] }));
+    const result = agentResult(report, 'network');
+
+    expect(result).toMatchObject({
+      status: 'inconclusive',
+      attempts: 3,
+      reason: 'retry budget exhausted: gave up after 3 attempts: page crashed',
+    });
+    expect(result?.steps.map((s) => [s.attempt, s.status])).toEqual([
+      [1, 'failed'],
+      [2, 'failed'],
+      [3, 'failed'],
+    ]);
+  });
+
+  it('ends inconclusive when the time budget runs out, without holding the run', async () => {
+    const hang = stub('performance', () => new Promise<AgentOutput>(() => undefined));
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        agents: [hang],
+        clock: systemClock,
+        budgets: { performance: { timeMs: 50, maxAttempts: 2, maxFollowUps: 0 } },
+      }),
+    );
+
+    expect(agentResult(report, 'performance')).toMatchObject({
+      status: 'inconclusive',
+      reason: 'time budget of 50 ms exhausted',
+    });
+    expect(report.status).toBe('completed');
+  });
+
+  it('fails an agent whose output breaks the contract, without retrying', async () => {
+    let calls = 0;
+    const broken = stub('console', () => {
+      calls++;
+      return Promise.resolve({
+        status: 'inconclusive',
+        findings: [],
+        metrics: {},
+        coverage: clean().coverage,
+      } as AgentOutput);
+    });
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [broken] }));
+
+    expect(calls).toBe(1);
+    expect(agentResult(report, 'console')?.status).toBe('failed');
+    expect(agentResult(report, 'console')?.reason).toMatch(/does not match the agent contract/);
+  });
+
+  it('fails an agent that reports a finding in another agent’s name', async () => {
+    const impostor = stub('dom', () =>
+      Promise.resolve({ ...clean(), status: 'issues', findings: [finding('visual', 'f1')] }),
+    );
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [impostor] }));
+    expect(agentResult(report, 'dom')?.reason).toBe('finding f1 claims to come from visual');
+  });
+
+  it('groups findings that share evidence into one incident', async () => {
+    const visual = stub('visual', () =>
+      Promise.resolve({ ...clean(), status: 'issues', findings: [finding('visual', 'visual-1')] }),
+    );
+    const network = stub('network', () =>
+      Promise.resolve({
+        ...clean(),
+        status: 'issues',
+        findings: [
+          finding('network', 'network-1', { severity: 'critical' }),
+          finding('network', 'network-2', {
+            evidence: [{ kind: 'request', method: 'GET', url: 'https://shop.example/api/cart', status: 500 }],
+          }),
+        ],
+      }),
+    );
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [visual, network] }));
+
+    expect(report.incidents).toEqual([
+      {
+        id: 'incident-1',
+        severity: 'critical',
+        findingIds: ['network-1', 'visual-1'],
+        agents: ['network', 'visual'],
+        sharedEvidence: ['request:GET https://shop.example/hero.png'],
+      },
+      {
+        id: 'incident-2',
+        severity: 'major',
+        findingIds: ['network-2'],
+        agents: ['network'],
+        sharedEvidence: [],
+      },
+    ]);
+  });
+
+  it('never runs more agents at once than the resource limit', async () => {
+    let running = 0;
+    let peak = 0;
+    const slow = (id: SpecialistId) =>
+      stub(id, async () => {
+        running++;
+        peak = Math.max(peak, running);
+        await new Promise((r) => setTimeout(r, 5));
+        running--;
+        return clean();
+      });
+    await runValidation(
+      { url: 'shop.example' },
+      deps({ agents: ALL.map(slow), clock: systemClock, limits: { maxParallelAgents: 2 } }),
+    );
+    expect(peak).toBe(2);
+  });
+
+  it('starts the next agent as soon as a slot frees, without waiting for a slow one', async () => {
+    const log: string[] = [];
+    const timed = (id: SpecialistId, ms: number) =>
+      stub(id, async () => {
+        log.push(`start ${id}`);
+        await new Promise((r) => setTimeout(r, ms));
+        log.push(`end ${id}`);
+        return clean();
+      });
+    const agents = [timed('console', 60), timed('network', 1), timed('dom', 1), timed('visual', 1)];
+    await runValidation({ url: 'shop.example' }, deps({ agents, clock: systemClock }));
+
+    // visual (own-context) runs while console (shared-load) is still busy.
+    expect(log.indexOf('end visual')).toBeLessThan(log.indexOf('end console'));
+  });
+
+  it('runs the exclusive agent alone, after every other agent', async () => {
+    let running = 0;
+    const seen: Record<string, number> = {};
+    const counting = (id: SpecialistId) =>
+      stub(id, async () => {
+        running++;
+        seen[id] = running;
+        await new Promise((r) => setTimeout(r, 5));
+        running--;
+        return clean();
+      });
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ agents: ALL.map(counting), clock: systemClock }),
+    );
+
+    expect(seen.performance).toBe(1);
+    const perf = report.timeline.find((t) => t.agentId === 'performance');
+    for (const other of report.timeline.filter((t) => t.agentId !== 'performance')) {
+      expect(Date.parse(other.endedAt)).toBeLessThanOrEqual(Date.parse(perf?.startedAt ?? ''));
+    }
+  });
+
+  it('fails an agent whose finding text is longer than the limits', async () => {
+    const wordy = stub('dom', () =>
+      Promise.resolve({
+        ...clean(),
+        status: 'issues',
+        findings: [finding('dom', 'd1', { title: 'x'.repeat(121) })],
+      }),
+    );
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [wordy] }));
+    expect(agentResult(report, 'dom')?.status).toBe('failed');
+  });
+
+  it('does not start an agent above the memory ceiling', async () => {
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        agents: [stub('dom')],
+        limits: { memoryCeilingBytes: 1024 ** 3 },
+        readMemory: () => 2 * 1024 ** 3,
+      }),
+    );
+    expect(agentResult(report, 'dom')).toMatchObject({
+      status: 'inconclusive',
+      reason: 'memory ceiling reached: 2048 MiB used, limit 1024 MiB',
+    });
+  });
+
+  it('refuses a private address before loading anything', async () => {
+    let reconCalled = false;
+    const report = await runValidation(
+      { url: 'http://192.168.0.1/admin' },
+      deps({
+        recon: () => {
+          reconCalled = true;
+          return Promise.resolve(profile);
+        },
+      }),
+    );
+    expect(reconCalled).toBe(false);
+    expect(report).toMatchObject({ status: 'failed', agents: [], timeline: [] });
+    expect(report.reason).toContain('private network');
+  });
+
+  it('reports a blocked page as blocked and runs no agent', async () => {
+    const blocked = { ...profile, blocked: { kind: 'bot-challenge', reason: 'a CAPTCHA protects the page' } };
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ recon: () => Promise.resolve(blocked) }),
+    );
+
+    expect(report.status).toBe('blocked');
+    expect(report.agents).toEqual([]);
+    expect(report.plan?.skipped).toHaveLength(6);
+    expect(report.plan?.skipped[0]?.reason).toContain('a CAPTCHA protects the page');
+  });
+
+  it('keeps personal data out of the report and counts what was redacted', async () => {
+    const leaky = stub('console', () =>
+      Promise.resolve({
+        ...clean(),
+        status: 'issues',
+        findings: [
+          finding('console', 'console-1', {
+            description: 'Error shown to ana@example.com with CPF 123.456.789-09',
+            evidence: [
+              { kind: 'console', level: 'error', text: 'POST https://shop.example/api?token=abc failed' },
+            ],
+          }),
+        ],
+      }),
+    );
+    const report = await runValidation(
+      { url: 'https://shop.example/?email=ana@example.com' },
+      deps({ agents: [leaky] }),
+    );
+    const text = JSON.stringify(report);
+
+    for (const secret of ['ana@example.com', '123.456.789-09', 'token=abc'])
+      expect(text).not.toContain(secret);
+    expect(report.url).toBe('https://shop.example/?email=[REDACTED:url-param]');
+    expect(report.privacy.redactions).toMatchObject({ email: 1, cpf: 1 });
+    expect(report.privacy.redactions['url-param']).toBeGreaterThanOrEqual(2);
+  });
+});

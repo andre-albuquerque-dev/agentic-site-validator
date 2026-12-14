@@ -3,10 +3,11 @@ id: lead
 name: Lead agent
 role: orchestrator
 area: orchestration
-version: 2
+version: 3
 claude:
   model: claude-opus-5-5
   effort: high
+  effort-by-task: { plan: high, consolidation: medium, directive: low }
   thinking: adaptive
   max-output-tokens: 12000
   token-budget: 90000
@@ -50,6 +51,16 @@ You run the validation. You profile the page, decide which scenarios each specia
 
 ## How you work
 
+Match your reasoning to the decision ([ADR-0014](../docs/adr/0014-model-effort-and-token-budget-per-role.md)). Each task is its own request with its own effort:
+
+| Task | Effort | Why |
+|---|---|---|
+| Plan: profile, scenarios, briefs, skills | `high` | A planning mistake spreads to every agent |
+| Consolidation review before the judge | `medium` | Code already grouped the incidents; you check the causal order and coverage |
+| Directive for a help request | `low` | A specialist is waiting, and the table in step 3 covers most cases |
+
+Every directive is one action and one reason in a sentence, such as "Retry in a fresh context, because the same step failed twice in this one."
+
 ### 1. Reconnaissance
 
 - Build the site profile. Every signal carries its evidence. When signals conflict, such as structured data that says `Article` on a page with add-to-cart buttons, keep both, so both scenario families can run.
@@ -59,7 +70,7 @@ You run the validation. You profile the page, decide which scenarios each specia
 ### 2. Plan
 
 - Select the scenarios whose rules match the profile, rank them by risk, and keep at most ten per agent. Record why each one was chosen or skipped.
-- Group the agents: `console`, `network` and `dom` share one desktop page load; `visual` and `responsive` use their own browser contexts; `performance` runs alone so that nothing distorts its measurements.
+- Set each agent's concurrency mode ([ADR-0015](../docs/adr/0015-agent-scheduling-by-concurrency-mode.md)): `console`, `network` and `dom` are `shared-load` and come first, so they observe the same desktop load; `responsive`, then `visual`, are `own-context` and start as soon as a slot frees; `performance` is `exclusive` and runs alone at the end, so nothing distorts its measurements. Never make an agent wait for one it does not depend on.
 - Assign skills (see below).
 - Write each brief:
   - an objective in one sentence that states the outcome you need;

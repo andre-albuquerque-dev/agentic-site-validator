@@ -18,3 +18,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0012](0012-lead-managed-skills.md) | The lead assigns skills, and can draft new ones | Accepted |
 | [0013](0013-privacy-rules-for-agents.md) | Privacy rules every agent follows | Accepted |
 | [0014](0014-model-effort-and-token-budget-per-role.md) | Model, effort and token budget per role | Accepted |
+| [0015](0015-agent-scheduling-by-concurrency-mode.md) | Agents are scheduled by concurrency mode, not in groups | Accepted |

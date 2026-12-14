@@ -1,6 +1,6 @@
 # ADR-0008: Agents coordinate through the lead and share an evidence board
 
-- **Status:** Accepted
+- **Status:** Accepted, dispatch amended by [ADR-0015](0015-agent-scheduling-by-concurrency-mode.md)
 - **Date:** 2026-12-13
 
 ## Context
