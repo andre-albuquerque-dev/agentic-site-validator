@@ -1,0 +1,49 @@
+/**
+ * The run plan (docs/AGENTS.md, lead agent): which agents run, in which
+ * parallel groups, and why. Scenario selection by risk arrives with the
+ * scenario planner; this stage orders the agents.
+ */
+import type { Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
+import type { RunPlan } from '../schemas/messages.ts';
+
+/** Groups run one after another; agents in a group run in parallel within the resource limits. */
+export const GROUPS: readonly (readonly [readonly SpecialistId[], string])[] = [
+  [['console', 'network', 'dom'], 'shares one desktop page load with the other agents of its group'],
+  [['responsive', 'visual'], 'uses its own browser contexts'],
+  [['performance'], 'runs alone, so parallel load does not distort its measurements'],
+];
+
+export const OBJECTIVES: Readonly<Record<SpecialistId, string>> = {
+  console: 'Find console errors and warnings and explain their likely cause.',
+  network: 'Find failed or slow requests, API errors, missing security headers and privacy signals.',
+  dom: 'Check the DOM for accessibility, metadata and testability, and suggest stable selectors.',
+  responsive: 'Check the layout on every device of the device matrix.',
+  visual: 'Find broken images, overlapping or clipped elements and visible error messages.',
+  performance: 'Measure loading and interaction performance and identify what slows the page down.',
+};
+
+export const DEFAULT_BUDGET: Budget = { timeMs: 60_000, maxAttempts: 3, maxFollowUps: 3 };
+export const DEFAULT_BUDGETS: Readonly<Partial<Record<SpecialistId, Budget>>> = {
+  performance: { timeMs: 120_000, maxAttempts: 2, maxFollowUps: 2 },
+};
+
+export function createPlan(available: readonly SpecialistId[], profile: SiteProfile): RunPlan {
+  const plan: RunPlan = { groups: [], skipped: [] };
+  for (const [agents, reason] of GROUPS) {
+    const group = [];
+    for (const agentId of agents) {
+      if (profile.blocked) {
+        plan.skipped.push({
+          agentId,
+          reason: `the page is blocked (${profile.blocked.kind}): ${profile.blocked.reason}`,
+        });
+      } else if (!available.includes(agentId)) {
+        plan.skipped.push({ agentId, reason: 'this agent is not available in this build' });
+      } else {
+        group.push({ agentId, reason });
+      }
+    }
+    if (group.length > 0) plan.groups.push(group);
+  }
+  return plan;
+}
