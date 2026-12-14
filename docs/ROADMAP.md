@@ -11,7 +11,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 1d | Model, effort and token budget per role | Done |
 | 2 | Tooling and CI | Done |
 | 3 | Engine core | Done |
-| 4 | Browser layer and fixture site | In progress: 4a done, 4b in review |
+| 4 | Browser layer and fixture site | In progress: 4a and 4b done |
 | 5 | `console` and `network` agents | Planned |
 | 6 | `visual` and `responsive` agents | Planned |
 | 7 | `dom` agent | Planned |
@@ -99,7 +99,8 @@ Delivered in three pull requests, each reviewable on its own:
 |---|---|
 | 4a | Browser foundation: device profiles, session pool, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards with the GraphQL and Algolia rules, readiness ladder, consent banners, masked screenshots, capacity that grows by 30% after a failure caused by a limit ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), and the fixture site's server with its first pages |
 | 4b | Reconnaissance: status, redirects, obstacles, the site profile and the element inventory, with one fixture page per page type |
-| 4c | Scenarios: the catalog, the risk-based planner, the click and search classifiers, the safe action executor and the trap pages; how shared-load agents share one load below three slots ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)) |
+| 4c | Scenarios: the catalog, the risk-based planner, the click and search classifiers, the safe action executor and the trap pages |
+| 4d | Captures and checks: capture A from reconnaissance, capture B for reproduction, one capture per device, politeness toward the target and obstacles during the run ([ADR-0018](adr/0018-capture-once-analyze-many.md)); the `Check` and `CheckResult` schemas, the `check.result` event and `docs/CHECKS.md` ([ADR-0019](adr/0019-check-catalog-and-results-model.md)); the CPU and event-loop gates, context shares per agent and worker threads for analyzers ([ADR-0020](adr/0020-resource-aware-admission.md)) |
 
 **Accepted when:**
 - golden tests can drive any agent against the fixture site;
@@ -107,7 +108,12 @@ Delivered in three pull requests, each reviewable on its own:
 - trap elements are never clicked, and a `POST` triggered by an interaction is aborted and reported as blocked by the safety policy;
 - the search classifier types only into search fields: fields with personal-data `autocomplete` tokens and login forms are never typed into, Enter is never pressed, a scripted navigation is aborted, and the Algolia allow-list passes only its documented read-only endpoints;
 - consent banners are rejected or hidden, never accepted, and screenshots mask form fields;
-- the public address check also runs on every request the browser makes, not only at intake, so a host that resolves to a public address first and a private one later (DNS rebinding) is still refused.
+- the public address check also runs on every request the browser makes, not only at intake, so a host that resolves to a public address first and a private one later (DNS rebinding) is still refused;
+- a stored capture drives an analyzer in a golden test without a browser, and a run with no interactive scenario and no performance agent loads the target at most ten times, counted at the egress proxy;
+- a `429` on a capture makes the run wait for its `Retry-After`, a second one stops new captures, and a bot challenge that appears during the run makes the checks that depend on it `inconclusive`, never findings;
+- with injected measurements, new work waits while free memory, the event loop or the CPU is past its threshold, starts when nothing else is running, and stops waiting when the run is cancelled.
+
+From stage 5 on, each agent is written as analyzers over captures plus drivers for its live scenarios ([ADR-0018](adr/0018-capture-once-analyze-many.md)), and delivers its checks in `docs/CHECKS.md`, each with a fixture page that passes it and one that fails it ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
 
 ## 5. `console` and `network` agents
 
@@ -135,6 +141,7 @@ Delivered in three pull requests, each reviewable on its own:
 - Skills loader, vendored skills with `skills/skills-lock.json` checked in CI, and the project-authored skills ([ADR-0006](adr/0006-agent-skills-format-and-vendoring-policy.md)).
 - Prompt composition from `agents/`, the skill registry, assignment rules, and drafting with validation, quarantine and promotion by the user ([ADR-0012](adr/0012-lead-managed-skills.md)).
 - CI validation of vendored skills against `skills/skills-lock.json` (agent and project skill validation runs since stage 2).
+- Short, cheap answers: each agent's prompt starts with the parts that do not change between runs (shared rules, role, skill list), so they are cached; an agent explains all its findings in one call; and references come from the check catalog, so Claude cites the check's sources instead of choosing its own.
 
 **Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), with credentials the on-demand evaluations meet their thresholds on the fixture site, and an evaluation compares specialists on Haiku 5.5 against Opus 5.5 at low effort to confirm or change the default model.
 
@@ -145,7 +152,8 @@ Delivered in three pull requests, each reviewable on its own:
 ## 11. Server, UI and report
 
 - Fastify API with Server-Sent Events, bound to `127.0.0.1`.
-- React UI: start a run, follow each agent live, read the report (site profile, plan with reasons, timeline, steps, findings, coverage, device gallery, skills used, privacy section, verdict), export JSON and HTML.
+- React UI: start a run, follow each agent live, read the report (site profile, plan with reasons, timeline, steps, findings, coverage, device gallery, skills used, privacy section, verdict), export JSON, HTML and JUnit.
+- The live view is a test status report and the final report a test completion report, as ISO/IEC/IEEE 29119-3 defines them ([ADR-0019](adr/0019-check-catalog-and-results-model.md)): checks done against checks planned, what blocks progress, the checklist grouped by ISO/IEC 25010:2023 characteristic with each check's oracle and measurement, the device matrix, incidents, and what could not be checked.
 - Visual design guided by the `frontend-design` and `web-design-guidelines` skills, used at development time.
 
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.
@@ -157,3 +165,12 @@ Delivered in three pull requests, each reviewable on its own:
 - README with usage and screenshots, changelog and release `v1.0.0`.
 
 **Accepted when:** CI proves the one-command start on fresh clones on Windows, macOS and Linux, and the release is tagged.
+
+## After v1.0.0
+
+Features for teams that validate sites for clients or gate releases on the result. Each one gets its own ADR before it is built.
+
+- **A command-line interface for CI:** exit codes by status, and the JUnit export.
+- **Comparison with an earlier run:** what is new, fixed or still failing, from the fingerprint of each check result ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
+- **Several pages from a list the user provides,** one run per page. The tool still never crawls ([ADR-0010](adr/0010-accept-any-public-website.md)).
+- **A report with the client's brand:** logo, colors and contact in the HTML export.
