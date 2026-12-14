@@ -39,6 +39,7 @@ Code is read far more often than it is written. These rules keep it easy to read
   | `orchestrator/` | The run: plan, scheduling, supervision, one agent's lifecycle |
   | `report/` | Incidents, timeline and the report itself |
   | `browser/` | Device profiles, the browser pool and sessions, readiness, consent banners and screenshots |
+  | `profile/` | Reconnaissance and the site profile: the markers read in the page, and the rules that classify them |
   | `testing/` | Test support, such as the fixture site's server; left out of the build |
 
   Tests sit next to the code they test. Scripts follow the same rule: `scripts/docs/` and `scripts/licenses/` each hold an entry point, its logic and its tests.
@@ -78,7 +79,7 @@ The repository is an npm workspaces monorepo ([ADR-0003](docs/adr/0003-typescrip
 | `apps/web` | React UI built with Vite |
 | `scripts` | Repository checks, run directly by Node.js without a build step |
 
-CI runs on every pull request, on Node.js 24 and 26: the `checks` job runs `npm run check` and the build, and the `dependencies` job runs the license check and `npm audit`. Both are required before merging. Dependabot opens weekly pull requests for npm packages and GitHub Actions, which are pinned to commit SHAs.
+CI runs on every pull request, on Node.js 24 and 26: the `checks` job runs `npm run check` and the build, and the `dependencies` job runs the license check and `npm audit`. Both are required before merging. The `checks` job runs inside the [official Playwright image](https://playwright.dev/docs/docker) for the version `package-lock.json` pins, so Chromium, WebKit and their system libraries come preinstalled, and no package mirror can stall or fail it. Dependabot opens weekly pull requests for npm packages and GitHub Actions, which are pinned to commit SHAs.
 
 **Adding a dependency:** prefer none. If you must, pin the exact version (`npm install --save-exact`), check its license and maintenance, and explain the choice in the pull request. TypeScript stays on 6.0 until typescript-eslint supports TypeScript 7, and `@types/node` stays on 24, the minimum runtime; `.github/dependabot.yml` ignores both upgrades until then.
 

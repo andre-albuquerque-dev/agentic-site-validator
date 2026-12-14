@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Example app</title>
+  </head>
+  <body>
+    <div id="root" data-v-app></div>
+    <script>
+      // A client-rendered app: the HTML is an empty root, scripts build everything.
+      const root = document.getElementById('root');
+      const panel = document.createElement('div');
+      panel.innerHTML =
+        '<h1>Dashboard</h1><div role="tablist"><button role="tab">Today</button><button role="tab">Week</button></div>' +
+        '<p>' +
+        'Twelve tasks are due this week across three projects. '.repeat(12) +
+        '</p>' +
+        '<button aria-haspopup="dialog">New task</button>';
+      root.append(panel);
+    </script>
+  </body>
+</html>

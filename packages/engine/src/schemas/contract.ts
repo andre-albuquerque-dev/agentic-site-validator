@@ -100,15 +100,44 @@ export const Budget = z.strictObject({
 export type Budget = z.infer<typeof Budget>;
 
 export const PageType = z.enum(['store', 'article', 'app', 'docs', 'landing', 'form', 'error', 'unknown']);
+export type PageType = z.infer<typeof PageType>;
 
-/** What reconnaissance learned about the page. Filled by engine/profile from stage 4 on. */
+/** Whether the HTML arrives with its content (server) or scripts build it in the browser (client). */
+export const Rendering = z.enum(['server', 'client', 'unknown']);
+export type Rendering = z.infer<typeof Rendering>;
+
+/** What reconnaissance counted on the page, and the requests of its load. */
+export const Inventory = z.strictObject({
+  links: Count,
+  buttons: Count,
+  forms: Count,
+  fields: Count,
+  images: Count,
+  iframes: Count,
+  videos: Count,
+  headings: Count,
+  requests: Count,
+  thirdPartyRequests: Count,
+});
+export type Inventory = z.infer<typeof Inventory>;
+
+/** Why reconnaissance concluded something: `subject` such as `page-type` or `technology:Next.js`. */
+export const ProfileEvidence = z.strictObject({ subject: NonEmpty, signal: NonEmpty });
+export type ProfileEvidence = z.infer<typeof ProfileEvidence>;
+
+/** What reconnaissance learned about the page (ADR-0009, section 1), each conclusion with its evidence. */
 export const SiteProfile = z.strictObject({
   url: NonEmpty,
   finalUrl: NonEmpty,
+  /** URLs the request went through before `finalUrl`, oldest first. */
+  redirects: z.array(NonEmpty),
   status: z.int().optional(),
   pageType: PageType,
+  rendering: Rendering,
   technologies: z.array(z.string()),
   features: z.array(z.string()),
+  inventory: Inventory,
+  evidence: z.array(ProfileEvidence),
   blocked: z.strictObject({ kind: NonEmpty, reason: NonEmpty }).optional(),
 });
 export type SiteProfile = z.infer<typeof SiteProfile>;

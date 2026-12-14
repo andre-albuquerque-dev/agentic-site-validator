@@ -14,16 +14,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Browser tests drive Chromium and WebKit (docs/DEVICES.md). The official Playwright image for the
+  # version package-lock.json pins has both, with their system libraries: no apt step, whose mirrors
+  # stalled a job for its whole budget and failed another with a 403. Read from the lock file, the tag
+  # follows every Playwright upgrade without an edit here.
+  browser-image:
+    name: browser image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.pick.outputs.image }}
+    steps:
+      # Actions are pinned to full commit SHAs; Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: pick
+        run: |
+          version=$(jq -er '.packages["node_modules/playwright"].version' package-lock.json)
+          echo "image=mcr.microsoft.com/playwright:v$version-resolute" >> "$GITHUB_OUTPUT"
+
   checks:
     name: checks (Node ${{ matrix.node }})
+    needs: browser-image
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    container:
+      image: ${{ needs.browser-image.outputs.image }}
+      # As in Playwright's CI guide: the runner's user, so the checkout stays writable, and the host's
+      # shared memory, which Chromium needs more of than a container's default 64 MB.
+      options: --user 1001 --ipc=host
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         node: [24, 26]
     steps:
-      # Actions are pinned to full commit SHAs; Dependabot keeps them current.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -32,9 +59,6 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      # Browser tests drive Chromium and WebKit (docs/DEVICES.md), at the version package-lock.json pins.
-      - name: Browsers
-        run: npx playwright install --with-deps chromium webkit
       - name: Format
         run: npm run format:check
       - name: Lint

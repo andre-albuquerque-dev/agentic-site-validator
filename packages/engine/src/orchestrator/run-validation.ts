@@ -14,9 +14,16 @@ import { EventBus } from '../messaging/event-bus.ts';
 import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
+import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import { ResourceGuard, type MemoryProbes, type ResourceLimits } from '../safety/resource-guard.ts';
-import { ensurePublicHost, IntakeError, parseTarget, type Lookup } from '../safety/url-intake.ts';
+import {
+  ensurePublicHost,
+  IntakeError,
+  parseTarget,
+  type Lookup,
+  type Target,
+} from '../safety/url-intake.ts';
 import type { AgentResult, Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
 import type { Report } from '../schemas/report.ts';
@@ -24,7 +31,7 @@ import { runAgent, type RunContext, type SpecialistAgent } from './agent-runner.
 import { createPlan } from './plan.ts';
 import { Supervisor } from './supervisor.ts';
 
-export type Reconnaissance = (url: URL, signal: AbortSignal) => Promise<SiteProfile>;
+export type { ReconContext, Reconnaissance } from '../profile/reconnaissance.ts';
 
 export interface EngineDependencies {
   agents: readonly SpecialistAgent[];
@@ -71,7 +78,7 @@ export async function runValidation(request: RunRequest, deps: EngineDependencie
   if ('reason' in target) return finish({ status: 'failed', reason: target.reason });
 
   // 2. Reconnaissance.
-  const recon = await reconnoiter(deps.recon, target.url, bus, deps.reconTimeoutMs ?? RECON_TIMEOUT_MS);
+  const recon = await reconnoiter(deps.recon, target, bus, deps.reconTimeoutMs ?? RECON_TIMEOUT_MS);
   if ('reason' in recon) return finish({ status: 'failed', reason: recon.reason });
   const { profile } = bus.publish('recon.completed', 'lead', recon).payload;
 
@@ -111,11 +118,11 @@ async function intake(
   input: string,
   options: RunOptions,
   lookup: Lookup | undefined,
-): Promise<{ url: URL } | { reason: string }> {
+): Promise<Target | { reason: string }> {
   try {
-    const { url } = parseTarget(input);
-    await ensurePublicHost(url, compact({ allowLocal: options.allowLocal, lookup }));
-    return { url };
+    const target = parseTarget(input);
+    await ensurePublicHost(target.url, compact({ allowLocal: options.allowLocal, lookup }));
+    return target;
   } catch (error) {
     if (error instanceof IntakeError) return { reason: error.message };
     throw error;
@@ -129,7 +136,7 @@ async function intake(
  */
 async function reconnoiter(
   recon: Reconnaissance,
-  url: URL,
+  { url, fallback }: Target,
   bus: EventBus,
   timeoutMs: number,
 ): Promise<{ profile: SiteProfile } | { reason: string }> {
@@ -142,13 +149,14 @@ async function reconnoiter(
     const signal = AbortSignal.timeout(limit);
     const startedAt = bus.clock.now();
     const timeUp = () => new Error(`ran out of its ${formatDuration(limit)} time budget`);
+    steps.attempt = attempt;
     try {
-      return { profile: await abortable(recon(url, signal), signal, timeUp) };
+      const context = { signal, escalation: attempt - 1, steps, fallback };
+      return { profile: await abortable(recon(url, context), signal, timeUp) };
     } catch (error) {
       if (!signal.aborted || attempt >= RECON_ATTEMPTS) {
         return { reason: `reconnaissance failed: ${errorMessage(error)}` };
       }
-      steps.attempt = attempt;
       const next = formatDuration(escalate(timeoutMs, attempt));
       const note = `reconnaissance ran out of its ${formatDuration(limit)} time budget; the next attempt gets ${next} (+30%)`;
       steps.record('capacity.time', 'inconclusive', note, startedAt);

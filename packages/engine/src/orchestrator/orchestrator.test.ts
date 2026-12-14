@@ -7,9 +7,24 @@ import { ALTERNATIVE_STRATEGIES, Supervisor } from './supervisor.ts';
 const profile: SiteProfile = {
   url: 'https://shop.example/',
   finalUrl: 'https://shop.example/',
+  redirects: [],
   pageType: 'store',
+  rendering: 'server',
   technologies: [],
   features: [],
+  inventory: {
+    links: 0,
+    buttons: 0,
+    forms: 0,
+    fields: 0,
+    images: 0,
+    iframes: 0,
+    videos: 0,
+    headings: 0,
+    requests: 0,
+    thirdPartyRequests: 0,
+  },
+  evidence: [],
 };
 
 describe('createPlan', () => {
