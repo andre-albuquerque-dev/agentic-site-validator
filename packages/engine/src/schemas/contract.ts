@@ -78,14 +78,14 @@ export const Step = z.strictObject({
 });
 export type Step = z.infer<typeof Step>;
 
+export const ScenarioRef = z.strictObject({ id: NonEmpty, reason: NonEmpty });
+
 export const Coverage = z.strictObject({
   scenariosRun: z.array(z.string()),
-  scenariosSkipped: z.array(z.strictObject({ id: NonEmpty, reason: NonEmpty })),
+  scenariosSkipped: z.array(ScenarioRef),
   capsReached: z.array(z.string()),
 });
 export type Coverage = z.infer<typeof Coverage>;
-
-export const ScenarioRef = z.strictObject({ id: NonEmpty, reason: NonEmpty });
 export const SkillRef = z.strictObject({
   name: NonEmpty,
   source: z.enum(['project', 'vendored', 'drafted']),
@@ -134,38 +134,37 @@ function hasReasonWhenNeeded(r: { status: string; reason?: string | undefined })
 
 export const LlmUsage = z.strictObject({ inputTokens: Count, outputTokens: Count });
 
+/** What an agent reports about its own work. Its output and its result share these fields. */
+const ReportedWork = {
+  /** Why the result is inconclusive or failed. Required for those statuses. */
+  reason: z.string().optional(),
+  findings: z.array(Finding),
+  metrics: z.record(z.string(), z.number()),
+  coverage: Coverage,
+  llm: LlmUsage.optional(),
+};
+
+/** What an agent's own code returns; the orchestrator adds timing, attempts and steps. */
+export const AgentOutput = z
+  .strictObject({ status: z.enum(['passed', 'issues', 'inconclusive']), ...ReportedWork })
+  .refine(hasReasonWhenNeeded, { error: 'an inconclusive result needs a reason', path: ['reason'] });
+
+/** An agent's output as the report shows it, with what the orchestrator measured. */
 export const AgentResult = z
   .strictObject({
     agentId: SpecialistId,
     status: ResultStatus,
-    /** Why the result is inconclusive or failed. Required for those statuses. */
-    reason: z.string().optional(),
+    ...ReportedWork,
     startedAt: Timestamp,
     durationMs: Count,
     attempts: z.int().positive(),
     steps: z.array(Step),
-    findings: z.array(Finding),
-    metrics: z.record(z.string(), z.number()),
-    coverage: Coverage,
-    llm: LlmUsage.optional(),
   })
   .refine(hasReasonWhenNeeded, {
     error: 'an inconclusive or failed result needs a reason',
     path: ['reason'],
   });
 export type AgentResult = z.infer<typeof AgentResult>;
-
-/** What an agent's own code returns; the orchestrator adds timing, attempts and steps. */
-export const AgentOutput = z
-  .strictObject({
-    status: z.enum(['passed', 'issues', 'inconclusive']),
-    reason: z.string().optional(),
-    findings: z.array(Finding),
-    metrics: z.record(z.string(), z.number()),
-    coverage: Coverage,
-    llm: LlmUsage.optional(),
-  })
-  .refine(hasReasonWhenNeeded, { error: 'an inconclusive result needs a reason', path: ['reason'] });
 export type AgentOutput = z.infer<typeof AgentOutput>;
 
 export const Observation = z.strictObject({
