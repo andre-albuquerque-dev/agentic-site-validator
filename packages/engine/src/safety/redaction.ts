@@ -35,7 +35,7 @@ const SECRET_PATTERNS: readonly (readonly [RedactionType, RegExp])[] = [
   ['api-key', /\bAIza[\w-]{35}/g],
   ['api-key', /\b[spr]k_(?:live|test)_[A-Za-z0-9]{16,}/g],
   ['api-key', /\bnpm_[A-Za-z0-9]{36}\b/g],
-  ['bearer-token', /\b(Bearer|Basic)\s+[\w~+/.=-]{8,}/gi],
+  ['bearer-token', /(?<=\b(?:Bearer|Basic)\s+)[\w~+/.=-]{8,}/gi], // the scheme stays visible
 ];
 
 const EMAIL = /[\w.%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -49,65 +49,22 @@ const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const IPV6_CANDIDATE = /[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?::\d{1,3}(?:\.\d{1,3}){3})?/g;
 const URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>`]+/g;
 
-const CREDENTIAL_HEADERS = new Set([
-  'authorization',
-  'proxy-authorization',
-  'cookie',
-  'set-cookie',
-  'x-api-key',
-  'x-auth-token',
-  'x-csrf-token',
-  'x-xsrf-token',
-]);
+const list = (words: string): string[] => words.trim().split(/\s+/);
 
-/** Parameter names whose value is masked: credentials and personal data. */
+const CREDENTIAL_HEADERS = new Set(
+  list(
+    'authorization proxy-authorization cookie set-cookie x-api-key x-auth-token x-csrf-token x-xsrf-token',
+  ),
+);
+
+/** Parameter names whose value is masked: credentials, then personal data. */
 const SENSITIVE_WORDS = new Set([
-  'token',
-  'key',
-  'apikey',
-  'secret',
-  'password',
-  'passwd',
-  'pwd',
-  'pass',
-  'session',
-  'sid',
-  'code',
-  'signature',
-  'sig',
-  'auth',
-  'credential',
-  'credentials',
-  'otp',
-  'jwt',
-  'email',
-  'mail',
-  'cpf',
-  'cnpj',
-  'phone',
-  'tel',
-  'mobile',
-  'name',
-  'nome',
-  'user',
-  'username',
-  'login',
-  'address',
-  'endereco',
-  'birth',
-  'dob',
-  'nascimento',
+  ...list('token key apikey secret password passwd pwd pass session sid code signature sig auth'),
+  ...list('credential credentials otp jwt'),
+  ...list('email mail cpf cnpj phone tel mobile name nome user username login'),
+  ...list('address endereco birth dob nascimento'),
 ]);
-const SENSITIVE_SUBSTRINGS = [
-  'token',
-  'secret',
-  'password',
-  'passwd',
-  'session',
-  'signature',
-  'apikey',
-  'auth',
-];
+const SENSITIVE_SUBSTRINGS = list('token secret password passwd session signature apikey auth');
 
 /** Splits `accessToken`, `access_token` or `X-Amz-Signature` into lower-case words. */
 function words(name: string): string[] {
@@ -162,6 +119,36 @@ export function isValidCnpj(digits: number[]): boolean {
   );
 }
 
+/** Masks a run of digits that is a valid CNPJ, CPF or card number, and keeps any other. */
+function classifyDigitRun(run: string): RedactionType | undefined {
+  const digits = digitsOf(run);
+  const plain = /^\d+$/.test(run);
+  if (plain && isValidCnpj(digits)) return 'cnpj';
+  if (plain && isValidCpf(digits)) return 'cpf';
+  if (digits.length >= 13 && luhn(digits)) return 'card';
+  return undefined;
+}
+
+/** A pattern, and what a match is masked as; `undefined` keeps the match. */
+interface TextRule {
+  readonly pattern: RegExp;
+  readonly classify: (match: string) => RedactionType | undefined;
+}
+
+const always = (type: RedactionType) => (): RedactionType => type;
+
+/** Applied in order: secrets first, then personal data, then IP addresses. */
+const TEXT_RULES: readonly TextRule[] = [
+  ...SECRET_PATTERNS.map(([type, pattern]) => ({ pattern, classify: always(type) })),
+  { pattern: EMAIL, classify: always('email') },
+  { pattern: CNPJ_FORMATTED, classify: always('cnpj') },
+  { pattern: CPF_FORMATTED, classify: always('cpf') },
+  { pattern: DIGIT_RUN, classify: classifyDigitRun },
+  { pattern: PHONE, classify: always('phone') },
+  { pattern: IPV4, classify: (ip) => (isIP(ip) === 4 ? 'ip' : undefined) },
+  { pattern: IPV6_CANDIDATE, classify: (ip) => (isIP(ip) === 6 ? 'ip' : undefined) },
+];
+
 export class Redactor {
   readonly #counts = new Map<RedactionType, number>();
 
@@ -175,28 +162,15 @@ export class Redactor {
     return Object.fromEntries([...this.#counts].sort(([a], [b]) => a.localeCompare(b)));
   }
 
-  /** Redacts free text: URLs inside it, secrets, personal data and IP addresses. */
+  /** Redacts free text: URLs inside it, then every rule in TEXT_RULES. */
   text(input: string): string {
     let out = input.replace(URL_IN_TEXT, (url) => this.url(url));
-    for (const [type, pattern] of SECRET_PATTERNS) {
-      out = out.replace(pattern, (match: string, scheme?: string) =>
-        type === 'bearer-token' && scheme ? `${scheme} ${this.#hit(type)}` : this.#hit(type),
-      );
+    for (const { pattern, classify } of TEXT_RULES) {
+      out = out.replace(pattern, (match) => {
+        const type = classify(match);
+        return type ? this.#hit(type) : match;
+      });
     }
-    out = out.replace(EMAIL, () => this.#hit('email'));
-    out = out.replace(CNPJ_FORMATTED, () => this.#hit('cnpj'));
-    out = out.replace(CPF_FORMATTED, () => this.#hit('cpf'));
-    out = out.replace(DIGIT_RUN, (run) => {
-      const digits = digitsOf(run);
-      const plain = /^\d+$/.test(run);
-      if (plain && isValidCnpj(digits)) return this.#hit('cnpj');
-      if (plain && isValidCpf(digits)) return this.#hit('cpf');
-      if (digits.length >= 13 && luhn(digits)) return this.#hit('card');
-      return run;
-    });
-    out = out.replace(PHONE, () => this.#hit('phone'));
-    out = out.replace(IPV4, (ip) => (isIP(ip) === 4 ? this.#hit('ip') : ip));
-    out = out.replace(IPV6_CANDIDATE, (candidate) => (isIP(candidate) === 6 ? this.#hit('ip') : candidate));
     return out;
   }
 

@@ -2,8 +2,9 @@
  * Records every step an agent takes, with its status, attempt and duration,
  * so the report can show exactly what happened and how long it took.
  */
-import { iso, systemClock, type Clock } from '../clock.ts';
-import { describe } from './retry.ts';
+import { iso, systemClock, type Clock } from '../core/clock.ts';
+import { compact } from '../core/compact.ts';
+import { errorMessage } from '../core/errors.ts';
 import type { Step, StepStatus } from '../schemas/contract.ts';
 
 /** Thrown inside a step to end it as skipped or inconclusive instead of failed. */
@@ -40,14 +41,16 @@ export class StepRecorder {
   async run<T>(name: string, fn: () => Promise<T>): Promise<T> {
     const started = this.#clock.now();
     const finish = (status: StepStatus, note?: string) => {
-      this.#push({
-        name,
-        status,
-        attempt: this.attempt,
-        startedAt: iso(started),
-        durationMs: Math.max(0, this.#clock.now() - started),
-        ...(note ? { note } : {}),
-      });
+      this.#push(
+        compact({
+          name,
+          status,
+          attempt: this.attempt,
+          startedAt: iso(started),
+          durationMs: Math.max(0, this.#clock.now() - started),
+          note,
+        }),
+      );
     };
     try {
       const value = await fn();
@@ -55,7 +58,7 @@ export class StepRecorder {
       return value;
     } catch (error) {
       if (error instanceof StepOutcome) finish(error.status, error.message);
-      else finish('failed', describe(error));
+      else finish('failed', errorMessage(error));
       throw error;
     }
   }

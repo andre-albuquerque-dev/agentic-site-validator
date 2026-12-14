@@ -22,6 +22,30 @@ Direct pushes, force pushes and deleting `main` are blocked.
 - **Small pull requests:** one concern per pull request, with commits that tell the story of the change.
 - **Decisions:** architectural changes come with an Architecture Decision Record in `docs/adr/`.
 
+## Code style
+
+Code is read far more often than it is written. These rules keep it easy to read; the first one is enforced by ESLint in CI.
+
+- **Readability budgets.** Outside tests, a function has a complexity of at most 10, at most 60 lines, at most four parameters and at most three levels of nested blocks. Past a budget, split the function by what it does, and name the parts after their job.
+- **One concern per folder.** Engine code lives in folders named after what they do:
+
+  | Folder | Concern |
+  |---|---|
+  | `core/` | Time, errors and small helpers every module may use; it imports nothing else from the engine |
+  | `schemas/` | The contract: what crosses a boundary, as Zod schemas |
+  | `safety/` | URL intake, address checks, redaction, resource limits |
+  | `messaging/` | The event bus and the evidence board |
+  | `resilience/` | Retries and step recording |
+  | `orchestrator/` | The run: plan, scheduling, supervision, one agent's lifecycle |
+  | `report/` | Incidents, timeline and the report itself |
+
+  Tests sit next to the code they test. Scripts follow the same rule: `scripts/docs/` and `scripts/licenses/` each hold an entry point, its logic and its tests.
+- **Rules as tables.** When behavior is a list of cases, write it as data the code walks through, not as a chain of `if`s: redaction rules, skill and agent checks, failure outcomes. Adding a case is then one line.
+- **Explicit state.** Mutable state of a long operation lives in a class with private fields, such as one agent's run, not in variables captured by nested closures.
+- **Errors carry meaning.** Expected failures return a result that says why (`{ reason }`) or throw a named error class; a function maps them to the status the user sees in one place.
+- **Optional fields.** With `exactOptionalPropertyTypes`, build objects with optional fields through `compact()` instead of conditional spreads.
+- **No dead code.** Remove code that no path reaches, even when it is tested.
+
 ## Development setup
 
 You need [Node.js](https://nodejs.org/) 24.2 or later (the `.nvmrc` file pins 24) and npm, which comes with it. Nothing else.
@@ -40,7 +64,7 @@ npm run check     # everything CI runs on code: format, lint, types, tests, agen
 | `npm run typecheck` | Strict TypeScript in the root scripts and every workspace |
 | `npm run build` | Builds the engine, the server and the web app |
 | `npm run check:docs` | Validates `agents/` and `skills/`, and every internal Markdown link. Add `-- --external` to also request external URLs |
-| `npm run check:licenses` | Fails if a dependency has a license outside the allowlist in `scripts/licenses.ts` |
+| `npm run check:licenses` | Fails if a dependency has a license outside the allowlist in `scripts/licenses/licenses.ts` |
 
 The repository is an npm workspaces monorepo ([ADR-0003](docs/adr/0003-typescript-playwright-monorepo.md)):
 

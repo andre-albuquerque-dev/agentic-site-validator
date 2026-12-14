@@ -4,13 +4,14 @@
  * reconnaissance are faked, and the clock is manual where time is not the point.
  */
 import { describe, expect, it } from 'vitest';
-import { manualClock, systemClock } from '../clock.ts';
+import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
 import type { AgentOutput, Finding, SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import { BusEvent } from '../schemas/messages.ts';
 import { Report } from '../schemas/report.ts';
 import { timelineFromLog } from '../report/timeline.ts';
-import { runValidation, type AgentContext, type EngineDependencies, type SpecialistAgent } from './run.ts';
+import type { AgentContext, SpecialistAgent } from './agent-runner.ts';
+import { runValidation, type EngineDependencies } from './run-validation.ts';
 
 const lookup: Lookup = (host) =>
   host === 'shop.example' ? Promise.resolve(['93.184.215.14']) : Promise.reject(new Error('ENOTFOUND'));

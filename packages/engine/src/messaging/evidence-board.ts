@@ -4,18 +4,16 @@
  * use it to give each other orders. Observations go through the bus, so they
  * are redacted and logged like every other message.
  */
-import { iso, systemClock, type Clock } from '../clock.ts';
-import type { EventBus } from '../bus/event-bus.ts';
+import { iso } from '../core/clock.ts';
+import type { EventBus } from './event-bus.ts';
 import type { AgentId, Observation } from '../schemas/contract.ts';
 
 export class EvidenceBoard {
   readonly #bus: EventBus;
-  readonly #clock: Clock;
   readonly #observations: Observation[] = [];
 
-  constructor(bus: EventBus, clock: Clock = systemClock) {
+  constructor(bus: EventBus) {
     this.#bus = bus;
-    this.#clock = clock;
   }
 
   /** Publishes a typed fact, such as `network.request.failed`. Returns the stored, redacted observation. */
@@ -25,7 +23,7 @@ export class EvidenceBoard {
       type,
       source,
       data,
-      at: iso(this.#clock.now()),
+      at: iso(this.#bus.clock.now()),
     };
     const event = this.#bus.publish('board.observation', source, { observation });
     const stored = event.payload.observation;

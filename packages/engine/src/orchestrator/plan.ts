@@ -3,7 +3,7 @@
  * how each one shares the machine, and why (ADR-0015). Scenario selection by
  * risk arrives with the scenario planner; this stage orders the agents.
  */
-import type { Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
+import type { AgentBrief, Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import type { PlannedAgent, RunPlan } from '../schemas/messages.ts';
 
 /**
@@ -53,6 +53,28 @@ export const DEFAULT_BUDGET: Budget = { timeMs: 60_000, maxAttempts: 3, maxFollo
 export const DEFAULT_BUDGETS: Readonly<Partial<Record<SpecialistId, Budget>>> = {
   performance: { timeMs: 120_000, maxAttempts: 2, maxFollowUps: 2 },
 };
+
+/** The agent's budget: an override from the caller, its own default, or the general default. */
+export function budgetFor(
+  agentId: SpecialistId,
+  overrides: Partial<Record<SpecialistId, Budget>> = {},
+): Budget {
+  return overrides[agentId] ?? DEFAULT_BUDGETS[agentId] ?? DEFAULT_BUDGET;
+}
+
+/** The brief an agent receives. Scenarios, techniques and skills arrive with the scenario planner. */
+export function briefFor(agentId: SpecialistId, budget: Budget, profile: SiteProfile): AgentBrief {
+  return {
+    agentId,
+    objective: OBJECTIVES[agentId],
+    scenarios: [],
+    techniques: [],
+    skills: [],
+    expectedOutput: 'agent-result@1',
+    budget,
+    profile,
+  };
+}
 
 export function createPlan(available: readonly SpecialistId[], profile: SiteProfile): RunPlan {
   const plan: RunPlan = { agents: [], skipped: [] };

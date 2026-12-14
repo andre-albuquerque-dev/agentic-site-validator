@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { manualClock } from '../clock.ts';
-import { EvidenceBoard } from '../board/evidence-board.ts';
+import { manualClock } from '../core/clock.ts';
+import { EvidenceBoard } from './evidence-board.ts';
 import { EventBus } from './event-bus.ts';
 
 const options = { allowLocal: false, claude: false };

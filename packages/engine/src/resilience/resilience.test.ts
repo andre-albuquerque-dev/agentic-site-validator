@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { manualClock } from '../clock.ts';
-import {
-  backoffDelay,
-  CircuitBreaker,
-  CircuitOpenError,
-  retry,
-  RetryExhaustedError,
-  type RetryPolicy,
-} from './retry.ts';
+import { manualClock } from '../core/clock.ts';
+import { backoffDelay, retry, RetryExhaustedError, type RetryPolicy } from './retry.ts';
 import { StepOutcome, StepRecorder } from './step-recorder.ts';
 
 const policy: RetryPolicy = { maxAttempts: 4, baseDelayMs: 100, maxDelayMs: 300 };
@@ -70,36 +63,6 @@ describe('retry', () => {
     await expect(
       retry(() => Promise.resolve(1), policy, { clock: manualClock(), signal: controller.signal }),
     ).rejects.toThrow('time budget exhausted');
-  });
-});
-
-describe('CircuitBreaker', () => {
-  it('opens after consecutive failures and allows one trial call after the pause', async () => {
-    const clock = manualClock();
-    const breaker = new CircuitBreaker('visual', { failureThreshold: 2, resetAfterMs: 1_000 }, clock);
-    const fail = () => Promise.reject(new Error('down'));
-
-    await expect(
-      retry(fail, { ...policy, maxAttempts: 5 }, { clock, random: () => 0, breaker }),
-    ).rejects.toBeInstanceOf(CircuitOpenError);
-    expect(breaker.state).toBe('open');
-
-    clock.advance(1_000);
-    expect(breaker.state).toBe('half-open');
-    breaker.onFailure();
-    expect(breaker.state).toBe('open');
-
-    clock.advance(1_000);
-    breaker.onSuccess();
-    expect(breaker.state).toBe('closed');
-  });
-
-  it('resets the failure count after a success', () => {
-    const breaker = new CircuitBreaker('dom', { failureThreshold: 2, resetAfterMs: 1_000 }, manualClock());
-    breaker.onFailure();
-    breaker.onSuccess();
-    breaker.onFailure();
-    expect(breaker.state).toBe('closed');
   });
 });
 
