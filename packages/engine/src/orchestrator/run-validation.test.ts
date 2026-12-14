@@ -23,6 +23,7 @@ const profile: SiteProfile = {
   redirects: [],
   pageType: 'store',
   rendering: 'server',
+  language: { declared: 'en', alternates: [] },
   technologies: [],
   features: ['carousel'],
   inventory: {

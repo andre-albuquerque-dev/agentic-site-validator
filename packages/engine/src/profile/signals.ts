@@ -137,6 +137,10 @@ export type CountName = keyof typeof COUNTS;
 
 export interface PageSignals {
   title: string;
+  /** The root element's `lang` attribute, as written. */
+  lang: string | undefined;
+  /** `hreflang` values of the page's alternate links, as written. */
+  hreflangs: string[];
   generator: string | undefined;
   ogType: string | undefined;
   /** `@type` values of JSON-LD and the last segment of microdata `itemtype`s. */
@@ -160,6 +164,7 @@ export interface CollectArgs {
   counts: Readonly<Record<CountName, string>>;
   textSample: number;
   maxNames: number;
+  maxHreflangs: number;
 }
 
 /** Reads the page in two evaluations: the markers and counts, then the structured data. */
@@ -175,6 +180,7 @@ export const COLLECT_ARGS: CollectArgs = {
   counts: COUNTS,
   textSample: 3_000,
   maxNames: 100,
+  maxHreflangs: 50,
 };
 
 /** Runs in the page: every argument arrives as data, and nothing outside this function is in scope. */
@@ -212,11 +218,16 @@ export function collectSignals(args: CollectArgs): Omit<PageSignals, 'structured
         .trim()
         .slice(0, 80),
     );
+  const hreflangs = [...document.querySelectorAll('link[rel~="alternate" i][hreflang]')]
+    .map((e) => e.getAttribute('hreflang') ?? '')
+    .filter(Boolean);
   const counts = Object.fromEntries(
     Object.entries(args.counts).map(([name, selector]) => [name, all(selector)]),
   ) as Record<CountName, number>;
   return {
     title: document.title,
+    lang: document.documentElement.getAttribute('lang') ?? undefined,
+    hreflangs: [...new Set(hreflangs)].slice(0, args.maxHreflangs),
     generator: meta('meta[name="generator" i]'),
     ogType: meta('meta[property="og:type" i]'),
     textLength: text.length,

@@ -6,6 +6,7 @@
  */
 import { getDomain } from 'tldts';
 import type { PageType, ProfileEvidence, Rendering, SiteProfile } from '../schemas/contract.ts';
+import { languageOf } from './language.ts';
 import type { PageSignals, ProbeHit } from './signals.ts';
 
 export interface ProfileInput {
@@ -242,6 +243,7 @@ export function buildProfile(input: ProfileInput): SiteProfile {
   const pageType = pageTypeOf(input, rendering);
   const blocked = obstacleOf(input);
   const techs = technologies(signals);
+  const language = languageOf(signals);
   const features = [...signals.features.map(hitEvidence('feature')), ...input.observed];
   const { counts } = signals;
   return {
@@ -251,6 +253,7 @@ export function buildProfile(input: ProfileInput): SiteProfile {
     ...(input.status === undefined ? {} : { status: input.status }),
     pageType: pageType.type,
     rendering,
+    language: language.language,
     technologies: techs.names,
     features: features.map((f) => f.subject.slice('feature:'.length)),
     inventory: {
@@ -269,6 +272,7 @@ export function buildProfile(input: ProfileInput): SiteProfile {
       ...(blocked ? [{ subject: `blocked:${blocked.kind}`, signal: blocked.reason }] : []),
       { subject: `page-type:${pageType.type}`, signal: pageType.signal },
       { subject: `rendering:${rendering}`, signal: renderingSignal(input.rawTextLength, signals.textLength) },
+      ...language.evidence,
       ...techs.evidence,
       ...features,
     ],

@@ -32,12 +32,18 @@ describe('reconnaissance on each page type', { timeout: 30_000 }, () => {
   it.each<[string, Partial<SiteProfile>, string[]]>([
     [
       '/store.html',
-      { pageType: 'store', rendering: 'unknown' },
+      // Declared pt-BR; the page has too little text to read its language.
+      { pageType: 'store', rendering: 'unknown', language: { declared: 'pt-BR', alternates: [] } },
       ['menus', 'carousels', 'search', 'lazy-media'],
     ],
     [
       '/article.html',
-      { pageType: 'article', rendering: 'server', technologies: ['WordPress'] },
+      {
+        pageType: 'article',
+        rendering: 'server',
+        technologies: ['WordPress'],
+        language: { declared: 'en', text: 'en', alternates: ['en', 'pt-BR'] },
+      },
       ['menus', 'language-switcher'],
     ],
     ['/docs.html', { pageType: 'docs' }, ['menus', 'tabs']],

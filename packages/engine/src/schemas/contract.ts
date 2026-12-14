@@ -121,6 +121,21 @@ export const Inventory = z.strictObject({
 });
 export type Inventory = z.infer<typeof Inventory>;
 
+/**
+ * The page's languages as BCP 47 tags (docs/SCENARIOS.md, Language). The
+ * declared and the read language are kept apart: when they differ, the page
+ * fails WCAG 2.2 SC 3.1.1, and either one can load a skill.
+ */
+export const PageLanguage = z.strictObject({
+  /** The root element's `lang` attribute, canonical, such as `pt-BR`; absent when missing or not a valid tag. */
+  declared: z.string().optional(),
+  /** The primary language of the visible text, such as `pt`, when its common words say so clearly. */
+  text: z.string().optional(),
+  /** Languages of the alternate versions linked with `hreflang`, without `x-default`. */
+  alternates: z.array(z.string()),
+});
+export type PageLanguage = z.infer<typeof PageLanguage>;
+
 /** Why reconnaissance concluded something: `subject` such as `page-type` or `technology:Next.js`. */
 export const ProfileEvidence = z.strictObject({ subject: NonEmpty, signal: NonEmpty });
 export type ProfileEvidence = z.infer<typeof ProfileEvidence>;
@@ -134,6 +149,7 @@ export const SiteProfile = z.strictObject({
   status: z.int().optional(),
   pageType: PageType,
   rendering: Rendering,
+  language: PageLanguage,
   technologies: z.array(z.string()),
   features: z.array(z.string()),
   inventory: Inventory,

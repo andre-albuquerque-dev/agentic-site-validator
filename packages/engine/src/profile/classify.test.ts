@@ -25,6 +25,8 @@ function input(signals: Partial<PageSignals> = {}, rest: Partial<ProfileInput> =
     ...rest,
     signals: {
       title: 'Example',
+      lang: 'en',
+      hreflangs: [],
       generator: undefined,
       ogType: undefined,
       structuredTypes: [],
@@ -178,6 +180,11 @@ describe('buildProfile', () => {
       {
         subject: 'rendering:server',
         signal: 'the HTML holds 5000 characters of text; the rendered page shows 5000',
+      },
+      { subject: 'language:declared', signal: 'lang="en" on the html element' },
+      {
+        subject: 'language:text',
+        signal: 'the visible text is too short or too mixed to tell its language',
       },
       { subject: 'technology:jQuery', signal: 'window.jQuery' },
       { subject: 'technology:WordPress', signal: 'generator meta tag "WordPress 6.6"' },
