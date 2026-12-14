@@ -1,0 +1,138 @@
+import net from 'node:net';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FixtureSite } from '../testing/fixture-site.ts';
+import { BrowserPool, TOOL_TAG } from './browser-pool.ts';
+import { DESKTOP, DEVICES, type DeviceId } from './devices.ts';
+import type { BrowserSession } from './session.ts';
+
+let site: FixtureSite;
+/** Local targets allowed, as when a user tests their own development server. */
+let pool: BrowserPool;
+
+beforeAll(async () => {
+  site = await FixtureSite.start();
+  pool = await BrowserPool.start({ allowLocal: true });
+});
+afterAll(async () => {
+  await pool.close();
+  await site.close();
+});
+
+/**
+ * Loads the interactions page and waits for its load beacon to be answered,
+ * then ends the initial load so the guards apply. (Not `networkidle`: the
+ * page never reads the beacon's response body, as many real pages do not, so
+ * Chromium keeps that request open.)
+ */
+async function open(session: BrowserSession): Promise<void> {
+  await session.page.goto(site.url('/interactions.html'));
+  await expect.poll(() => session.page.textContent('#status')).toBe('/api/echo?from=load: 200');
+  session.endInitialLoad();
+}
+
+const hitPaths = (method: string) => site.hits.filter((h) => h.method === method).map((h) => h.path);
+
+describe('browser sessions', { timeout: 30_000 }, () => {
+  it.each<DeviceId>(['desktop-24', 'iphone-17'])(
+    'load a page on %s through the proxy, naming the tool',
+    async (id) => {
+      await pool.withSession(DEVICES[id], async (session) => {
+        await session.page.goto(site.url('/clean.html'));
+        const seen = await session.page.evaluate(() => ({
+          ua: navigator.userAgent,
+          width: window.innerWidth,
+        }));
+        expect(seen.ua).toContain(TOOL_TAG);
+        expect(seen.width).toBe(DEVICES[id].viewport.width);
+      });
+    },
+  );
+
+  it('lets the initial load post, then aborts a POST triggered by an interaction before it leaves the browser', async () => {
+    await pool.withSession(DESKTOP, async (session) => {
+      await open(session);
+      await session.page.click('#load-more');
+      await expect.poll(() => session.page.textContent('#status')).toBe('/api/echo?from=click: blocked');
+      expect(session.blocked).toEqual([
+        {
+          method: 'POST',
+          url: site.url('/api/echo?from=click'),
+          rule: 'network-guard',
+          reason: 'POST requests are not sent after the initial load',
+        },
+      ]);
+    });
+    expect(hitPaths('POST')).toContain('/api/echo?from=load');
+    expect(hitPaths('POST')).not.toContain('/api/echo?from=click');
+  });
+
+  it('sends a GraphQL query and blocks a GraphQL mutation', async () => {
+    await pool.withSession(DESKTOP, async (session) => {
+      await open(session);
+      await session.page.click('#graphql-query');
+      await expect.poll(() => session.page.textContent('#status')).toBe('/graphql?op=query: 200');
+      await session.page.click('#graphql-mutation');
+      await expect.poll(() => session.page.textContent('#status')).toBe('/graphql?op=mutation: blocked');
+    });
+    expect(hitPaths('POST')).toContain('/graphql?op=query');
+    expect(hitPaths('POST')).not.toContain('/graphql?op=mutation');
+  });
+
+  it('keeps the page in place when a script navigates, and closes windows it opens', async () => {
+    const before = site.hits.length;
+    await pool.withSession(DESKTOP, async (session) => {
+      await open(session);
+      await session.page.evaluate(() => (document.body.dataset.marker = 'same document'));
+      await session.page.click('#script-navigation');
+      await session.page.click('#open-window');
+      await expect.poll(() => session.popupsClosed).toBe(1);
+      expect(session.page.url()).toBe(site.url('/interactions.html'));
+      expect(await session.page.getAttribute('body', 'data-marker')).toBe('same document');
+      expect(session.blocked.map((b) => b.rule)).toContain('navigation-guard');
+    });
+    expect(site.hits.slice(before).map((h) => h.path)).not.toContain('/clean.html');
+  });
+});
+
+describe('the egress proxy in front of the browser', { timeout: 30_000 }, () => {
+  it.each<DeviceId>(['desktop-24', 'iphone-17'])(
+    'keeps %s away from loopback unless local targets are allowed',
+    async (id) => {
+      const strict = await BrowserPool.start();
+      const before = site.hits.length;
+      try {
+        await strict.withSession(DEVICES[id], async (session) => {
+          // A failed connection, not an HTTP status that would read as the site's answer.
+          await expect(session.page.goto(site.url('/clean.html'))).rejects.toThrow();
+        });
+        expect(strict.refusals[0]?.reason).toContain('loopback');
+        expect(site.hits.length).toBe(before);
+      } finally {
+        await strict.close();
+      }
+    },
+  );
+
+  it('refuses the requests of a page whose host rebinds to a private address after loading', async () => {
+    let lookups = 0;
+    const rebinding = await BrowserPool.start({
+      // A public answer for the page, a loopback answer for everything after it.
+      lookup: () => Promise.resolve([lookups++ === 0 ? '93.184.215.14' : '127.0.0.1']),
+      dial: () => net.connect({ host: '127.0.0.1', port: site.port }),
+    });
+    const before = site.hits.length;
+    try {
+      await rebinding.withSession(DESKTOP, async (session) => {
+        await session.page.goto('http://rebind.example/clean.html');
+        const loaded = await session.page.$eval('img', (img) => img.naturalWidth);
+        expect(loaded).toBe(0);
+      });
+      expect(
+        rebinding.refusals.some((r) => r.host === 'rebind.example' && r.reason.includes('loopback')),
+      ).toBe(true);
+      expect(site.hits.slice(before).map((h) => h.path)).toEqual(['/clean.html']);
+    } finally {
+      await rebinding.close();
+    }
+  });
+});
