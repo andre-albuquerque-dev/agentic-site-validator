@@ -134,6 +134,15 @@ function checkClaude(file: string, role: unknown, claude: unknown): Problem[] {
   if (!EFFORTS.includes(String(c.effort)))
     problems.push(error(file, `claude.effort "${String(c.effort)}" is invalid`));
   if (c.thinking !== 'adaptive') problems.push(error(file, 'claude.thinking must be adaptive'));
+  const byTask = c['effort-by-task'];
+  if (byTask !== undefined) {
+    const entries = isMap(byTask) ? Object.entries(byTask) : [];
+    if (entries.length === 0) problems.push(error(file, 'claude.effort-by-task must map tasks to efforts'));
+    for (const [task, effort] of entries) {
+      if (!EFFORTS.includes(String(effort)))
+        problems.push(error(file, `claude.effort-by-task.${task} "${String(effort)}" is invalid`));
+    }
+  }
   const maxOutput = c['max-output-tokens'];
   const budget = c['token-budget'];
   for (const [key, value] of [

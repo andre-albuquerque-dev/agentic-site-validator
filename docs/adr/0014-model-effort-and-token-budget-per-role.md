@@ -32,6 +32,18 @@ Running specialists on the most capable model spends money where a smaller model
 - **Worst-case cost of one run** with these limits, if every agent used its whole budget: about $0.45 if the tokens were all input and $2.24 if they were all output (lead $0.36 to $1.80, judge $0.08 to $0.38, the six specialists together $0.01 to $0.07). Cache reads lower the input share further. A specialist task escalated to Sonnet 5.5 is billed at Sonnet prices within the same budget, up to $0.23 per specialist.
 - Model, effort and budget live in each agent's frontmatter (`claude.model`, `claude.effort`, `claude.max-output-tokens`, `claude.token-budget`), so they can be changed without touching code. The user can override them in the local configuration.
 
+### Effort per lead task
+
+**Added on 2026-12-13.** The lead's work is not uniform, so its effort is set per task (`claude.effort-by-task` in `agents/lead.md`). Each task is its own request, so the effort changes between requests, never inside one:
+
+| Task | Effort | Why |
+|---|---|---|
+| `plan` | `high` | A planning mistake spreads to every agent |
+| `consolidation` | `medium` | Code already grouped the incidents; the lead checks causal order and coverage |
+| `directive` | `low` | A small decision covered by the supervision table, while a specialist waits |
+
+Directives are the most frequent lead call, so most lead requests run at `low`. Stage 9 confirms that cache reads stay high across the three effort levels; the report already shows cache use per call.
+
 ### Escalation instead of a bigger default
 
 A specialist stays on Haiku unless one of these happens:
@@ -55,7 +67,7 @@ In order of impact:
 3. **Small inputs.** Evidence is sent as short, structured snippets (API error snippets are already capped at 300 characters), personal data is redacted first ([ADR-0013](0013-privacy-rules-for-agents.md)), and screenshots are sent only when the user opts in.
 4. **Progressive disclosure of skills.** Only skill names and descriptions go in the prompt; a skill's body loads only when the agent needs it ([ADR-0012](0012-lead-managed-skills.md)).
 5. **Stable cached prefix.** `agents/shared.md`, the agent definition, the tool list and skill metadata come first and are cached. Per-run data comes after the cache breakpoint.
-6. **Concise structured outputs.** Results follow a JSON schema; free text is limited to explanation fields with length limits.
+6. **Concise structured outputs.** Results follow a JSON schema; free text is limited to explanation fields, and code rejects a title over 120 characters, a description over 600 or a recommendation over 400. Uncertainty goes in the `confidence` field, not in hedged wording (`agents/shared.md`).
 7. **Hard budgets.** When an agent reaches its budget, its remaining findings stay deterministic and the report marks them as "not explained (budget)".
 8. **Visibility.** The report shows tokens, cache hits and cost per agent and per model.
 

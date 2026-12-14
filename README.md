@@ -86,7 +86,7 @@ sequenceDiagram
   L->>L: Check that the address is public
   L->>B: Site profile and element inventory
   L->>L: Plan scenarios by risk
-  par Parallel groups within resource limits
+  par In parallel within resource limits
     L->>S: Briefs
     S->>B: Observations
     B-->>S: Observations from other agents
@@ -103,7 +103,7 @@ sequenceDiagram
 1. **Check the address.** Accept a full URL or a bare domain, and refuse anything that is not a public address.
 2. **Profile the page.** One visit tells the lead what kind of page it is, what technology it uses and which features it has.
 3. **Plan.** The lead picks the scenarios that fit the page and ranks them by risk.
-4. **Validate.** The specialists run in parallel groups. `performance` runs alone, so the others do not distort its measurements.
+4. **Validate.** The specialists run in parallel, and each one starts as soon as a slot frees, without waiting for a slower one. `performance` runs alone at the end, so the others do not distort its measurements.
 5. **Consolidate.** Findings that share a root cause become one incident, so the same defect is not counted twice.
 6. **Judge.** The judge scores the incidents and metrics and writes the verdict.
 
@@ -187,7 +187,7 @@ Each role uses the smallest model that does its job well, to keep cost low ([ADR
 
 | Agent | Model | Effort | Token budget per run |
 |---|---|---|---|
-| Lead | Claude Opus 5.5 | high | 90,000 |
+| Lead | Claude Opus 5.5 | high to plan, medium to consolidate, low for directives | 90,000 |
 | Judge | Claude Sonnet 5.5 | medium | 37,500 |
 | Six specialists | Claude Haiku 5.5 | low | 22,500 each |
 
