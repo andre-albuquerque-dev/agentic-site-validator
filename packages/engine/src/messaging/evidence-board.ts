@@ -11,6 +11,8 @@ import type { AgentId, Observation } from '../schemas/contract.ts';
 export class EvidenceBoard {
   readonly #bus: EventBus;
   readonly #observations: Observation[] = [];
+  /** The same observations by exact type, for the most common read. */
+  readonly #byType = new Map<string, Observation[]>();
 
   constructor(bus: EventBus) {
     this.#bus = bus;
@@ -28,6 +30,9 @@ export class EvidenceBoard {
     const event = this.#bus.publish('board.observation', source, { observation });
     const stored = event.payload.observation;
     this.#observations.push(stored);
+    const sameType = this.#byType.get(stored.type);
+    if (sameType) sameType.push(stored);
+    else this.#byType.set(stored.type, [stored]);
     return stored;
   }
 
@@ -37,6 +42,7 @@ export class EvidenceBoard {
    */
   read(type?: string): readonly Observation[] {
     if (type === undefined) return [...this.#observations];
-    return this.#observations.filter((o) => (type.endsWith('.') ? o.type.startsWith(type) : o.type === type));
+    if (type.endsWith('.')) return this.#observations.filter((o) => o.type.startsWith(type));
+    return [...(this.#byType.get(type) ?? [])];
   }
 }

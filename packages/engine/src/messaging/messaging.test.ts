@@ -98,6 +98,9 @@ describe('EvidenceBoard', () => {
     const copy = board.read() as unknown[];
     copy.length = 0;
     expect(board.read()).toHaveLength(1);
+    const ofType = board.read('dom.inventory') as unknown[];
+    ofType.length = 0;
+    expect(board.read('dom.inventory')).toHaveLength(1);
     expect(() => {
       (board.read()[0]?.data as { images: number }).images = 0;
     }).toThrow(TypeError);
