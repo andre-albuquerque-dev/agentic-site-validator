@@ -197,7 +197,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 | Consent | Optional cookies are never accepted; banners are rejected or hidden ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
-| User's machine | Bounded browser contexts, per-agent and global timeouts, a memory ceiling that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
+| User's machine | Bounded browser contexts, per-agent and global timeouts, new agents and browser contexts that wait while the machine has less than 1 GiB free (unless nothing else is running, so a run slows down but never stalls), a memory ceiling for this process that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
 | Network exposure | The server listens on `127.0.0.1` only. |
 
 ## Report

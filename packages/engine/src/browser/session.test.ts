@@ -105,6 +105,31 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     }
   });
 
+  it('opens a context only when memory is free or no other context is open', async () => {
+    let free = 0;
+    const tight = await BrowserPool.start({ allowLocal: true, memory: { free: () => free, pollMs: 5 } });
+    try {
+      const order: string[] = [];
+      let release: () => void = () => undefined;
+      const first = tight.withSession(DESKTOP, async () => {
+        order.push('first opened');
+        await new Promise<void>((resolve) => (release = resolve));
+        order.push('first closing');
+      });
+      await expect.poll(() => order).toEqual(['first opened']);
+      const second = tight.withSession(DESKTOP, () => Promise.resolve(order.push('second opened')));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(order).toEqual(['first opened']);
+      release();
+      await Promise.all([first, second]);
+      expect(order).toEqual(['first opened', 'first closing', 'second opened']);
+      free = 8 * 1024 ** 3;
+      await Promise.all([1, 2].map(() => tight.withSession(DESKTOP, () => Promise.resolve())));
+    } finally {
+      await tight.close();
+    }
+  });
+
   it('sends a GraphQL query and blocks a GraphQL mutation', async () => {
     await pool.withSession(DESKTOP, async (session) => {
       await open(session);

@@ -80,6 +80,8 @@ const deps = (overrides: Partial<EngineDependencies> = {}): EngineDependencies =
   runId: 'run-1',
   lookup,
   backoff: { baseDelayMs: 10, maxDelayMs: 10 },
+  // Plenty of free memory, so the machine running the tests does not decide whether agents wait.
+  memory: { free: () => 64 * 1024 ** 3 },
   ...overrides,
 });
 
@@ -347,6 +349,32 @@ describe('runValidation', () => {
     );
     const report = await runValidation({ url: 'shop.example' }, deps({ agents: [wordy] }));
     expect(agentResult(report, 'dom')?.status).toBe('failed');
+  });
+
+  it('makes agents take turns while the machine is short of free memory', async () => {
+    let running = 0;
+    let peak = 0;
+    const busy = (id: SpecialistId) =>
+      stub(id, async () => {
+        peak = Math.max(peak, ++running);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        running--;
+        return clean();
+      });
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        agents: (['console', 'network', 'dom'] as const).map(busy),
+        clock: systemClock,
+        memory: { free: () => 0, pollMs: 1 },
+      }),
+    );
+    expect(report.agents.map((a) => a.status)).toEqual(['passed', 'passed', 'passed']);
+    expect(peak).toBe(1);
+    expect(agentResult(report, 'console')?.steps[0]).toMatchObject({
+      name: 'capacity.memory',
+      note: 'started with 0 MiB free, below the reserve (keeps 1024 MiB), because no other agent was running',
+    });
   });
 
   it('does not start an agent above the memory ceiling', async () => {

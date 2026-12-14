@@ -114,11 +114,24 @@ class AgentRun {
   }
 
   async execute(): Promise<AgentResult> {
-    const { bus, guard, profile } = this.#run;
+    const { bus, guard, profile, clock } = this.#run;
     const brief = bus.publish('agent.brief', 'lead', {
       brief: briefFor(this.#agent.id, this.#budget, profile),
     }).payload.brief;
 
+    const admittedAt = clock.now();
+    const { note, release } = await guard.admit();
+    try {
+      if (note) this.#steps.record('capacity.memory', 'passed', note, admittedAt);
+      return await this.#work(brief);
+    } finally {
+      release();
+    }
+  }
+
+  /** The agent's attempts, once the machine has memory for it. */
+  async #work(brief: AgentBrief): Promise<AgentResult> {
+    const { guard } = this.#run;
     const memory = guard.checkMemory();
     if (!memory.ok) return this.#conclude({ status: 'inconclusive', reason: memory.reason });
     if (memory.raised) this.#steps.record('capacity.memory', 'passed', memory.raised);
