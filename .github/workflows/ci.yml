@@ -32,6 +32,9 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # Browser tests drive Chromium and WebKit (docs/DEVICES.md), at the version package-lock.json pins.
+      - name: Browsers
+        run: npx playwright install --with-deps chromium webkit
       - name: Format
         run: npm run format:check
       - name: Lint
