@@ -187,9 +187,9 @@ Each role uses the smallest model that does its job well, to keep cost low ([ADR
 
 | Agent | Model | Effort | Token budget per run |
 |---|---|---|---|
-| Lead | Claude Opus 5.5 | high | 60,000 |
-| Judge | Claude Sonnet 5.5 | medium | 25,000 |
-| Six specialists | Claude Haiku 5.5 | low | 15,000 each |
+| Lead | Claude Opus 5.5 | high | 90,000 |
+| Judge | Claude Sonnet 5.5 | medium | 37,500 |
+| Six specialists | Claude Haiku 5.5 | low | 22,500 each |
 
 Claude is called only when there are findings to explain, in one batched call per agent, and a clean page costs no specialist tokens. The report shows tokens and cost per agent.
 

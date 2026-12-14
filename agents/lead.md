@@ -8,8 +8,8 @@ claude:
   model: claude-opus-5-5
   effort: high
   thinking: adaptive
-  max-output-tokens: 8000
-  token-budget: 60000
+  max-output-tokens: 12000
+  token-budget: 90000
 context: own
 safety-classes: [passive, interactive]
 skills:

@@ -20,14 +20,16 @@ Running specialists on the most capable model spends money where a smaller model
 
 | Agent | Model | Effort | Max output per call | Token budget per run |
 |---|---|---|---|---|
-| `lead` | `claude-opus-5-5` | `high` | 8,000 | 60,000 |
-| `judge` | `claude-sonnet-5-5` | `medium` | 4,000 | 25,000 |
-| specialists (`visual`, `responsive`, `dom`, `console`, `network`, `performance`) | `claude-haiku-5-5` | `low` | 2,000 | 15,000 each |
+| `lead` | `claude-opus-5-5` | `high` | 12,000 | 90,000 |
+| `judge` | `claude-sonnet-5-5` | `medium` | 6,000 | 37,500 |
+| specialists (`visual`, `responsive`, `dom`, `console`, `network`, `performance`) | `claude-haiku-5-5` | `low` | 3,000 | 22,500 each |
 
 - Prices per million tokens (input / output): Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50.
 - Effort is always sent explicitly. Opus 5.5 and Haiku 5.5 default to `medium`, Sonnet 5.5 to `high`, so relying on defaults would change behavior silently.
 - Thinking is adaptive on all three models.
 - The budget per run counts input plus output tokens. It is a starting value; stage 9 calibrates it with evaluations.
+- **Revised on 2026-12-13:** both limits were raised by 50% at the maintainer's request (from 8,000 / 60,000, 4,000 / 25,000 and 2,000 / 15,000), to leave more room before findings go unexplained. Budgets are ceilings, not targets: a run spends only what its findings need.
+- **Worst-case cost of one run** with these limits, if every agent used its whole budget: about $0.45 if the tokens were all input and $2.24 if they were all output (lead $0.36 to $1.80, judge $0.08 to $0.38, the six specialists together $0.01 to $0.07). Cache reads lower the input share further. A specialist task escalated to Sonnet 5.5 is billed at Sonnet prices within the same budget, up to $0.23 per specialist.
 - Model, effort and budget live in each agent's frontmatter (`claude.model`, `claude.effort`, `claude.max-output-tokens`, `claude.token-budget`), so they can be changed without touching code. The user can override them in the local configuration.
 
 ### Escalation instead of a bigger default

@@ -8,8 +8,8 @@ claude:
   model: claude-haiku-5-5
   effort: low
   thinking: adaptive
-  max-output-tokens: 2000
-  token-budget: 15000
+  max-output-tokens: 3000
+  token-budget: 22500
   escalation: { model: claude-sonnet-5-5, effort: medium }
 context: own
 safety-classes: [passive, interactive]

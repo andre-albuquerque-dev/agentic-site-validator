@@ -8,8 +8,8 @@ claude:
   model: claude-sonnet-5-5
   effort: medium
   thinking: adaptive
-  max-output-tokens: 4000
-  token-budget: 25000
+  max-output-tokens: 6000
+  token-budget: 37500
 context: none
 safety-classes: []
 skills:
