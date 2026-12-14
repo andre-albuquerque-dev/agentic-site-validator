@@ -53,6 +53,7 @@ export function buildReport(input: ReportInput): Report {
       privacy: { redactions: redactor.summary(), claudeUsed: options.claude },
       verdict: null,
       events: bus.log,
+      droppedEvents: bus.dropped,
     }),
   );
 }

@@ -67,5 +67,7 @@ export const Report = z.strictObject({
   /** The judge's verdict arrives in stage 10. */
   verdict: z.null(),
   events: z.array(BusEvent),
+  /** Steps and observations left out of `events` past their sender's limit; steps stay in each agent's result. */
+  droppedEvents: z.int().nonnegative(),
 });
 export type Report = z.infer<typeof Report>;

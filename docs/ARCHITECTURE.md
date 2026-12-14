@@ -93,7 +93,7 @@ Agents never call each other ([ADR-0008](adr/0008-orchestrator-and-evidence-boar
 
 - **Coordination is hub and spoke.** Only the lead sends briefs and directives; specialists report steps, requests for help and results back to it.
 - **Evidence is shared on the board.** Observations are typed and append-only. Any agent can publish them and read those of others, for example to link a broken image to the failed request for it.
-- **Every message is typed and logged** with the run ID, sender, sequence number and timestamp. The live UI and the report's timeline come from the same event log, after redaction.
+- **Every message is typed and logged** with the run ID, sender, sequence number and timestamp. The live UI and the report's timeline come from the same event log, after redaction. The log stays bounded: past 500 per sender, steps and observations still reach the live UI but are no longer logged, and the report counts them. Steps stay in each agent's result.
 
 | Message | From → to |
 |---|---|
