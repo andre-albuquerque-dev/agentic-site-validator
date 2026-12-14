@@ -1,0 +1,45 @@
+{
+  "name": "agentic-site-validator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Multi-agent website validator: design, responsiveness, DOM, console, network and performance, with an evidence-based report.",
+  "license": "Apache-2.0",
+  "author": "André Albuquerque",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andre-albuquerque-dev/agentic-site-validator.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "workspaces": [
+    "packages/engine",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:docs": "node scripts/validate-docs.ts",
+    "check:licenses": "node scripts/check-licenses.ts",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run check:docs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}

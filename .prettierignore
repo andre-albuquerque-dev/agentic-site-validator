@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+# Documentation, agent prompts and skills are hand-formatted prose; tables and
+# line breaks there are deliberate.
+*.md

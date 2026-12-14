@@ -8,8 +8,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 1 | Foundation documents | Done |
 | 1b | Agent communication, adaptive scenarios and public websites | Done |
 | 1c | Agent configuration, skills, search typing and privacy rules | Done |
-| 1d | Model, effort and token budget per role | In review |
-| 2 | Tooling and CI | Planned |
+| 1d | Model, effort and token budget per role | Done |
+| 2 | Tooling and CI | In review |
 | 3 | Engine core | Planned |
 | 4 | Browser layer and fixture site | Planned |
 | 5 | `console` and `network` agents | Planned |
@@ -59,13 +59,14 @@ Design extension, before any code:
 - Lead on Claude Opus 5.5 at high effort, judge on Sonnet 5.5 at medium, specialists on Haiku 5.5 at low, with a narrow escalation rule ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)).
 - Model, effort, maximum output and token budget in each agent's frontmatter; a token economy section in the shared instructions.
 
-**Accepted when:** every agent definition names a known model and effort, every internal link resolves, and the maintainer has reviewed the design.
+**Accepted when:** every agent definition names a known model and effort, every internal link resolves, and the maintainer has reviewed the design. *Merged on 2026-12-13.*
 
 ## 2. Tooling and CI
 
 - npm workspaces skeleton: `packages/engine`, `apps/server`, `apps/web` ([ADR-0003](adr/0003-typescript-playwright-monorepo.md)).
 - Strict TypeScript, ESLint, Prettier and Vitest.
 - GitHub Actions on every pull request, on Node.js 24 and 26: lint, type check, unit tests, a license check of dependencies and a dependency audit.
+- Validation of `agents/`, `skills/` and internal links in CI, moved forward from stage 9.
 - Dependabot version updates.
 
 **Accepted when:** CI passes on the pull request, the ruleset requires its checks, and `npm test` runs locally.
@@ -124,7 +125,7 @@ Design extension, before any code:
 - Model, effort and budget per agent read from `agents/`, escalation to Sonnet 5.5, hard budgets and cost per agent in the report ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)).
 - Skills loader, vendored skills with `skills/skills-lock.json` checked in CI, and the project-authored skills ([ADR-0006](adr/0006-agent-skills-format-and-vendoring-policy.md)).
 - Prompt composition from `agents/`, the skill registry, assignment rules, and drafting with validation, quarantine and promotion by the user ([ADR-0012](adr/0012-lead-managed-skills.md)).
-- CI validation of every skill and agent definition.
+- CI validation of vendored skills against `skills/skills-lock.json` (agent and project skill validation runs since stage 2).
 
 **Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), with credentials the on-demand evaluations meet their thresholds on the fixture site, and an evaluation compares specialists on Haiku 5.5 against Opus 5.5 at low effort to confirm or change the default model.
 
