@@ -49,6 +49,9 @@ function answers(...sequence: string[][]): (host: string) => Promise<string[]> {
   return () => Promise.resolve(sequence[Math.min(call++, sequence.length - 1)] ?? []);
 }
 
+/** The status of a request whose connection the proxy closed. */
+const REFUSED = 0;
+
 interface Reply {
   status: number;
   body: string;
@@ -57,7 +60,7 @@ interface Reply {
 
 function viaProxy(url: string, headers: http.OutgoingHttpHeaders = {}): Promise<Reply> {
   const { host, port } = new URL(proxy?.url ?? '');
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const req = http.request({
       host: host.split(':')[0],
       port,
@@ -71,7 +74,10 @@ function viaProxy(url: string, headers: http.OutgoingHttpHeaders = {}): Promise<
         resolve({ status: res.statusCode ?? 0, body, headers: res.headers });
       });
     });
-    req.on('error', reject);
+    // A refused request is a closed connection, with no answer at all.
+    req.on('error', () => {
+      resolve({ status: REFUSED, body: '', headers: {} });
+    });
     req.end();
   });
 }
@@ -117,8 +123,7 @@ describe('EgressProxy: plain HTTP', () => {
     const { dial, dialed } = recordingDial();
     proxy = await EgressProxy.start({ lookup: answers(['10.0.0.5']), dial });
     const reply = await viaProxy('http://intranet.example/');
-    expect(reply.status).toBe(403);
-    expect(reply.body).toContain('private network');
+    expect(reply.status).toBe(REFUSED);
     expect(dialed).toEqual([]);
     expect(proxy.refusals.map((r) => r.host)).toEqual(['intranet.example']);
     expect(proxy.refusals[0]?.reason).toContain('10.0.0.5');
@@ -128,14 +133,14 @@ describe('EgressProxy: plain HTTP', () => {
     const { dial, dialed } = recordingDial();
     proxy = await EgressProxy.start({ lookup: answers([PUBLIC], ['127.0.0.1']), dial });
     expect((await viaProxy('http://rebind.example/page')).status).toBe(200);
-    expect((await viaProxy('http://rebind.example/image.png')).status).toBe(403);
+    expect((await viaProxy('http://rebind.example/image.png')).status).toBe(REFUSED);
     expect(dialed).toEqual([`${PUBLIC}:80`]);
   });
 
   it('refuses a loopback literal and an unresolvable host', async () => {
     proxy = await EgressProxy.start({ lookup: () => Promise.reject(new Error('ENOTFOUND')) });
-    expect((await viaProxy(`http://127.0.0.1:${targetPort}/`)).status).toBe(403);
-    expect((await viaProxy('http://nowhere.example/')).status).toBe(403);
+    expect((await viaProxy(`http://127.0.0.1:${targetPort}/`)).status).toBe(REFUSED);
+    expect((await viaProxy('http://nowhere.example/')).status).toBe(REFUSED);
     expect(proxy.refusals.map((r) => r.host)).toEqual(['127.0.0.1', 'nowhere.example']);
   });
 

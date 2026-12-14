@@ -6,7 +6,8 @@
  * (DNS rebinding) cannot steer it into the user's network.
  *
  * Plain HTTP requests arrive in absolute form and are forwarded; HTTPS and
- * WebSockets arrive as CONNECT tunnels (RFC 9110, section 9.3.6).
+ * WebSockets arrive as CONNECT tunnels (RFC 9110, section 9.3.6). The browser
+ * sees a refused request as a failed connection, never as an HTTP status.
  */
 import http from 'node:http';
 import net from 'node:net';
@@ -127,9 +128,9 @@ export class EgressProxy {
     const port = Number(target.port || 80);
     const pinned = await this.#pin(target);
     if ('reason' in pinned) {
-      res
-        .writeHead(403, { 'content-type': 'text/plain' })
-        .end(`Refused by the egress proxy: ${pinned.reason}`);
+      // A refusal is a failed connection, as for a tunnel: an HTTP status here
+      // would read as the site's own answer.
+      req.socket.destroy();
       return;
     }
     const upstream = http.request(
