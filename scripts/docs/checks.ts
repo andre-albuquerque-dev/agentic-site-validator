@@ -67,55 +67,81 @@ export function parseFrontmatter(
   return { data, body: text.slice(end + 5) };
 }
 
+type Check = readonly [failed: boolean, message: string];
+
+/** The errors whose check failed, in the order given. */
+const errorsWhere = (file: string, checks: readonly Check[]): Problem[] =>
+  checks.filter(([failed]) => failed).map(([, message]) => error(file, message));
+
+const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 /** Validates one skills/<dir>/SKILL.md against the Agent Skills specification and project rules. */
 export function checkSkill(dir: string, text: string): Problem[] {
   const file = `skills/${dir}/SKILL.md`;
   const parsed = parseFrontmatter(file, text);
   if ('problem' in parsed) return [parsed.problem];
   const { data, body } = parsed;
-  const problems: Problem[] = [];
+  const unknownKeys = Object.keys(data).filter((key) => !SKILL_KEYS.has(key));
+  return [
+    ...unknownKeys.map((key) => error(file, `unknown frontmatter key "${key}"`)),
+    ...skillName(file, data.name, dir),
+    ...skillDescription(file, data.description),
+    ...skillFields(file, data),
+    ...skillBody(file, body),
+  ];
+}
 
-  for (const key of Object.keys(data)) {
-    if (!SKILL_KEYS.has(key)) problems.push(error(file, `unknown frontmatter key "${key}"`));
+function skillName(file: string, name: unknown, dir: string): Problem[] {
+  if (typeof name !== 'string' || !KEBAB_CASE.test(name) || name.length > 64) {
+    return [error(file, `invalid name "${String(name)}"`)];
   }
-  const { name, description, license, compatibility, metadata } = data;
-  if (typeof name !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 64) {
-    problems.push(error(file, `invalid name "${String(name)}"`));
-  } else {
-    if (name !== dir) problems.push(error(file, `name "${name}" does not match folder "${dir}"`));
-    if (/anthropic|claude/.test(name)) problems.push(error(file, 'name contains a reserved word'));
-  }
+  return errorsWhere(file, [
+    [name !== dir, `name "${name}" does not match folder "${dir}"`],
+    [/anthropic|claude/.test(name), 'name contains a reserved word'],
+  ]);
+}
+
+function skillDescription(file: string, description: unknown): Problem[] {
   if (typeof description !== 'string' || description.length === 0 || description.length > 1024) {
-    problems.push(error(file, 'description must have 1 to 1024 characters'));
-  } else {
-    if (/<[a-zA-Z/][^>]*>/.test(description)) problems.push(error(file, 'description contains a tag'));
-    if (/^(I|You|We)\b/.test(description))
-      problems.push(error(file, 'description is not in the third person'));
-    if (!/\bUse (only )?(when|on|for)\b/.test(description)) {
-      problems.push(warning(file, 'description does not say when to use the skill'));
-    }
+    return [error(file, 'description must have 1 to 1024 characters')];
   }
-  if (license !== 'Apache-2.0')
-    problems.push(error(file, `license is "${String(license)}", expected Apache-2.0`));
-  if (compatibility !== undefined && (typeof compatibility !== 'string' || compatibility.length > 500)) {
-    problems.push(error(file, 'compatibility must be a string of at most 500 characters'));
-  }
-  if (metadata !== undefined) {
-    if (!isMap(metadata)) problems.push(error(file, 'metadata is not a map'));
-    else {
-      for (const [key, value] of Object.entries(metadata)) {
-        if (typeof value !== 'string') problems.push(error(file, `metadata.${key} is not a string`));
-      }
-    }
-  }
+  const errors = errorsWhere(file, [
+    [/<[a-zA-Z/][^>]*>/.test(description), 'description contains a tag'],
+    [/^(I|You|We)\b/.test(description), 'description is not in the third person'],
+  ]);
+  const saysWhen = /\bUse (only )?(when|on|for)\b/.test(description);
+  return saysWhen ? errors : [...errors, warning(file, 'description does not say when to use the skill')];
+}
+
+function skillFields(file: string, { license, compatibility, metadata }: Data): Problem[] {
+  return errorsWhere(file, [
+    [license !== 'Apache-2.0', `license is "${String(license)}", expected Apache-2.0`],
+    [
+      compatibility !== undefined && (typeof compatibility !== 'string' || compatibility.length > 500),
+      'compatibility must be a string of at most 500 characters',
+    ],
+    ...metadataChecks(metadata),
+  ]);
+}
+
+function metadataChecks(metadata: unknown): Check[] {
+  if (metadata === undefined) return [];
+  if (!isMap(metadata)) return [[true, 'metadata is not a map']];
+  return Object.entries(metadata).map(([key, value]) => [
+    typeof value !== 'string',
+    `metadata.${key} is not a string`,
+  ]);
+}
+
+function skillBody(file: string, body: string): Problem[] {
   const lines = body.split('\n').length;
-  if (lines >= 500) problems.push(error(file, `body has ${lines} lines; the limit is 500`));
   const approxTokens = Math.round(body.length / 4);
-  if (approxTokens >= 5000)
-    problems.push(error(file, `body has about ${approxTokens} tokens; the limit is 5000`));
-  if (!/^# /m.test(body)) problems.push(error(file, 'no H1 title'));
-  if (!/^## References$/m.test(body)) problems.push(error(file, 'no "## References" section'));
-  return problems;
+  return errorsWhere(file, [
+    [lines >= 500, `body has ${lines} lines; the limit is 500`],
+    [approxTokens >= 5000, `body has about ${approxTokens} tokens; the limit is 5000`],
+    [!/^# /m.test(body), 'no H1 title'],
+    [!/^## References$/m.test(body), 'no "## References" section'],
+  ]);
 }
 
 /** Scenario IDs from the catalog table rows in docs/SCENARIOS.md, such as `visual.core`. */
@@ -125,47 +151,59 @@ export function scenarioIds(scenariosMarkdown: string): Set<string> {
   );
 }
 
+const isModel = (model: unknown): boolean => (KNOWN_MODELS as readonly unknown[]).includes(model);
+const isEffort = (effort: unknown): boolean => EFFORTS.includes(String(effort));
+const isPositiveInteger = (value: unknown): boolean => Number.isInteger(value) && Number(value) > 0;
+const isEscalation = (value: unknown): boolean =>
+  isMap(value) && isModel(value.model) && isEffort(value.effort);
+
+/** The `claude` block of an agent: model, effort, limits and, for specialists, escalation (ADR-0014). */
 function checkClaude(file: string, role: unknown, claude: unknown): Problem[] {
-  const problems: Problem[] = [];
   const c = isMap(claude) ? claude : {};
-  const models: readonly unknown[] = KNOWN_MODELS;
-  if (!models.includes(c.model))
-    problems.push(error(file, `claude.model "${String(c.model)}" is not a known model`));
-  if (!EFFORTS.includes(String(c.effort)))
-    problems.push(error(file, `claude.effort "${String(c.effort)}" is invalid`));
-  if (c.thinking !== 'adaptive') problems.push(error(file, 'claude.thinking must be adaptive'));
-  const byTask = c['effort-by-task'];
-  if (byTask !== undefined) {
-    const entries = isMap(byTask) ? Object.entries(byTask) : [];
-    if (entries.length === 0) problems.push(error(file, 'claude.effort-by-task must map tasks to efforts'));
-    for (const [task, effort] of entries) {
-      if (!EFFORTS.includes(String(effort)))
-        problems.push(error(file, `claude.effort-by-task.${task} "${String(effort)}" is invalid`));
-    }
-  }
   const maxOutput = c['max-output-tokens'];
   const budget = c['token-budget'];
-  for (const [key, value] of [
-    ['max-output-tokens', maxOutput],
-    ['token-budget', budget],
-  ] as const) {
-    if (!(Number.isInteger(value) && Number(value) > 0))
-      problems.push(error(file, `claude.${key} must be a positive integer`));
-  }
-  if (Number(maxOutput) > Number(budget))
-    problems.push(error(file, 'claude.max-output-tokens exceeds claude.token-budget'));
-  if (role === 'specialist') {
-    const esc = c.escalation;
-    if (!isMap(esc) || !models.includes(esc.model) || !EFFORTS.includes(String(esc.effort))) {
-      problems.push(error(file, 'a specialist needs a valid claude.escalation model and effort'));
-    }
-  }
-  return problems;
+  return [
+    ...errorsWhere(file, [
+      [!isModel(c.model), `claude.model "${String(c.model)}" is not a known model`],
+      [!isEffort(c.effort), `claude.effort "${String(c.effort)}" is invalid`],
+      [c.thinking !== 'adaptive', 'claude.thinking must be adaptive'],
+    ]),
+    ...effortByTask(file, c['effort-by-task']),
+    ...errorsWhere(file, [
+      [!isPositiveInteger(maxOutput), 'claude.max-output-tokens must be a positive integer'],
+      [!isPositiveInteger(budget), 'claude.token-budget must be a positive integer'],
+      [Number(maxOutput) > Number(budget), 'claude.max-output-tokens exceeds claude.token-budget'],
+      [
+        role === 'specialist' && !isEscalation(c.escalation),
+        'a specialist needs a valid claude.escalation model and effort',
+      ],
+    ]),
+  ];
+}
+
+function effortByTask(file: string, byTask: unknown): Problem[] {
+  if (byTask === undefined) return [];
+  const entries = isMap(byTask) ? Object.entries(byTask) : [];
+  return errorsWhere(file, [
+    [entries.length === 0, 'claude.effort-by-task must map tasks to efforts'],
+    ...entries.map(([task, effort]): Check => [
+      !isEffort(effort),
+      `claude.effort-by-task.${task} "${String(effort)}" is invalid`,
+    ]),
+  ]);
 }
 
 export interface AgentFile {
   fileName: string;
   text: string;
+}
+
+/** What one agent definition declares, and the problems found in it. */
+interface AgentCheck {
+  id: string;
+  skills: string[];
+  scenarios: string[];
+  problems: Problem[];
 }
 
 /**
@@ -178,73 +216,103 @@ export function checkAgents(
   skillNames: string[],
   scenarios: Set<string>,
 ): Problem[] {
-  const problems: Problem[] = [];
-  const used = new Set<string>();
   const known = new Set<string>([...skillNames, ...VENDORED_SKILLS]);
-  const listedScenarios = new Map<string, string[]>();
-
+  const problems: Problem[] = [];
+  const agents: AgentCheck[] = [];
   for (const { fileName, text } of agentFiles) {
     const file = `agents/${fileName}`;
     const parsed = parseFrontmatter(file, text);
-    if ('problem' in parsed) {
-      problems.push(parsed.problem);
-      continue;
-    }
-    const d = parsed.data;
-    if (fileName === 'shared.md') {
-      if (d.kind !== 'shared-instructions') problems.push(error(file, 'kind must be shared-instructions'));
-      continue;
-    }
-    for (const key of AGENT_KEYS) if (!(key in d)) problems.push(error(file, `missing key "${key}"`));
-    const id = String(d.id);
-    if (id !== fileName.replace(/\.md$/, ''))
-      problems.push(error(file, `id "${id}" does not match the file name`));
-    if (!CONTEXTS.includes(String(d.context)))
-      problems.push(error(file, `invalid context "${String(d.context)}"`));
-    problems.push(...checkClaude(file, d.role, d.claude));
-    for (const c of strings(d['safety-classes'])) {
-      if (!SAFETY_CLASSES.includes(c)) problems.push(error(file, `invalid safety class "${c}"`));
-    }
-
-    const skills = isMap(d.skills) ? d.skills : {};
-    const always = strings(skills.always);
-    if (!always.includes('privacy-guard')) problems.push(error(file, 'privacy-guard is not always loaded'));
-    const all = [...always];
-    const when = isMap(skills.when) ? skills.when : {};
-    for (const [condition, list] of Object.entries(when)) {
-      if (!/^(feature|page-type|language|target|rendering|framework):[a-z0-9-]+$/.test(condition)) {
-        problems.push(error(file, `invalid skill condition "${condition}"`));
-      }
-      if (!Array.isArray(list)) problems.push(error(file, `skill condition "${condition}" is not a list`));
-      all.push(...strings(list));
-    }
-    for (const skill of all) {
-      if (!known.has(skill)) problems.push(error(file, `unknown skill "${skill}"`));
-      used.add(skill);
-    }
-    if (new Set(all).size !== all.length) problems.push(error(file, 'a skill is listed twice'));
-
-    const own = strings(d.scenarios);
-    listedScenarios.set(id, own);
-    for (const s of own) {
-      if (!scenarios.has(s)) problems.push(error(file, `unknown scenario "${s}"`));
-      if (!s.startsWith(`${id}.`)) problems.push(error(file, `scenario "${s}" belongs to another agent`));
+    if ('problem' in parsed) problems.push(parsed.problem);
+    else if (fileName === 'shared.md') {
+      problems.push(
+        ...errorsWhere(file, [
+          [parsed.data.kind !== 'shared-instructions', 'kind must be shared-instructions'],
+        ]),
+      );
+    } else {
+      const agent = checkAgent(file, fileName, parsed.data, { knownSkills: known, catalog: scenarios });
+      problems.push(...agent.problems);
+      agents.push(agent);
     }
   }
+  return [...problems, ...catalogCoverage(agents, scenarios, skillNames)];
+}
 
-  for (const id of SPECIALISTS) {
-    const listed = listedScenarios.get(id);
-    if (!listed) continue;
-    for (const s of scenarios) {
-      if (s.startsWith(`${id}.`) && !listed.includes(s)) {
-        problems.push(error(`agents/${id}.md`, `catalog scenario "${s}" is not listed`));
-      }
-    }
-  }
-  for (const skill of skillNames) {
-    if (!used.has(skill)) problems.push(error(`skills/${skill}`, 'not used by any agent'));
-  }
-  return problems;
+/** What every agent is checked against: the skills that exist and the scenario catalog. */
+interface Known {
+  knownSkills: Set<string>;
+  catalog: Set<string>;
+}
+
+function checkAgent(file: string, fileName: string, d: Data, { knownSkills, catalog }: Known): AgentCheck {
+  const id = String(d.id);
+  const skills = agentSkills(file, d.skills, knownSkills);
+  const scenarios = strings(d.scenarios);
+  const problems = [
+    ...AGENT_KEYS.filter((key) => !(key in d)).map((key) => error(file, `missing key "${key}"`)),
+    ...errorsWhere(file, [
+      [id !== fileName.replace(/\.md$/, ''), `id "${id}" does not match the file name`],
+      [!CONTEXTS.includes(String(d.context)), `invalid context "${String(d.context)}"`],
+    ]),
+    ...checkClaude(file, d.role, d.claude),
+    ...errorsWhere(
+      file,
+      strings(d['safety-classes']).map((c): Check => [
+        !SAFETY_CLASSES.includes(c),
+        `invalid safety class "${c}"`,
+      ]),
+    ),
+    ...skills.problems,
+    ...errorsWhere(
+      file,
+      scenarios.flatMap((s): Check[] => [
+        [!catalog.has(s), `unknown scenario "${s}"`],
+        [!s.startsWith(`${id}.`), `scenario "${s}" belongs to another agent`],
+      ]),
+    ),
+  ];
+  return { id, skills: skills.names, scenarios, problems };
+}
+
+/** The skills an agent loads, always and under conditions, and the problems in that list. */
+function agentSkills(
+  file: string,
+  value: unknown,
+  known: Set<string>,
+): { names: string[]; problems: Problem[] } {
+  const skills = isMap(value) ? value : {};
+  const always = strings(skills.always);
+  const when = Object.entries(isMap(skills.when) ? skills.when : {});
+  const names = [...always, ...when.flatMap(([, list]) => strings(list))];
+  const problems = errorsWhere(file, [
+    [!always.includes('privacy-guard'), 'privacy-guard is not always loaded'],
+    ...when.flatMap(([condition, list]): Check[] => [
+      [
+        !/^(feature|page-type|language|target|rendering|framework):[a-z0-9-]+$/.test(condition),
+        `invalid skill condition "${condition}"`,
+      ],
+      [!Array.isArray(list), `skill condition "${condition}" is not a list`],
+    ]),
+    ...names.map((skill): Check => [!known.has(skill), `unknown skill "${skill}"`]),
+    [new Set(names).size !== names.length, 'a skill is listed twice'],
+  ]);
+  return { names, problems };
+}
+
+/** Every catalog scenario is listed by its agent, and every project skill is used by some agent. */
+function catalogCoverage(agents: AgentCheck[], catalog: Set<string>, skillNames: string[]): Problem[] {
+  const used = new Set(agents.flatMap((a) => a.skills));
+  const unlisted = agents
+    .filter((a) => SPECIALISTS.includes(a.id))
+    .flatMap((a) =>
+      [...catalog]
+        .filter((s) => s.startsWith(`${a.id}.`) && !a.scenarios.includes(s))
+        .map((s) => error(`agents/${a.id}.md`, `catalog scenario "${s}" is not listed`)),
+    );
+  const unused = skillNames
+    .filter((skill) => !used.has(skill))
+    .map((skill) => error(`skills/${skill}`, 'not used by any agent'));
+  return [...unlisted, ...unused];
 }
 
 /** GitHub's heading anchor: lower case, punctuation removed, spaces to hyphens. */
