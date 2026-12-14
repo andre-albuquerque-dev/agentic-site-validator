@@ -28,7 +28,7 @@ export class EvidenceBoard {
       at: iso(this.#clock.now()),
     };
     const event = this.#bus.publish('board.observation', source, { observation });
-    const stored = (event.payload as { observation: Observation }).observation;
+    const stored = event.payload.observation;
     this.#observations.push(stored);
     return stored;
   }

@@ -34,7 +34,11 @@ export class EventBus {
   }
 
   /** Redacts, validates and logs a message, then notifies listeners. Returns the logged event. */
-  publish<T extends MessageType>(type: T, sender: AgentId, payload: Payload<T>): BusEvent {
+  publish<T extends MessageType>(
+    type: T,
+    sender: AgentId,
+    payload: Payload<T>,
+  ): Extract<BusEvent, { type: T }> {
     const redacted = this.redactor.deep(payload);
     const parsed = payloadSchema(type).parse(redacted) as Payload<T>;
     const event = deepFreeze({
@@ -44,7 +48,7 @@ export class EventBus {
       sender,
       type,
       payload: parsed,
-    } as BusEvent);
+    } as Extract<BusEvent, { type: T }>);
     this.#log.push(event);
     for (const listener of this.#listeners) {
       try {
