@@ -39,10 +39,10 @@ flowchart LR
 | `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
 | `engine/profile` | The site profiler used during reconnaissance: page type, technology and features. |
 | `engine/scenarios` | The scenario catalog, the risk-based planner and the executor of the safe action vocabulary. |
-| `engine/browser` | Playwright session pool, device profiles, readiness strategies, obstacle handling and in-page probes. |
+| `engine/browser` | Playwright session pool, device profiles, readiness ladder, consent banners, masked screenshots, obstacle handling and in-page probes. The shared page load uses the `desktop-24` profile, the most used desktop resolution. |
 | `engine/llm` | Optional Claude client, prompt assembly from agent definitions and skills, structured outputs, token accounting. |
 | `engine/skills` | Skill registry (project, vendored and local skills), assignment rules, and validation and quarantine of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md)). |
-| `engine/safety` | URL intake and public address check, click classifier, search field classifier, network and navigation guards, ownership verification for load tests, redaction, screenshot masking, resource guard. |
+| `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), click classifier, search field classifier, network and navigation guards, ownership verification for load tests, redaction, resource guard. |
 | `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
 | `engine/report` | Report schema, scoring and exporters (JSON and standalone HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |
@@ -189,10 +189,10 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 
 | Concern | Guarantee |
 |---|---|
-| Private network | Only public addresses, checked on every redirect. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)). |
+| Private network | Only public addresses, checked at intake, on every redirect and on every connection the browser opens: the browser reaches the network only through an egress proxy that connects to the address it checked, so DNS rebinding cannot reach the user's network. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md), [ADR-0016](adr/0016-address-pinning-egress-proxy.md)). |
 | Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
 | Interactions | Only the safe action vocabulary: no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
-| Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard aborts any page change ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
+| Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard stops any page change and keeps the current document ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
 | Skills | Skills add knowledge, never permissions. Drafted skills are validated for format, forbidden instructions, personal data and copied page text before use ([ADR-0012](adr/0012-lead-managed-skills.md)). |
 | Consent | Optional cookies are never accepted; banners are rejected or hidden ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |

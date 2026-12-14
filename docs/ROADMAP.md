@@ -10,8 +10,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 1c | Agent configuration, skills, search typing and privacy rules | Done |
 | 1d | Model, effort and token budget per role | Done |
 | 2 | Tooling and CI | Done |
-| 3 | Engine core | In review |
-| 4 | Browser layer and fixture site | Planned |
+| 3 | Engine core | Done |
+| 4 | Browser layer and fixture site | In progress: 4a in review |
 | 5 | `console` and `network` agents | Planned |
 | 6 | `visual` and `responsive` agents | Planned |
 | 7 | `dom` agent | Planned |
@@ -92,6 +92,14 @@ Design extension, before any code:
 - Lead agent reconnaissance: status, redirects, obstacles, the site profile and the element inventory.
 - The scenario catalog, the risk-based planner, the safe action executor with its click classifier, and the network guard ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
 - `fixtures/site`: pages with known defects (broken images, console errors, failing APIs, mobile overflow, elements without stable locators), one clean page, one page per page type (store, article, web app, documentation, landing page, form), and trap elements such as "Buy now", a submit button and "Delete account".
+
+Delivered in three pull requests, each reviewable on its own:
+
+| Part | Delivers |
+|---|---|
+| 4a | Browser foundation: device profiles, session pool, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards with the GraphQL and Algolia rules, readiness ladder, consent banners, masked screenshots, and the fixture site's server with its first pages |
+| 4b | Reconnaissance: status, redirects, obstacles, the site profile and the element inventory, with one fixture page per page type |
+| 4c | Scenarios: the catalog, the risk-based planner, the click and search classifiers, the safe action executor and the trap pages; how shared-load agents share one load below three slots ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)) |
 
 **Accepted when:**
 - golden tests can drive any agent against the fixture site;

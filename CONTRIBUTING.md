@@ -33,11 +33,13 @@ Code is read far more often than it is written. These rules keep it easy to read
   |---|---|
   | `core/` | Time, errors and small helpers every module may use; it imports nothing else from the engine |
   | `schemas/` | The contract: what crosses a boundary, as Zod schemas |
-  | `safety/` | URL intake, address checks, redaction, resource limits |
+  | `safety/` | URL intake, address checks, the egress proxy, request guards, redaction, resource limits |
   | `messaging/` | The event bus and the evidence board |
   | `resilience/` | Retries and step recording |
   | `orchestrator/` | The run: plan, scheduling, supervision, one agent's lifecycle |
   | `report/` | Incidents, timeline and the report itself |
+  | `browser/` | Device profiles, the browser pool and sessions, readiness, consent banners and screenshots |
+  | `testing/` | Test support, such as the fixture site's server; left out of the build |
 
   Tests sit next to the code they test. Scripts follow the same rule: `scripts/docs/` and `scripts/licenses/` each hold an entry point, its logic and its tests.
 - **Rules as tables.** When behavior is a list of cases, write it as data the code walks through, not as a chain of `if`s: redaction rules, skill and agent checks, failure outcomes. Adding a case is then one line.
