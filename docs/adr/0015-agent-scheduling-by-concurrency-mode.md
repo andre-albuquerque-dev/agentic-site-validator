@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-13
 - **Amends:** [ADR-0008](0008-orchestrator-and-evidence-board.md) (dispatch)
+- **Amended by:** [ADR-0018](0018-capture-once-analyze-many.md): `shared-load` agents analyze reconnaissance's capture instead of a load of their own, and `own-context` agents share one capture per device
 
 ## Context
 
