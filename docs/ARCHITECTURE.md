@@ -220,8 +220,9 @@ apps/
   server/          Fastify API, SSE, static hosting
   web/             React + Vite UI
 packages/
-  engine/          orchestrator, agents, bus, board, profile, scenarios,
-                   browser, llm, safety, report
+  engine/          core, schemas, safety, messaging, resilience,
+                   orchestrator, report; agents, browser, profile,
+                   scenarios and llm arrive in later stages
 agents/            agent definitions and shared rules
 skills/            Agent Skills (vendored and project-authored)
 fixtures/

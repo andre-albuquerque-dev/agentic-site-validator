@@ -98,7 +98,8 @@ Design extension, before any code:
 - each fixture page type produces its expected site profile and plan, with the reasons recorded;
 - trap elements are never clicked, and a `POST` triggered by an interaction is aborted and reported as blocked by the safety policy;
 - the search classifier types only into search fields: fields with personal-data `autocomplete` tokens and login forms are never typed into, Enter is never pressed, a scripted navigation is aborted, and the Algolia allow-list passes only its documented read-only endpoints;
-- consent banners are rejected or hidden, never accepted, and screenshots mask form fields.
+- consent banners are rejected or hidden, never accepted, and screenshots mask form fields;
+- the public address check also runs on every request the browser makes, not only at intake, so a host that resolves to a public address first and a private one later (DNS rebinding) is still refused.
 
 ## 5. `console` and `network` agents
 
