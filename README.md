@@ -150,7 +150,7 @@ flowchart LR
 - **Wait for the page to be ready:** load, network idle, a stable DOM, then scrolling to trigger lazy content. Each step is recorded.
 - **Reproduce before confirming.** A finding is `confirmed` only when it reproduces. Otherwise it is `likely` or `possible`.
 - **Blocked is not broken.** A bot challenge, a login wall or a geographic block is reported as blocked, never as a site defect.
-- **Retry with limits.** Retries use backoff and a circuit breaker. When the budget runs out, the agent returns `inconclusive` with the reason instead of guessing.
+- **Retry with limits.** Retries use backoff with jitter, within a retry and a time budget. When the budget runs out, the agent returns `inconclusive` with the reason instead of guessing.
 
 ### Skills: what the agents know
 

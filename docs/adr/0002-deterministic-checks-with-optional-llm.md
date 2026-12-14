@@ -16,7 +16,7 @@ The agents must be smart: adapt to very different sites, troubleshoot obstacles,
 
 ### Every check is deterministic code
 
-Each check runs on open-source tooling: Playwright, Lighthouse, axe-core and web-vitals. Without Claude, agents still adapt and troubleshoot through explicit rules: the readiness ladder, obstacle handling, verification on a second observation, retries with backoff and a circuit breaker ([ARCHITECTURE.md](../ARCHITECTURE.md#troubleshooting-before-a-verdict)).
+Each check runs on open-source tooling: Playwright, Lighthouse, axe-core and web-vitals. Without Claude, agents still adapt and troubleshoot through explicit rules: the readiness ladder, obstacle handling, verification on a second observation, and retries with backoff within a budget ([ARCHITECTURE.md](../ARCHITECTURE.md#troubleshooting-before-a-verdict)).
 
 ### Claude adds reasoning when the user enables it
 

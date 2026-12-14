@@ -10,7 +10,8 @@ import type { AgentOutput, Finding, SiteProfile, SpecialistId } from '../schemas
 import { BusEvent } from '../schemas/messages.ts';
 import { Report } from '../schemas/report.ts';
 import { timelineFromLog } from '../report/timeline.ts';
-import { runValidation, type AgentContext, type EngineDependencies, type SpecialistAgent } from './run-validation.ts';
+import type { AgentContext, SpecialistAgent } from './agent-runner.ts';
+import { runValidation, type EngineDependencies } from './run-validation.ts';
 
 const lookup: Lookup = (host) =>
   host === 'shop.example' ? Promise.resolve(['93.184.215.14']) : Promise.reject(new Error('ENOTFOUND'));

@@ -166,7 +166,7 @@ Agents treat their first observation as a hypothesis, not a verdict:
 - **Verification.** A finding is `confirmed` only when it reproduces: a broken image is re-checked after lazy loading, a console error is re-observed on a second load, otherwise it is marked intermittent with lower confidence.
 - **Follow-ups.** An agent scopes a finding with bounded follow-up scenarios, such as finding the exact width where a layout breaks.
 - **Asking for help.** A blocked agent sends `agent.help`, and the lead answers with a directive instead of letting the agent guess.
-- **Retries.** Exponential backoff with jitter, per-step timeouts, and a per-agent circuit breaker. When the budget runs out, the agent returns `inconclusive` with the reason.
+- **Retries.** Exponential backoff with jitter, within the agent's retry and time budgets. An output that breaks the agent contract is a bug and is not retried. When a budget runs out, the agent returns `inconclusive` with the reason.
 - **With Claude enabled,** a failed step is diagnosed by the model through typed, gated tools such as `dismiss_overlay`, `scroll_page`, `wait_for_selector` and `reload_with_strategy`. There is no shell tool, and navigation cannot leave the target page.
 
 ## Optional LLM layer

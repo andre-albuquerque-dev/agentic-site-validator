@@ -21,14 +21,15 @@ export interface EventBusOptions {
 export class EventBus {
   readonly runId: string;
   readonly redactor: Redactor;
-  readonly #clock: Clock;
+  /** The run's time source; everything published on this bus is timestamped with it. */
+  readonly clock: Clock;
   readonly #log: BusEvent[] = [];
   readonly #listeners = new Set<Listener>();
   readonly #onListenerError: (error: unknown) => void;
 
   constructor(runId: string, options: EventBusOptions = {}) {
     this.runId = runId;
-    this.#clock = options.clock ?? systemClock;
+    this.clock = options.clock ?? systemClock;
     this.redactor = options.redactor ?? new Redactor();
     this.#onListenerError = options.onListenerError ?? (() => undefined);
   }
@@ -44,7 +45,7 @@ export class EventBus {
     const event = deepFreeze({
       runId: this.runId,
       seq: this.#log.length,
-      at: iso(this.#clock.now()),
+      at: iso(this.clock.now()),
       sender,
       type,
       payload: parsed,
