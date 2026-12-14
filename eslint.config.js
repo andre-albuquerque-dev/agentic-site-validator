@@ -24,6 +24,18 @@ export default tseslint.config(
     },
   },
   {
+    // Readability budgets (CONTRIBUTING.md, Code style). Tests are exempt: a test
+    // reads best as one flat story, even when it is long.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 4],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
   },

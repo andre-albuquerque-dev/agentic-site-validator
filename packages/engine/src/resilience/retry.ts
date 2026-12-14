@@ -54,7 +54,7 @@ export async function retry<T>(
   policy: RetryPolicy = DEFAULT_RETRY,
   options: RetryOptions = {},
 ): Promise<T> {
-  const { clock = systemClock, signal, shouldRetry = () => true } = options;
+  const { signal, shouldRetry = () => true } = options;
   let lastError: unknown;
   for (let attempt = 1; attempt <= policy.maxAttempts; attempt++) {
     signal?.throwIfAborted();
@@ -65,11 +65,14 @@ export async function retry<T>(
       if (!shouldRetry(error)) throw error;
       lastError = error;
     }
-    if (attempt < policy.maxAttempts) {
-      const delayMs = backoffDelay(attempt, policy, options.random);
-      options.onRetry?.({ attempt, delayMs, error: lastError });
-      await clock.sleep(delayMs, signal);
-    }
+    if (attempt < policy.maxAttempts) await pause(attempt, lastError, policy, options);
   }
   throw new RetryExhaustedError(policy.maxAttempts, lastError);
+}
+
+/** Waits the backoff delay before the next attempt, unless the signal aborts first. */
+function pause(attempt: number, error: unknown, policy: RetryPolicy, options: RetryOptions): Promise<void> {
+  const delayMs = backoffDelay(attempt, policy, options.random);
+  options.onRetry?.({ attempt, delayMs, error });
+  return (options.clock ?? systemClock).sleep(delayMs, options.signal);
 }
