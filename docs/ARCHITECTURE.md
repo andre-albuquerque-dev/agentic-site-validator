@@ -145,7 +145,7 @@ interface Finding {
   description: string;
   evidence: Evidence[];          // selector, screenshot crop, request, console entry
   recommendation: string;
-  references: string[];          // WCAG, web.dev, MDN, ...
+  references: Reference[];       // { source: 'WCAG 2.2', clause: '1.4.10', url }, at most 5
   scenarioId?: string;
   devices?: DeviceId[];
 }

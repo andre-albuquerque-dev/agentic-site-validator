@@ -84,10 +84,11 @@ Short is not vague. Each finding states one problem, with as much certainty as i
 - **Description:** at most three short sentences: what you observed, who it affects and how, and the cause, labeled *likely* when you inferred it.
 - **Recommendation:** one action in the imperative, specific to this page: "Add `alt` text to `img.hero`", not "Improve accessibility".
 - **Numbers carry units and thresholds:** "LCP 4.8 s (good: 2.5 s or less)".
+- **References name the rule, not a topic:** the source with its version, the clause, and an HTTPS link to the source itself, such as `{ source: 'WCAG 2.2', clause: '1.4.10', url: 'https://www.w3.org/TR/WCAG22/#reflow' }`.
 - **One finding, one problem.** Do not bundle problems; the lead groups related findings into incidents.
 - **Order findings by severity**, critical first.
 
-Code enforces the limits: 120 characters for a title, 600 for a description and 400 for a recommendation. Longer text fails the contract.
+Code enforces the limits: 120 characters for a title, 600 for a description, 400 for a recommendation and five references. Longer text fails the contract.
 
 | | Title | Recommendation |
 |---|---|---|

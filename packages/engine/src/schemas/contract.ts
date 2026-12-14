@@ -50,6 +50,26 @@ export type Evidence = z.infer<typeof Evidence>;
  */
 export const TEXT_LIMITS = { title: 120, description: 600, recommendation: 400 } as const;
 
+/** A finding cites the rules it breaks, not a reading list. */
+export const MAX_REFERENCES = 5;
+
+/**
+ * The rule behind a finding, so the user can check it at the source:
+ * `{ source: 'WCAG 2.2', clause: '1.4.10', url: 'https://www.w3.org/TR/WCAG22/#reflow' }`.
+ */
+export const Reference = z.strictObject({
+  /** The standard, specification or guide, with its version: `WCAG 2.2`, `RFC 9110`, `OWASP ASVS 5.0`. */
+  source: NonEmpty.max(80),
+  /** The success criterion, section or rule within the source: `1.4.10`, `15.5.4`. */
+  clause: NonEmpty.max(40).optional(),
+  /** A public HTTPS page of the source, ideally the clause itself. */
+  url: z
+    .url({ protocol: /^https$/ })
+    .max(300)
+    .optional(),
+});
+export type Reference = z.infer<typeof Reference>;
+
 export const Finding = z.strictObject({
   id: NonEmpty,
   agentId: AgentId,
@@ -59,7 +79,7 @@ export const Finding = z.strictObject({
   description: NonEmpty.max(TEXT_LIMITS.description),
   evidence: z.array(Evidence).min(1),
   recommendation: NonEmpty.max(TEXT_LIMITS.recommendation),
-  references: z.array(z.string()),
+  references: z.array(Reference).max(MAX_REFERENCES),
   scenarioId: z.string().optional(),
   devices: z.array(z.string()).optional(),
 });
