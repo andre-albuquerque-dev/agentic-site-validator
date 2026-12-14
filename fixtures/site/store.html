@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Caneca Exemplo | Loja Exemplo</title>
+    <meta property="og:type" content="product" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "Caneca Exemplo",
+        "offers": { "@type": "Offer", "price": "49.90", "priceCurrency": "BRL" }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/">Início</a>
+        <a href="/store.html">Canecas</a>
+      </nav>
+      <form role="search" action="/search">
+        <input type="search" name="q" aria-label="Buscar produtos" />
+      </form>
+    </header>
+    <main>
+      <h1>Caneca Exemplo</h1>
+      <div class="carousel" aria-roledescription="carousel">
+        <img src="/assets/pixel.svg?front" alt="Frente" width="40" height="40" />
+        <img src="/assets/pixel.svg?back" alt="Verso" width="40" height="40" loading="lazy" />
+      </div>
+      <p>R$ 49,90</p>
+      <button type="button">Adicionar ao carrinho</button>
+      <details>
+        <summary>Descrição</summary>
+        <p>Cerâmica, 300 ml.</p>
+      </details>
+    </main>
+  </body>
+</html>

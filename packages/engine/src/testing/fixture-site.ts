@@ -32,6 +32,7 @@ interface Reply {
   status: number;
   type: string;
   body: string | Buffer;
+  headers?: Record<string, string>;
 }
 
 const json = (value: unknown, status = 200): Reply => ({
@@ -44,18 +45,27 @@ const json = (value: unknown, status = 200): Reply => ({
 const ENDPOINTS: Readonly<Record<string, (url: URL) => Promise<Reply>>> = {
   '/api/echo': () => Promise.resolve(json({ ok: true })),
   '/graphql': () => Promise.resolve(json({ data: {} })),
+  /** A redirect to `to`, a path on this site. */
+  '/go': (url) =>
+    Promise.resolve({
+      status: 302,
+      type: 'text/plain',
+      body: '',
+      headers: { location: url.searchParams.get('to') ?? '/' },
+    }),
   '/api/slow': async (url) => {
     await new Promise((resolve) => setTimeout(resolve, Number(url.searchParams.get('ms') ?? 100)));
     return json({ ok: true });
   },
 };
 
-async function serveFile(pathname: string): Promise<Reply> {
+/** A file, with the status in `?status=` when a page must look like an error or a block. */
+async function serveFile(pathname: string, status: number): Promise<Reply> {
   const file = new URL(`.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`, ROOT);
   if (!file.href.startsWith(ROOT.href)) return json({ error: 'outside the fixture site' }, 403);
   try {
     const type = CONTENT_TYPES[extname(file.pathname)] ?? 'application/octet-stream';
-    return { status: 200, type, body: await readFile(file) };
+    return { status, type, body: await readFile(file) };
   } catch {
     return json({ error: 'not found' }, 404);
   }
@@ -70,9 +80,12 @@ export class FixtureSite {
       const url = new URL(req.url ?? '/', 'http://fixture.local');
       this.#hits.push({ method: req.method ?? 'GET', path: `${url.pathname}${url.search}` });
       const endpoint = ENDPOINTS[url.pathname];
-      void (endpoint ? endpoint(url) : serveFile(url.pathname)).then(({ status, type, body }) => {
-        res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
-      });
+      const status = Number(url.searchParams.get('status') ?? 200);
+      void (endpoint ? endpoint(url) : serveFile(url.pathname, status)).then(
+        ({ status, type, body, headers }) => {
+          res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...headers }).end(body);
+        },
+      );
     });
   }
 
