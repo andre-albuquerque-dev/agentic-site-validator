@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decide, definitionKeywords, isGraphQLQuery, type RequestFacts } from './request-guard.ts';
+import {
+  decide,
+  definitionKeywords,
+  isGraphQLQuery,
+  MAX_GRAPHQL_BODY,
+  type RequestFacts,
+} from './request-guard.ts';
 
 const get = (url = 'https://shop.example/api/items'): RequestFacts => ({
   method: 'GET',
@@ -72,6 +78,13 @@ describe('GraphQL queries', () => {
     expect(isGraphQLQuery(post(batch('{ a }', 'query { b }')))).toBe(true);
     expect(isGraphQLQuery(post(batch('{ a }', 'mutation { b }')))).toBe(false);
     expect(isGraphQLQuery(post('[]'))).toBe(false);
+  });
+
+  it('does not read a body past the size cap, even a valid query', () => {
+    const padded = (size: number) => gql(`query { a }${' '.repeat(size)}`);
+    const room = MAX_GRAPHQL_BODY - padded(0).length;
+    expect(isGraphQLQuery(post(padded(room)))).toBe(true);
+    expect(isGraphQLQuery(post(padded(room + 1)))).toBe(false);
   });
 
   it('blocks bodies it cannot check: persisted queries, non-JSON and non-GraphQL JSON', () => {

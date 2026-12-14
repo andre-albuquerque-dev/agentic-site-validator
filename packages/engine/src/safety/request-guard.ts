@@ -114,11 +114,18 @@ function graphqlDocuments(body: string | undefined): string[] | undefined {
 }
 
 /**
+ * Characters of a body the guard reads as GraphQL. Real queries are a few
+ * kilobytes; reading a larger body would cost the run's own time on every
+ * request, so it is not a query here.
+ */
+export const MAX_GRAPHQL_BODY = 64 * 1024;
+
+/**
  * A POST whose every operation is a query. Persisted queries sent without the
  * document cannot be checked, so they are not queries here.
  */
 export function isGraphQLQuery({ method, body }: RequestFacts): boolean {
-  if (method !== 'POST') return false;
+  if (method !== 'POST' || (body?.length ?? 0) > MAX_GRAPHQL_BODY) return false;
   const documents = graphqlDocuments(body);
   return (
     documents?.every((document) => {
