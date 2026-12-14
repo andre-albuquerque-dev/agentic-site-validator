@@ -86,15 +86,18 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     const single = await BrowserPool.start({ allowLocal: true, maxContexts: 1 });
     const seen: { page?: Page } = {};
     try {
+      const controller = new AbortController();
       const hung = single.withSession(
         DESKTOP,
         (session) => {
           seen.page = session.page;
+          // The attempt runs out of time while the page hangs.
+          controller.abort(new Error('time budget exhausted'));
           return new Promise<never>(() => undefined);
         },
-        AbortSignal.timeout(300),
+        controller.signal,
       );
-      await expect(hung).rejects.toThrow(/timeout/i);
+      await expect(hung).rejects.toThrow('time budget exhausted');
       expect(seen.page?.isClosed()).toBe(true);
       await single.withSession(DESKTOP, (session) => session.page.goto(site.url('/clean.html')));
     } finally {
