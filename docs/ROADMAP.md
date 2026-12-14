@@ -97,7 +97,7 @@ Delivered in three pull requests, each reviewable on its own:
 
 | Part | Delivers |
 |---|---|
-| 4a | Browser foundation: device profiles, session pool, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards with the GraphQL and Algolia rules, readiness ladder, consent banners, masked screenshots, and the fixture site's server with its first pages |
+| 4a | Browser foundation: device profiles, session pool, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards with the GraphQL and Algolia rules, readiness ladder, consent banners, masked screenshots, capacity that grows by 30% after a failure caused by a limit ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), and the fixture site's server with its first pages |
 | 4b | Reconnaissance: status, redirects, obstacles, the site profile and the element inventory, with one fixture page per page type |
 | 4c | Scenarios: the catalog, the risk-based planner, the click and search classifiers, the safe action executor and the trap pages; how shared-load agents share one load below three slots ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)) |
 
