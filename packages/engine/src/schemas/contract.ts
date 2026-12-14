@@ -1,0 +1,198 @@
+/**
+ * The agent contract (docs/ARCHITECTURE.md#agent-contract): what every agent
+ * receives and returns. Every value crossing an agent boundary is parsed with
+ * these schemas, so a broken contract fails loudly instead of corrupting a report.
+ */
+import { z } from 'zod';
+
+export const SPECIALIST_IDS = ['visual', 'responsive', 'dom', 'console', 'network', 'performance'] as const;
+export const AGENT_IDS = ['lead', ...SPECIALIST_IDS, 'judge'] as const;
+
+export const AgentId = z.enum(AGENT_IDS);
+export type AgentId = z.infer<typeof AgentId>;
+export const SpecialistId = z.enum(SPECIALIST_IDS);
+export type SpecialistId = z.infer<typeof SpecialistId>;
+
+const Timestamp = z.iso.datetime();
+const NonEmpty = z.string().min(1);
+const Count = z.int().nonnegative();
+
+export const Severity = z.enum(['critical', 'major', 'minor', 'info']);
+export type Severity = z.infer<typeof Severity>;
+export const Confidence = z.enum(['confirmed', 'likely', 'possible']);
+export type Confidence = z.infer<typeof Confidence>;
+
+/** Evidence that supports a finding. Every kind is redacted before it is stored. */
+export const Evidence = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('selector'), selector: NonEmpty, snippet: z.string().optional() }),
+  z.strictObject({
+    kind: z.literal('request'),
+    method: NonEmpty,
+    url: NonEmpty,
+    status: z.int().optional(),
+    resourceType: z.string().optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('console'),
+    level: z.enum(['error', 'warning', 'info']),
+    text: NonEmpty,
+    source: z.string().optional(),
+  }),
+  z.strictObject({ kind: z.literal('screenshot'), path: NonEmpty, device: z.string().optional() }),
+  z.strictObject({ kind: z.literal('note'), text: NonEmpty }),
+]);
+export type Evidence = z.infer<typeof Evidence>;
+
+export const Finding = z.strictObject({
+  id: NonEmpty,
+  agentId: AgentId,
+  severity: Severity,
+  confidence: Confidence,
+  title: NonEmpty,
+  description: NonEmpty,
+  evidence: z.array(Evidence).min(1),
+  recommendation: NonEmpty,
+  references: z.array(z.string()),
+  scenarioId: z.string().optional(),
+  devices: z.array(z.string()).optional(),
+});
+export type Finding = z.infer<typeof Finding>;
+
+export const StepStatus = z.enum(['passed', 'failed', 'skipped', 'inconclusive']);
+export type StepStatus = z.infer<typeof StepStatus>;
+
+export const Step = z.strictObject({
+  name: NonEmpty,
+  status: StepStatus,
+  attempt: z.int().positive(),
+  startedAt: Timestamp,
+  durationMs: Count,
+  note: z.string().optional(),
+});
+export type Step = z.infer<typeof Step>;
+
+export const Coverage = z.strictObject({
+  scenariosRun: z.array(z.string()),
+  scenariosSkipped: z.array(z.strictObject({ id: NonEmpty, reason: NonEmpty })),
+  capsReached: z.array(z.string()),
+});
+export type Coverage = z.infer<typeof Coverage>;
+
+export const ScenarioRef = z.strictObject({ id: NonEmpty, reason: NonEmpty });
+export const SkillRef = z.strictObject({
+  name: NonEmpty,
+  source: z.enum(['project', 'vendored', 'drafted']),
+  reason: NonEmpty,
+});
+
+export const Budget = z.strictObject({
+  timeMs: z.int().positive(),
+  maxAttempts: z.int().positive(),
+  maxFollowUps: Count,
+});
+export type Budget = z.infer<typeof Budget>;
+
+export const PageType = z.enum(['store', 'article', 'app', 'docs', 'landing', 'form', 'error', 'unknown']);
+
+/** What reconnaissance learned about the page. Filled by engine/profile from stage 4 on. */
+export const SiteProfile = z.strictObject({
+  url: NonEmpty,
+  finalUrl: NonEmpty,
+  status: z.int().optional(),
+  pageType: PageType,
+  technologies: z.array(z.string()),
+  features: z.array(z.string()),
+  blocked: z.strictObject({ kind: NonEmpty, reason: NonEmpty }).optional(),
+});
+export type SiteProfile = z.infer<typeof SiteProfile>;
+
+export const AgentBrief = z.strictObject({
+  agentId: SpecialistId,
+  objective: NonEmpty,
+  scenarios: z.array(ScenarioRef),
+  techniques: z.array(z.string()),
+  skills: z.array(SkillRef),
+  expectedOutput: NonEmpty,
+  budget: Budget,
+  profile: SiteProfile,
+});
+export type AgentBrief = z.infer<typeof AgentBrief>;
+
+export const ResultStatus = z.enum(['passed', 'issues', 'inconclusive', 'failed']);
+export type ResultStatus = z.infer<typeof ResultStatus>;
+
+function hasReasonWhenNeeded(r: { status: string; reason?: string | undefined }): boolean {
+  return (r.status !== 'inconclusive' && r.status !== 'failed') || Boolean(r.reason?.trim());
+}
+
+export const LlmUsage = z.strictObject({ inputTokens: Count, outputTokens: Count });
+
+export const AgentResult = z
+  .strictObject({
+    agentId: SpecialistId,
+    status: ResultStatus,
+    /** Why the result is inconclusive or failed. Required for those statuses. */
+    reason: z.string().optional(),
+    startedAt: Timestamp,
+    durationMs: Count,
+    attempts: z.int().positive(),
+    steps: z.array(Step),
+    findings: z.array(Finding),
+    metrics: z.record(z.string(), z.number()),
+    coverage: Coverage,
+    llm: LlmUsage.optional(),
+  })
+  .refine(hasReasonWhenNeeded, {
+    error: 'an inconclusive or failed result needs a reason',
+    path: ['reason'],
+  });
+export type AgentResult = z.infer<typeof AgentResult>;
+
+/** What an agent's own code returns; the orchestrator adds timing, attempts and steps. */
+export const AgentOutput = z
+  .strictObject({
+    status: z.enum(['passed', 'issues', 'inconclusive']),
+    reason: z.string().optional(),
+    findings: z.array(Finding),
+    metrics: z.record(z.string(), z.number()),
+    coverage: Coverage,
+    llm: LlmUsage.optional(),
+  })
+  .refine(hasReasonWhenNeeded, { error: 'an inconclusive result needs a reason', path: ['reason'] });
+export type AgentOutput = z.infer<typeof AgentOutput>;
+
+export const Observation = z.strictObject({
+  id: NonEmpty,
+  /** Dotted type, such as `network.request.failed` or `console.error`. */
+  type: z.string().regex(/^[a-z]+(\.[a-z-]+)+$/),
+  source: AgentId,
+  data: z.unknown(),
+  at: Timestamp,
+});
+export type Observation = z.infer<typeof Observation>;
+
+export const HelpRequest = z.strictObject({
+  agentId: SpecialistId,
+  reason: NonEmpty,
+  attempt: z.int().positive(),
+});
+export type HelpRequest = z.infer<typeof HelpRequest>;
+
+export const DirectiveAction = z.enum([
+  'retry-alternative',
+  'skip-scenario',
+  'accept-partial',
+  'mark-inconclusive',
+]);
+export type DirectiveAction = z.infer<typeof DirectiveAction>;
+
+export const Directive = z.strictObject({
+  agentId: SpecialistId,
+  action: DirectiveAction,
+  reason: NonEmpty,
+  /** For retry-alternative: the strategy to use, such as `longer-readiness`. */
+  strategy: z.string().optional(),
+  /** For skip-scenario: the scenario to skip. */
+  scenarioId: z.string().optional(),
+});
+export type Directive = z.infer<typeof Directive>;
