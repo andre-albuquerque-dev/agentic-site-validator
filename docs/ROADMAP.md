@@ -75,7 +75,7 @@ Design extension, before any code:
 
 - Zod schemas for briefs, results, findings and the report ([agent contract](ARCHITECTURE.md#agent-contract)).
 - Message schemas, the event bus with its event log, and the evidence board ([ADR-0008](adr/0008-orchestrator-and-evidence-board.md)).
-- Orchestrator skeleton: plan, dispatch in bounded parallel groups, answer requests for help, supervise, consolidate findings into incidents.
+- Orchestrator skeleton: plan, dispatch by concurrency mode within the resource limits ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)), answer requests for help, supervise, consolidate findings into incidents.
 - Step recorder with timings, retry policy with backoff, jitter and a circuit breaker.
 - URL intake and the public address check ([ADR-0010](adr/0010-accept-any-public-website.md)).
 - Safety modules: redaction ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md)) and resource guard.

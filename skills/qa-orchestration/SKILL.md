@@ -35,8 +35,9 @@ Specify strictly what concerns safety and output format. Leave the method to the
 
 ## Schedule within limits
 
-- `console`, `network` and `dom` share one desktop load; `visual` and `responsive` have their own contexts; `performance` runs alone.
-- Reserve time for supervision, consolidation and judgment before splitting the rest of the budget across groups in proportion to their scenarios.
+- `console`, `network` and `dom` share one desktop load and start first; `responsive`, then `visual`, use their own contexts; `performance` runs alone at the end.
+- Never make an agent wait for another that it does not depend on: an agent starts as soon as a slot frees.
+- Reserve time for supervision, consolidation and judgment before splitting the rest of the budget across agents in proportion to their scenarios.
 - Respect the global limits on browser contexts and memory before adding parallelism.
 
 ## Supervise
