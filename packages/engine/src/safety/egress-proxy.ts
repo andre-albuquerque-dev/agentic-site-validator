@@ -8,6 +8,9 @@
  * Plain HTTP requests arrive in absolute form and are forwarded; HTTPS and
  * WebSockets arrive as CONNECT tunnels (RFC 9110, section 9.3.6). The browser
  * sees a refused request as a failed connection, never as an HTTP status.
+ *
+ * With a proxy, the browser no longer races IPv6 against IPv4 itself, so the
+ * proxy does it, over the checked addresses only (Happy Eyeballs, RFC 8305).
  */
 import http from 'node:http';
 import net from 'node:net';
@@ -15,8 +18,15 @@ import type { Duplex } from 'node:stream';
 import { errorMessage } from '../core/errors.ts';
 import { ensurePublicHost, type HostCheckOptions } from './url-intake.ts';
 
-/** Opens the TCP connection to a checked address. Injectable so tests never leave the machine. */
-export type Dial = (address: string, port: number) => net.Socket;
+/** A host name and every address checked for it, for one connection. */
+export interface DialTarget {
+  host: string;
+  addresses: readonly string[];
+  port: number;
+}
+
+/** Opens the TCP connection to one of the checked addresses. Injectable so tests never leave the machine. */
+export type Dial = (target: DialTarget) => net.Socket;
 
 export interface EgressProxyOptions extends HostCheckOptions {
   dial?: Dial;
@@ -25,7 +35,16 @@ export interface EgressProxyOptions extends HostCheckOptions {
 export interface Refusal {
   host: string;
   reason: string;
+  /** Connections refused for this host with this reason. */
+  count: number;
 }
+
+/**
+ * Distinct refusals kept for the report. A DNS that blocks ads answers 0.0.0.0
+ * for every tracker, so one page can be refused thousands of times; past the
+ * limit only the total grows.
+ */
+export const MAX_REFUSALS_KEPT = 100;
 
 /** Headers that describe one connection and must not cross the proxy (RFC 9110, section 7.6.1). */
 const HOP_BY_HOP = new Set([
@@ -57,13 +76,29 @@ function parseTarget(text: string | undefined, kind: 'authority' | 'absolute'): 
   }
 }
 
-const defaultDial: Dial = (address, port) => net.connect({ host: address, port });
+/** Answers name lookups with the checked addresses, so the connection makes no second DNS query (ADR-0016). */
+function pinnedLookup(addresses: readonly string[]): net.LookupFunction {
+  const entries = addresses.map((address) => ({ address, family: net.isIP(address) }));
+  return (_hostname, options, callback) => {
+    if (options.all) callback(null, entries);
+    else callback(null, entries[0]?.address ?? '', entries[0]?.family);
+  };
+}
+
+/**
+ * Tries the checked addresses, IPv6 and IPv4 in turn, 250 ms apart, and keeps
+ * the first that connects (Node's `autoSelectFamily`), so a host with a broken
+ * IPv6 route still loads, as it would without the proxy.
+ */
+const defaultDial: Dial = ({ host, addresses, port }) =>
+  net.connect({ host, port, autoSelectFamily: true, lookup: pinnedLookup(addresses) });
 
 export class EgressProxy {
   readonly #server = http.createServer();
   readonly #options: HostCheckOptions;
   readonly #dial: Dial;
-  readonly #refusals: Refusal[] = [];
+  readonly #refusals = new Map<string, Refusal>();
+  #refused = 0;
   readonly #tunnels = new Set<Duplex>();
 
   private constructor({ dial, ...options }: EgressProxyOptions) {
@@ -91,9 +126,14 @@ export class EgressProxy {
     return `http://127.0.0.1:${port}`;
   }
 
-  /** Every host the proxy refused, with the reason. */
+  /** The hosts the proxy refused, each with the reason and how many times, up to MAX_REFUSALS_KEPT. */
   get refusals(): readonly Refusal[] {
-    return this.#refusals;
+    return [...this.#refusals.values()];
+  }
+
+  /** Every connection refused, including those past the list's limit. */
+  get refusedCount(): number {
+    return this.#refused;
   }
 
   async close(): Promise<void> {
@@ -106,17 +146,23 @@ export class EgressProxy {
     );
   }
 
-  /** Resolves and checks the host now, for this connection: the address to connect to, or why not. */
-  async #pin(url: URL): Promise<{ address: string } | { reason: string }> {
+  /** Resolves and checks the host now, for this connection: where to connect, or why not. */
+  async #pin(url: URL, port: number): Promise<DialTarget | { reason: string }> {
     try {
-      const [address] = await ensurePublicHost(url, this.#options);
-      if (address) return { address };
-      throw new Error(`${url.hostname} has no addresses`);
+      return { host: url.hostname, addresses: await ensurePublicHost(url, this.#options), port };
     } catch (error) {
-      const refusal = { host: url.hostname, reason: errorMessage(error) };
-      this.#refusals.push(refusal);
-      return refusal;
+      const reason = errorMessage(error);
+      this.#refuse(url.hostname, reason);
+      return { reason };
     }
+  }
+
+  #refuse(host: string, reason: string): void {
+    this.#refused++;
+    const key = `${host}\n${reason}`;
+    const known = this.#refusals.get(key);
+    if (known) known.count++;
+    else if (this.#refusals.size < MAX_REFUSALS_KEPT) this.#refusals.set(key, { host, reason, count: 1 });
   }
 
   async #forward(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -125,8 +171,7 @@ export class EgressProxy {
       res.writeHead(400).end();
       return;
     }
-    const port = Number(target.port || 80);
-    const pinned = await this.#pin(target);
+    const pinned = await this.#pin(target, Number(target.port || 80));
     if ('reason' in pinned) {
       // A refusal is a failed connection, as for a tunnel: an HTTP status here
       // would read as the site's own answer.
@@ -140,7 +185,7 @@ export class EgressProxy {
         headers: endToEnd(req.headers),
         setHost: false,
         // Without an `agent` option, Node uses this connection and no pooled one.
-        createConnection: () => this.#dial(pinned.address, port),
+        createConnection: () => this.#dial(pinned),
       },
       (response) => {
         res.writeHead(response.statusCode ?? 502, endToEnd(response.headers));
@@ -150,6 +195,10 @@ export class EgressProxy {
     upstream.on('error', () => {
       if (!res.headersSent) res.writeHead(502);
       res.end();
+    });
+    // The browser gave up on the request: stop the upstream one too, so it holds no socket.
+    res.on('close', () => {
+      if (!res.writableFinished) upstream.destroy();
     });
     req.pipe(upstream);
   }
@@ -161,12 +210,12 @@ export class EgressProxy {
       client.end('HTTP/1.1 400 Bad Request\r\n\r\n');
       return;
     }
-    const pinned = await this.#pin(target);
+    const pinned = await this.#pin(target, Number(target.port || 443));
     if ('reason' in pinned) {
       client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
       return;
     }
-    const upstream = this.#track(this.#dial(pinned.address, Number(target.port || 443)));
+    const upstream = this.#track(this.#dial(pinned));
     let connected = false;
     upstream.once('connect', () => {
       connected = true;

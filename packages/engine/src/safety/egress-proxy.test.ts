@@ -1,7 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { EgressProxy, type Dial } from './egress-proxy.ts';
+import { EgressProxy, MAX_REFUSALS_KEPT, type Dial } from './egress-proxy.ts';
 
 const PUBLIC = '93.184.215.14';
 
@@ -36,8 +36,8 @@ function recordingDial(): { dial: Dial; dialed: string[] } {
   const dialed: string[] = [];
   return {
     dialed,
-    dial: (address, port) => {
-      dialed.push(`${address}:${port}`);
+    dial: ({ addresses, port }) => {
+      dialed.push(`${addresses.join(',')}:${port}`);
       return net.connect({ host: '127.0.0.1', port: targetPort });
     },
   };
@@ -149,6 +149,46 @@ describe('EgressProxy: plain HTTP', () => {
     const reply = await viaProxy(`http://127.0.0.1:${targetPort}/local`);
     expect(reply.status).toBe(200);
     expect(reply.body).toContain('/local');
+  });
+
+  it('falls back to the next checked address when the first one refuses, as browsers do (RFC 8305)', async () => {
+    proxy = await EgressProxy.start({ allowLocal: true, lookup: answers(['::1', '127.0.0.1']) });
+    const reply = await viaProxy(`http://dual-stack.example:${targetPort}/both`);
+    expect(reply.status).toBe(200);
+    expect(reply.body).toContain('/both');
+  });
+
+  it('counts repeated refusals of a host, and keeps a bounded list', async () => {
+    proxy = await EgressProxy.start({ lookup: answers(['0.0.0.0']) });
+    for (let i = 0; i < 3; i++) await viaProxy('http://ads.example/pixel.gif');
+    expect(proxy.refusals.map((r) => [r.host, r.count])).toEqual([['ads.example', 3]]);
+    for (let i = 0; i < MAX_REFUSALS_KEPT; i++) await viaProxy(`http://tracker-${i}.example/`);
+    expect(proxy.refusals).toHaveLength(MAX_REFUSALS_KEPT);
+    expect(proxy.refusedCount).toBe(MAX_REFUSALS_KEPT + 3);
+  });
+
+  it('closes the upstream request when the browser gives up on it', async () => {
+    const upstreamClosed = Promise.withResolvers<undefined>();
+    const endless = http.createServer((_req, res) => {
+      res.on('close', () => {
+        upstreamClosed.resolve(undefined);
+      });
+      res.writeHead(200).write('first chunk');
+    });
+    await new Promise<void>((resolve) => endless.listen(0, '127.0.0.1', resolve));
+    const { port } = endless.address() as net.AddressInfo;
+    proxy = await EgressProxy.start({ allowLocal: true });
+    const { port: proxyPort } = new URL(proxy.url);
+    const req = http.request({ host: '127.0.0.1', port: proxyPort, path: `http://127.0.0.1:${port}/` });
+    req.on('response', (res) => res.once('data', () => req.destroy()));
+    req.on('error', () => undefined);
+    req.end();
+    await upstreamClosed.promise;
+    await new Promise<void>((resolve) =>
+      endless.close(() => {
+        resolve();
+      }),
+    );
   });
 
   it('answers 502 when the checked address does not accept the connection', async () => {

@@ -55,9 +55,14 @@ export class BrowserPool {
     return new BrowserPool(await EgressProxy.start(proxyOptions), maxContexts);
   }
 
-  /** Hosts the egress proxy refused, with the reason. */
+  /** Hosts the egress proxy refused, each with the reason and how many times. */
   get refusals(): readonly Refusal[] {
     return this.#proxy.refusals;
+  }
+
+  /** Every connection the egress proxy refused, including those past the list's limit. */
+  get refusedCount(): number {
+    return this.#proxy.refusedCount;
   }
 
   /** Opens a session for the device, runs `use`, and closes the context whatever happens. */
