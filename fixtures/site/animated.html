@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Animated</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      /* A one-minute fade-in: mid-animation it is almost invisible. */
+      #box {
+        width: 200px;
+        height: 200px;
+        background: rgb(0, 128, 0);
+        animation: appear 60s forwards;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="box"></div>
+  </body>
+</html>

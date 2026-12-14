@@ -16,10 +16,11 @@ export class Semaphore {
   /**
    * Runs the task when a slot is free. A finishing task hands its slot straight
    * to the next waiting task, so a task arriving in between can never take it
-   * and exceed the limit. A task whose signal aborts while it waits leaves the
-   * queue without taking a slot.
+   * and exceed the limit. A task whose signal has aborted never starts, and one
+   * whose signal aborts while it waits leaves the queue without taking a slot.
    */
   async run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    signal?.throwIfAborted();
     if (this.#active < this.limit) {
       this.#active++;
     } else {
@@ -35,7 +36,6 @@ export class Semaphore {
   }
 
   #wait(signal: AbortSignal | undefined): Promise<void> {
-    signal?.throwIfAborted();
     return new Promise<void>((resolve, reject) => {
       const onAbort = () => {
         this.#waiting.splice(this.#waiting.indexOf(handOff), 1);

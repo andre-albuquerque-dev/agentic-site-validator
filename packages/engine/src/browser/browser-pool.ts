@@ -5,6 +5,7 @@
  * pool's egress proxy (ADR-0016), so none can run without it.
  */
 import { chromium, webkit, type Browser, type BrowserContextOptions } from 'playwright';
+import { abortable } from '../core/abortable.ts';
 import { Semaphore } from '../core/semaphore.ts';
 import { EgressProxy, type EgressProxyOptions, type Refusal } from '../safety/egress-proxy.ts';
 import type { BrowserEngine, DeviceProfile } from './devices.ts';
@@ -22,6 +23,9 @@ export interface PoolOptions extends EgressProxyOptions {
 }
 
 const LAUNCHERS = { chromium, webkit } as const;
+
+const abortReason = (signal: AbortSignal): Error =>
+  signal.reason instanceof Error ? signal.reason : new Error('the session was aborted');
 
 export function contextOptions(device: DeviceProfile): BrowserContextOptions {
   return {
@@ -65,17 +69,32 @@ export class BrowserPool {
     return this.#proxy.refusedCount;
   }
 
-  /** Opens a session for the device, runs `use`, and closes the context whatever happens. */
-  withSession<T>(device: DeviceProfile, use: (session: BrowserSession) => Promise<T>): Promise<T> {
+  /** Launches the engines now, in parallel, so the first sessions do not wait for a launch. */
+  async warmUp(...engines: BrowserEngine[]): Promise<void> {
+    await Promise.all(engines.map((engine) => this.#browser(engine)));
+  }
+
+  /**
+   * Opens a session for the device, runs `use`, and closes the context whatever
+   * happens. When the signal aborts, as when an agent's attempt runs out of
+   * time, `use` is abandoned and its context closed at once, so a page that
+   * stopped responding never keeps a slot from the next attempt.
+   */
+  withSession<T>(
+    device: DeviceProfile,
+    use: (session: BrowserSession) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.#slots.run(async () => {
       const browser = await this.#browser(device.engine);
       const context = await browser.newContext(contextOptions(device));
       try {
-        return await use(await BrowserSession.open(context, device));
+        const work = BrowserSession.open(context, device).then(use);
+        return await (signal ? abortable(work, signal, () => abortReason(signal)) : work);
       } finally {
         await context.close();
       }
-    });
+    }, signal);
   }
 
   async close(): Promise<void> {

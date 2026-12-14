@@ -18,6 +18,7 @@ let pool: BrowserPool;
 beforeAll(async () => {
   site = await FixtureSite.start();
   pool = await BrowserPool.start({ allowLocal: true });
+  await pool.warmUp('chromium');
 });
 afterAll(async () => {
   await pool.close();
@@ -168,6 +169,13 @@ describe('screenshots', { timeout: 30_000 }, () => {
         255, 0, 255,
       ]);
       expect(await pixel(session, image, heading.x + 2, heading.y + 2)).not.toEqual([255, 0, 255]);
+    });
+  });
+
+  it('captures a finite animation at its end, so every run gives the same image', async () => {
+    await onPage('/animated.html', async (session) => {
+      const { image } = await maskedScreenshot(session.page);
+      expect(await pixel(session, image, 100, 100)).toEqual([0, 128, 0]);
     });
   });
 

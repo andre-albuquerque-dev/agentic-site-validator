@@ -1,9 +1,10 @@
 import net from 'node:net';
+import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { BrowserPool, TOOL_TAG } from './browser-pool.ts';
 import { DESKTOP, DEVICES, type DeviceId } from './devices.ts';
-import type { BrowserSession } from './session.ts';
+import { MAX_BLOCKED_KEPT, type BrowserSession } from './session.ts';
 
 let site: FixtureSite;
 /** Local targets allowed, as when a user tests their own development server. */
@@ -12,6 +13,7 @@ let pool: BrowserPool;
 beforeAll(async () => {
   site = await FixtureSite.start();
   pool = await BrowserPool.start({ allowLocal: true });
+  await pool.warmUp('chromium', 'webkit');
 });
 afterAll(async () => {
   await pool.close();
@@ -27,7 +29,7 @@ afterAll(async () => {
 async function open(session: BrowserSession): Promise<void> {
   await session.page.goto(site.url('/interactions.html'));
   await expect.poll(() => session.page.textContent('#status')).toBe('/api/echo?from=load: 200');
-  session.endInitialLoad();
+  await session.endInitialLoad();
 }
 
 const hitPaths = (method: string) => site.hits.filter((h) => h.method === method).map((h) => h.path);
@@ -64,6 +66,40 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     });
     expect(hitPaths('POST')).toContain('/api/echo?from=load');
     expect(hitPaths('POST')).not.toContain('/api/echo?from=click');
+  });
+
+  it('keeps the first blocked requests for the report and counts the rest', async () => {
+    const burst = MAX_BLOCKED_KEPT + 5;
+    await pool.withSession(DESKTOP, async (session) => {
+      await open(session);
+      await session.page.evaluate(async (n) => {
+        const post = () => fetch('/api/echo?from=burst', { method: 'POST' });
+        await Promise.allSettled(Array.from({ length: n }, post));
+      }, burst);
+      expect(session.blocked).toHaveLength(MAX_BLOCKED_KEPT);
+      expect(session.blockedCount).toBe(burst);
+    });
+    expect(hitPaths('POST')).not.toContain('/api/echo?from=burst');
+  });
+
+  it('abandons a session whose signal aborts, closing its page and freeing its slot', async () => {
+    const single = await BrowserPool.start({ allowLocal: true, maxContexts: 1 });
+    const seen: { page?: Page } = {};
+    try {
+      const hung = single.withSession(
+        DESKTOP,
+        (session) => {
+          seen.page = session.page;
+          return new Promise<never>(() => undefined);
+        },
+        AbortSignal.timeout(300),
+      );
+      await expect(hung).rejects.toThrow(/timeout/i);
+      expect(seen.page?.isClosed()).toBe(true);
+      await single.withSession(DESKTOP, (session) => session.page.goto(site.url('/clean.html')));
+    } finally {
+      await single.close();
+    }
   });
 
   it('sends a GraphQL query and blocks a GraphQL mutation', async () => {

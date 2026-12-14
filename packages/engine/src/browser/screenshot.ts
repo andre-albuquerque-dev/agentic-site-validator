@@ -2,6 +2,8 @@
  * Screenshots (ADR-0013, section 4): every one masks form fields and editable
  * text, using the `mask` option of Playwright's screenshot API, and a full-page
  * capture stops at a height cap that protects the user's disk and memory.
+ * Animations are stopped for the capture, finite ones at their end, so the
+ * same page gives the same image on every device and every run.
  */
 import type { Page } from 'playwright';
 
@@ -25,12 +27,16 @@ export interface Screenshot {
 
 export async function maskedScreenshot(page: Page, options: ScreenshotOptions = {}): Promise<Screenshot> {
   const mask = [page.locator(MASKED_FIELDS)];
-  if (!options.fullPage) return { image: await page.screenshot({ mask }), capped: false };
+  const animations = 'disabled';
+  if (!options.fullPage) return { image: await page.screenshot({ mask, animations }), capped: false };
   const maxHeight = options.maxHeight ?? MAX_SCREENSHOT_HEIGHT;
   const { width, height } = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
     height: document.documentElement.scrollHeight,
   }));
   const clip = { x: 0, y: 0, width, height: Math.min(height, maxHeight) };
-  return { image: await page.screenshot({ mask, fullPage: true, clip }), capped: height > maxHeight };
+  return {
+    image: await page.screenshot({ mask, animations, fullPage: true, clip }),
+    capped: height > maxHeight,
+  };
 }

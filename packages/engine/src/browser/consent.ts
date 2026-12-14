@@ -4,7 +4,7 @@
  * the banner is hidden with CSS for screenshots, without interacting, and the
  * outcome says which, for the report's privacy section.
  */
-import type { Locator, Page } from 'playwright';
+import type { ElementHandle, JSHandle, Page } from 'playwright';
 
 export type ConsentOutcome =
   | { action: 'none' }
@@ -55,78 +55,109 @@ export function isRejectName(name: string): boolean {
 /** How many candidates are inspected, so a page full of dialogs stays cheap. */
 const MAX_CANDIDATES = 20;
 
-interface Banner {
-  locator: Locator;
-  name: string;
-  reject?: Locator;
+interface ScanArgs {
+  platforms: typeof PLATFORMS;
+  generic: string;
+  about: string;
+  controls: string;
+  max: number;
 }
 
-export async function handleConsent(page: Page): Promise<ConsentOutcome> {
-  const banner = await findBanner(page);
-  if (!banner) return { action: 'none' };
-  const control = await findReject(banner);
-  if (!control) return hide(banner, 'the banner offers no reject or necessary-only control');
-  const closed = await control.locator
-    .click({ timeout: 2_000 })
-    .then(() => banner.locator.waitFor({ state: 'hidden', timeout: 2_000 }))
-    .then(
-      () => true,
-      () => false,
-    );
-  if (closed) return { action: 'rejected', banner: banner.name, control: control.name };
-  return hide(banner, `"${control.name}" did not close the banner`);
+/** In the page: the banner, then its visible controls, the platform's own reject control first. */
+interface Found {
+  banner: string;
+  known: boolean;
+  names: string[];
+  /** The banner, then the control named `names[i]` at `i + 1`. */
+  elements: Element[];
 }
 
-async function findBanner(page: Page): Promise<Banner | undefined> {
-  for (const platform of PLATFORMS) {
-    const locator = page.locator(platform.banner).first();
-    if (await locator.isVisible()) {
-      return { locator, name: platform.name, reject: page.locator(platform.reject).first() };
-    }
-  }
-  const candidates = (await page.locator(GENERIC_BANNER).all()).slice(0, MAX_CANDIDATES);
-  for (const locator of candidates) {
-    if ((await locator.isVisible()) && (await isConsentOverlay(locator))) return { locator, name: 'generic' };
-  }
-  return undefined;
-}
-
-/** A dialog, or an element laid over the page, whose text is about cookies or consent. */
-function isConsentOverlay(locator: Locator): Promise<boolean> {
-  return locator.evaluate((element, about) => {
-    const { position } = getComputedStyle(element);
-    const overlay =
-      position === 'fixed' ||
-      position === 'sticky' ||
+/**
+ * Finds the banner and the names of its controls in one pass in the page.
+ * Visible means what it means to Playwright: a non-empty box, and not
+ * `visibility: hidden`.
+ */
+function scan({ platforms, generic, about, controls, max }: ScanArgs): Found | null {
+  const visible = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+  };
+  const aboutCookies = new RegExp(about, 'i');
+  const isOverlay = (element: Element) =>
+    (['fixed', 'sticky'].includes(getComputedStyle(element).position) ||
       ['dialog', 'alertdialog'].includes(element.getAttribute('role') ?? '') ||
-      element.getAttribute('aria-modal') === 'true';
-    return overlay && new RegExp(about, 'i').test(element.textContent);
-  }, ABOUT_COOKIES.source);
-}
-
-async function findReject(banner: Banner): Promise<{ locator: Locator; name: string } | undefined> {
-  const known = banner.reject && (await banner.reject.isVisible()) ? [banner.reject] : [];
-  const candidates = [...known, ...(await banner.locator.locator(CONTROLS).all()).slice(0, MAX_CANDIDATES)];
-  for (const locator of candidates) {
-    const name = await controlName(locator);
-    if ((known.includes(locator) || isRejectName(name)) && (await locator.isVisible()))
-      return { locator, name };
-  }
-  return undefined;
-}
-
-/** The control's label: `aria-label`, an input's value, or its text. */
-function controlName(locator: Locator): Promise<string> {
-  return locator.evaluate((element) => {
+      element.getAttribute('aria-modal') === 'true') &&
+    aboutCookies.test(element.textContent);
+  const nameOf = (element: Element) => {
     const label =
       element.getAttribute('aria-label') ?? (element instanceof HTMLInputElement ? element.value : '');
-    return (label || element.textContent || '').replace(/\s+/g, ' ').trim();
-  });
+    return (label || element.textContent).replace(/\s+/g, ' ').trim();
+  };
+  const show = (element: Element | null) => (element && visible(element) ? element : undefined);
+  const platform = platforms.find((p) => show(document.querySelector(p.banner)));
+  const banner = platform
+    ? document.querySelector(platform.banner)
+    : [...document.querySelectorAll(generic)].slice(0, max).find((e) => visible(e) && isOverlay(e));
+  if (!banner) return null;
+  const known = platform ? show(document.querySelector(platform.reject)) : undefined;
+  const offered = [...banner.querySelectorAll(controls)]
+    .slice(0, max)
+    .filter((e) => e !== known && visible(e));
+  const found = known ? [known, ...offered] : offered;
+  return {
+    banner: platform?.name ?? 'generic',
+    known: !!known,
+    names: found.map(nameOf),
+    elements: [banner, ...found],
+  };
 }
 
-async function hide(banner: Banner, reason: string): Promise<ConsentOutcome> {
-  await banner.locator.evaluate((element) => {
+const SCAN: ScanArgs = {
+  platforms: PLATFORMS,
+  generic: GENERIC_BANNER,
+  about: ABOUT_COOKIES.source,
+  controls: CONTROLS,
+  max: MAX_CANDIDATES,
+};
+
+/**
+ * Finds the banner in one pass, then clicks the chosen control through a
+ * handle to that exact element: a banner that re-renders in between can make
+ * the click fail, but never land on another control, such as "accept all".
+ */
+export async function handleConsent(page: Page): Promise<ConsentOutcome> {
+  const found = await page.evaluateHandle(scan, SCAN);
+  try {
+    const summary = await found.evaluate((f) => f && { banner: f.banner, known: f.known, names: f.names });
+    const banner = summary && (await elementAt(found, 0));
+    if (!summary || !banner) return { action: 'none' };
+    const choice = summary.names.findIndex((name, i) => (summary.known && i === 0) || isRejectName(name));
+    const control = choice === -1 ? null : await elementAt(found, choice + 1);
+    if (!control) {
+      return await hide(banner, summary.banner, 'the banner offers no reject or necessary-only control');
+    }
+    const name = summary.names[choice] ?? '';
+    const closed = await control
+      .click({ timeout: 2_000 })
+      .then(() => banner.waitForElementState('hidden', { timeout: 2_000 }))
+      .then(
+        () => true,
+        () => false,
+      );
+    if (closed) return { action: 'rejected', banner: summary.banner, control: name };
+    return await hide(banner, summary.banner, `"${name}" did not close the banner`);
+  } finally {
+    await found.dispose().catch(() => undefined);
+  }
+}
+
+async function elementAt(found: JSHandle<Found | null>, index: number): Promise<ElementHandle | null> {
+  return (await found.evaluateHandle((f, i) => f?.elements[i], index)).asElement();
+}
+
+async function hide(banner: ElementHandle, name: string, reason: string): Promise<ConsentOutcome> {
+  await banner.evaluate((element) => {
     if (element instanceof HTMLElement) element.style.setProperty('display', 'none', 'important');
   });
-  return { action: 'hidden', banner: banner.name, reason };
+  return { action: 'hidden', banner: name, reason };
 }
