@@ -50,10 +50,11 @@ Code is read far more often than it is written. These rules keep it easy to read
 
 ## Development setup
 
-You need [Node.js](https://nodejs.org/) 24.2 or later (the `.nvmrc` file pins 24) and npm, which comes with it. Nothing else.
+You need [Node.js](https://nodejs.org/) 24.2 or later (the `.nvmrc` file pins 24) and npm, which comes with it. Browser tests also need the Chromium and WebKit builds that the pinned Playwright version expects, downloaded once to Playwright's cache.
 
 ```sh
 npm ci            # install the exact versions in package-lock.json
+npx playwright install chromium webkit   # once per Playwright version
 npm run check     # everything CI runs on code: format, lint, types, tests, agents/skills/links
 ```
 
