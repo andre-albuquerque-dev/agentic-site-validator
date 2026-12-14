@@ -65,12 +65,17 @@ export class StepRecorder {
 
   /** Records a step that did not run, with the reason. */
   skip(name: string, note: string): void {
+    this.record(name, 'skipped', note);
+  }
+
+  /** Records a step that already happened, from `startedAt` until now; without `startedAt`, an instant. */
+  record(name: string, status: StepStatus, note: string, startedAt = this.#clock.now()): void {
     this.#push({
       name,
-      status: 'skipped',
+      status,
       attempt: this.attempt,
-      startedAt: iso(this.#clock.now()),
-      durationMs: 0,
+      startedAt: iso(startedAt),
+      durationMs: Math.max(0, this.#clock.now() - startedAt),
       note,
     });
   }

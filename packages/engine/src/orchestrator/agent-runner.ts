@@ -4,6 +4,8 @@
  * requests for help, and its result. Whatever happens, the agent ends with a
  * result that says why, so one agent never breaks the run.
  */
+import { abortable } from '../core/abortable.ts';
+import { escalate, formatDuration } from '../core/capacity.ts';
 import type { Clock } from '../core/clock.ts';
 import { iso } from '../core/clock.ts';
 import { compact } from '../core/compact.ts';
@@ -31,10 +33,15 @@ export interface AgentContext {
   readonly brief: AgentBrief;
   readonly board: EvidenceBoard;
   readonly steps: StepRecorder;
-  /** Aborted when the agent's time budget runs out. */
+  /** Aborted when this attempt's time budget runs out. */
   readonly signal: AbortSignal;
   /** 1 for the first attempt. */
   readonly attempt: number;
+  /**
+   * How many times this agent's capacity grew by 30% after an attempt ran out
+   * of time (ADR-0017). Scale internal waits with `escalate(wait, escalation)`.
+   */
+  readonly escalation: number;
   /** The lead's latest directive, if the agent asked for help. */
   readonly directive: Directive | undefined;
   /**
@@ -90,6 +97,9 @@ class AgentRun {
   readonly #steps: StepRecorder;
   readonly #startedAt: number;
   #attempts = 0;
+  /** Attempts that ran out of time so far; each one raises the next budget by 30%. */
+  #escalation = 0;
+  readonly #timeBudgets: number[] = [];
   #directive: Directive | undefined;
 
   constructor(agent: SpecialistAgent, run: RunContext) {
@@ -111,40 +121,64 @@ class AgentRun {
 
     const memory = guard.checkMemory();
     if (!memory.ok) return this.#conclude({ status: 'inconclusive', reason: memory.reason });
+    if (memory.raised) this.#steps.record('capacity.memory', 'passed', memory.raised);
 
-    const timeout = AbortSignal.timeout(this.#budget.timeMs);
     try {
       const output = await retry(
-        (attempt) => this.#attempt(attempt, brief, timeout),
+        (attempt) => this.#attempt(attempt, brief),
         { maxAttempts: this.#budget.maxAttempts, ...(this.#run.backoff ?? DEFAULT_RETRY) },
         compact({
           clock: this.#run.clock,
           random: this.#run.random,
-          signal: timeout,
-          shouldRetry: (error: unknown) =>
-            !(error instanceof ContractError || error instanceof TimeBudgetError),
+          // A broken contract is a bug; an attempt that ran out of time gets another, longer one.
+          shouldRetry: (error: unknown) => !(error instanceof ContractError),
         }),
       );
       return this.#conclude(output);
     } catch (error) {
-      return this.#conclude(failureOutcome(error, this.#budget, timeout.aborted));
+      return this.#conclude(failureOutcome(error, this.#timeBudgets));
     }
   }
 
-  async #attempt(attempt: number, brief: AgentBrief, timeout: AbortSignal): Promise<AgentOutput> {
+  async #attempt(attempt: number, brief: AgentBrief): Promise<AgentOutput> {
     this.#attempts = attempt;
     this.#steps.attempt = attempt;
+    const timeMs = escalate(this.#budget.timeMs, this.#escalation);
+    this.#timeBudgets.push(timeMs);
+    const signal = AbortSignal.timeout(timeMs);
     const context: AgentContext = {
       brief,
       board: this.#run.board,
       steps: this.#steps,
-      signal: timeout,
+      signal,
       attempt,
+      escalation: this.#escalation,
       directive: this.#directive,
       askHelp: (reason) => Promise.resolve(this.#askHelp(reason, attempt)),
     };
-    const output = await abortable(this.#agent.run(context), timeout, this.#budget.timeMs);
-    return checkOutput(output, this.#agent.id);
+    const startedAt = this.#run.clock.now();
+    const timeUp = () => new TimeBudgetError(`time budget of ${formatDuration(timeMs)} exhausted`);
+    try {
+      return checkOutput(await abortable(this.#agent.run(context), signal, timeUp), this.#agent.id);
+    } catch (error) {
+      if (error instanceof TimeBudgetError) this.#escalateAfterTimeout(attempt, timeMs, startedAt);
+      throw error;
+    }
+  }
+
+  /** Records the attempt that ran out of time and raises the next attempt's budget by 30% (ADR-0017). */
+  #escalateAfterTimeout(attempt: number, timeMs: number, startedAt: number): void {
+    this.#escalation++;
+    const next =
+      attempt < this.#budget.maxAttempts
+        ? `the next attempt gets ${formatDuration(escalate(this.#budget.timeMs, this.#escalation))} (+30%)`
+        : 'no attempts left';
+    this.#steps.record(
+      'capacity.time',
+      'inconclusive',
+      `attempt ${attempt} ran out of its ${formatDuration(timeMs)} time budget; ${next}`,
+      startedAt,
+    );
   }
 
   /** Publishes the request for help and the lead's directive; the next attempt receives it. */
@@ -190,32 +224,17 @@ function checkOutput(output: unknown, agentId: SpecialistId): AgentOutput {
 }
 
 /** Maps the error that ended an agent's attempts to its status and the reason the report shows. */
-export function failureOutcome(error: unknown, budget: Budget, timedOut: boolean): Outcome {
+export function failureOutcome(error: unknown, timeBudgets: readonly number[]): Outcome {
   if (error instanceof ContractError) return { status: 'failed', reason: error.message };
-  if (error instanceof TimeBudgetError || timedOut) {
-    return { status: 'inconclusive', reason: `time budget of ${String(budget.timeMs)} ms exhausted` };
+  if (error instanceof RetryExhaustedError && error.lastError instanceof TimeBudgetError) {
+    const budgets = timeBudgets.map(formatDuration).join(', ');
+    return {
+      status: 'inconclusive',
+      reason: `time budget exhausted on the last attempt (budgets: ${budgets})`,
+    };
   }
   if (error instanceof RetryExhaustedError) {
     return { status: 'inconclusive', reason: `retry budget exhausted: ${error.message}` };
   }
   return { status: 'failed', reason: `unexpected error: ${errorMessage(error)}` };
-}
-
-/** Rejects when the signal aborts, so a hung agent cannot hold the run. */
-function abortable<T>(promise: Promise<T>, signal: AbortSignal, timeMs: number): Promise<T> {
-  const timeUp = () => new TimeBudgetError(`time budget of ${String(timeMs)} ms exhausted`);
-  if (signal.aborted) return Promise.reject(timeUp());
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => {
-      reject(timeUp());
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise
-      .then(resolve, (error: unknown) => {
-        reject(error instanceof Error ? error : new Error(String(error)));
-      })
-      .finally(() => {
-        signal.removeEventListener('abort', onAbort);
-      });
-  });
 }

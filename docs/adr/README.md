@@ -19,3 +19,5 @@ Each file records one significant decision: the context, the decision and its co
 | [0013](0013-privacy-rules-for-agents.md) | Privacy rules every agent follows | Accepted |
 | [0014](0014-model-effort-and-token-budget-per-role.md) | Model, effort and token budget per role | Accepted |
 | [0015](0015-agent-scheduling-by-concurrency-mode.md) | Agents are scheduled by concurrency mode, not in groups | Accepted |
+| [0016](0016-address-pinning-egress-proxy.md) | The browser reaches the network only through an address-pinning egress proxy | Accepted |
+| [0017](0017-capacity-escalation-after-limit-failures.md) | Capacity grows by 30% after a failure caused by a limit | Accepted |

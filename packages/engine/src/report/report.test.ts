@@ -33,6 +33,19 @@ describe('consolidate', () => {
     expect(incidents[0]?.sharedEvidence).toEqual(['selector:#x', 'selector:#y']);
   });
 
+  it('keeps one incident, in finding order, when each merge moves a whole group under a new root', () => {
+    // Solo findings first, then a chain whose every link also takes one solo finding:
+    // without path compression, each union deepens the tree.
+    const n = 200;
+    const solos = Array.from({ length: n }, (_, j) => base(`s${j}`, [sel(`#d${j}`)]));
+    const chain = Array.from({ length: n }, (_, j) =>
+      base(`t${j}`, [...(j > 0 ? [sel(`#c${j - 1}`)] : []), sel(`#d${j}`), sel(`#c${j}`)]),
+    );
+    const incidents = consolidate([...solos, ...chain]);
+    expect(incidents).toHaveLength(1);
+    expect(incidents[0]?.findingIds).toEqual([...solos, ...chain].map((f) => f.id));
+  });
+
   it('never joins findings through screenshots or notes', () => {
     const shot = { kind: 'screenshot' as const, path: 'shot.png' };
     expect(evidenceKey(shot)).toBeUndefined();

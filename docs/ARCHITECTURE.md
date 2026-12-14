@@ -39,10 +39,10 @@ flowchart LR
 | `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
 | `engine/profile` | The site profiler used during reconnaissance: page type, technology and features. |
 | `engine/scenarios` | The scenario catalog, the risk-based planner and the executor of the safe action vocabulary. |
-| `engine/browser` | Playwright session pool, device profiles, readiness strategies, obstacle handling and in-page probes. |
+| `engine/browser` | Playwright session pool, device profiles, readiness ladder, consent banners, masked screenshots, obstacle handling and in-page probes. The shared page load uses the `desktop-24` profile, the most used desktop resolution. |
 | `engine/llm` | Optional Claude client, prompt assembly from agent definitions and skills, structured outputs, token accounting. |
 | `engine/skills` | Skill registry (project, vendored and local skills), assignment rules, and validation and quarantine of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md)). |
-| `engine/safety` | URL intake and public address check, click classifier, search field classifier, network and navigation guards, ownership verification for load tests, redaction, screenshot masking, resource guard. |
+| `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), click classifier, search field classifier, network and navigation guards, ownership verification for load tests, redaction, resource guard. |
 | `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
 | `engine/report` | Report schema, scoring and exporters (JSON and standalone HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |
@@ -78,7 +78,7 @@ sequenceDiagram
 
 1. **URL intake.** A full URL or a bare domain is normalized. Every resolved address must be public, and the check repeats on each redirect; local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)).
 2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, consent banners, bot challenges and authentication walls, and builds the **site profile**: page type, technology and features, each with its evidence.
-3. **Plan.** The lead selects the applicable scenarios from the [catalog](SCENARIOS.md), ranks them by risk, sets each agent's concurrency mode and dispatch order ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)), and writes a brief for each one: objective, scenarios, techniques, expected output schema, time budget and retry budget. The plan records why each scenario was chosen or skipped.
+3. **Plan.** The lead selects the applicable scenarios from the [catalog](SCENARIOS.md), ranks them by risk, sets each agent's concurrency mode and dispatch order ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)), and writes a brief for each one: objective, scenarios, techniques, expected output schema, time budget per attempt and retry budget. The plan records why each scenario was chosen or skipped.
 4. **Specialists run.** Each agent runs its scenarios, adds follow-ups to scope findings, publishes observations to the board, reads the observations of others to correlate evidence, and records every step with its status, attempt number and duration.
 5. **Supervision.** When an agent asks for help, fails or times out, the lead answers with a directive: retry with an alternative strategy, skip a scenario, accept partial results, or mark the area `inconclusive` with the reason. A blocked page is never reported as a broken page.
 6. **Consolidation.** The lead groups findings that share evidence (the same URL, selector or console entry) into incidents, so one root cause is not counted twice.
@@ -166,7 +166,7 @@ Agents treat their first observation as a hypothesis, not a verdict:
 - **Verification.** A finding is `confirmed` only when it reproduces: a broken image is re-checked after lazy loading, a console error is re-observed on a second load, otherwise it is marked intermittent with lower confidence.
 - **Follow-ups.** An agent scopes a finding with bounded follow-up scenarios, such as finding the exact width where a layout breaks.
 - **Asking for help.** A blocked agent sends `agent.help`, and the lead answers with a directive instead of letting the agent guess.
-- **Retries.** Exponential backoff with jitter, within the agent's retry and time budgets. An output that breaks the agent contract is a bug and is not retried. When a budget runs out, the agent returns `inconclusive` with the reason.
+- **Retries.** Exponential backoff with jitter, within the agent's retry budget. The time budget is per attempt: an attempt that runs out of time is recorded, and the next one gets 30% more time, with the browser waits scaled the same way ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)). An output that breaks the agent contract is a bug and is not retried. When the budgets run out, the agent returns `inconclusive` with the reason.
 - **With Claude enabled,** a failed step is diagnosed by the model through typed, gated tools such as `dismiss_overlay`, `scroll_page`, `wait_for_selector` and `reload_with_strategy`. There is no shell tool, and navigation cannot leave the target page.
 
 ## Optional LLM layer
@@ -189,15 +189,15 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 
 | Concern | Guarantee |
 |---|---|
-| Private network | Only public addresses, checked on every redirect. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)). |
+| Private network | Only public addresses, checked at intake, on every redirect and on every connection the browser opens: the browser reaches the network only through an egress proxy that connects to the address it checked, so DNS rebinding cannot reach the user's network. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md), [ADR-0016](adr/0016-address-pinning-egress-proxy.md)). |
 | Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
 | Interactions | Only the safe action vocabulary: no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
-| Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard aborts any page change ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
+| Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard stops any page change and keeps the current document ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
 | Skills | Skills add knowledge, never permissions. Drafted skills are validated for format, forbidden instructions, personal data and copied page text before use ([ADR-0012](adr/0012-lead-managed-skills.md)). |
 | Consent | Optional cookies are never accepted; banners are rejected or hidden ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
-| User's machine | Bounded browser contexts, per-agent and global timeouts, a memory ceiling, screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
+| User's machine | Bounded browser contexts, per-agent and global timeouts, a memory ceiling that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
 | Network exposure | The server listens on `127.0.0.1` only. |
 
 ## Report

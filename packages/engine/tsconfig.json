@@ -6,6 +6,8 @@
     "declaration": true,
     "rewriteRelativeImportExtensions": true,
     "sourceMap": true,
+    // DOM types for the functions the browser layer runs inside the page.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
   "include": ["src"]

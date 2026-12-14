@@ -8,7 +8,7 @@ export const ENGINE_NAME = '@agentic-site-validator/engine';
 export * from './schemas/contract.ts';
 export * from './schemas/messages.ts';
 export * from './schemas/report.ts';
-export { runValidation, RECON_TIMEOUT_MS } from './orchestrator/run-validation.ts';
+export { runValidation, RECON_ATTEMPTS, RECON_TIMEOUT_MS } from './orchestrator/run-validation.ts';
 export type { EngineDependencies, Reconnaissance, RunRequest } from './orchestrator/run-validation.ts';
 export type { AgentContext, SpecialistAgent } from './orchestrator/agent-runner.ts';
 export { timelineFromLog } from './report/timeline.ts';
@@ -18,8 +18,22 @@ export { EvidenceBoard } from './messaging/evidence-board.ts';
 export { Redactor } from './safety/redaction.ts';
 export { checkAddress } from './safety/public-address.ts';
 export { ensurePublicHost, IntakeError, parseTarget, RedirectGuard } from './safety/url-intake.ts';
-export { ResourceGuard } from './safety/resource-guard.ts';
+export { ResourceGuard, type MemoryProbes } from './safety/resource-guard.ts';
+export { EgressProxy, type Refusal } from './safety/egress-proxy.ts';
+export { decide, type GuardDecision, type GuardPhase } from './safety/request-guard.ts';
+export { BrowserPool, TOOL_TAG } from './browser/browser-pool.ts';
+export type { BlockedRequest, BrowserSession } from './browser/session.ts';
+export { DESKTOP, DEVICE_IDS, DEVICES, type DeviceId, type DeviceProfile } from './browser/devices.ts';
+export {
+  DEFAULT_READINESS,
+  escalateReadiness,
+  waitForReady,
+  type ReadinessOptions,
+} from './browser/readiness.ts';
+export { handleConsent, type ConsentOutcome } from './browser/consent.ts';
+export { maskedScreenshot } from './browser/screenshot.ts';
 export { retry } from './resilience/retry.ts';
 export { StepOutcome, StepRecorder } from './resilience/step-recorder.ts';
 export { manualClock, systemClock, type Clock } from './core/clock.ts';
+export { escalate, ESCALATION_FACTOR, formatDuration } from './core/capacity.ts';
 export { buildReport } from './report/build-report.ts';

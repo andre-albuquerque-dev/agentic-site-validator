@@ -1,6 +1,6 @@
 # ADR-0010: Accept any public website
 
-- **Status:** Accepted
+- **Status:** Accepted, public address check extended by [ADR-0016](0016-address-pinning-egress-proxy.md), navigation timeout raised on a retry by [ADR-0017](0017-capacity-escalation-after-limit-failures.md)
 - **Date:** 2026-12-13
 
 ## Context
@@ -47,5 +47,5 @@ A navigation timeout (30 seconds by default) and caps on the elements analyzed, 
 
 - The tool works on sites it has never seen, and degrades gracefully instead of failing.
 - Testing `localhost` requires an explicit opt-in.
-- Checking an address and then loading it cannot fully exclude DNS rebinding in between. The impact is limited to what the user's own browser could reach, and the check repeats on every redirect.
+- Checking an address and then loading it cannot fully exclude DNS rebinding in between. [ADR-0016](0016-address-pinning-egress-proxy.md) closes that gap for browser traffic: an egress proxy checks every connection and connects to the address it checked.
 - Some public sites will be reported as blocked. That is correct behavior, not a defect of the tool.

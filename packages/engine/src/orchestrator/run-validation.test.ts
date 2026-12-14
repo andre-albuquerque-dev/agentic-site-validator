@@ -159,7 +159,7 @@ describe('runValidation', () => {
     ]);
   });
 
-  it('ends inconclusive when the time budget runs out, without holding the run', async () => {
+  it('ends inconclusive when every attempt runs out of time, each 30% longer, without holding the run', async () => {
     const hang = stub('performance', () => new Promise<AgentOutput>(() => undefined));
     const report = await runValidation(
       { url: 'shop.example' },
@@ -170,11 +170,36 @@ describe('runValidation', () => {
       }),
     );
 
-    expect(agentResult(report, 'performance')).toMatchObject({
+    const result = agentResult(report, 'performance');
+    expect(result).toMatchObject({
       status: 'inconclusive',
-      reason: 'time budget of 50 ms exhausted',
+      attempts: 2,
+      reason: 'time budget exhausted on the last attempt (budgets: 50 ms, 65 ms)',
     });
+    expect(result?.steps.filter((s) => s.name === 'capacity.time').map((s) => s.note)).toEqual([
+      'attempt 1 ran out of its 50 ms time budget; the next attempt gets 65 ms (+30%)',
+      'attempt 2 ran out of its 65 ms time budget; no attempts left',
+    ]);
     expect(report.status).toBe('completed');
+  });
+
+  it('gives an agent that stopped responding a second attempt with 30% more capacity (ADR-0017)', async () => {
+    const seen: number[] = [];
+    const slowOnce = stub('visual', (ctx) => {
+      seen.push(ctx.escalation);
+      return ctx.attempt === 1 ? new Promise<AgentOutput>(() => undefined) : Promise.resolve(clean());
+    });
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        agents: [slowOnce],
+        clock: systemClock,
+        budgets: { visual: { timeMs: 40, maxAttempts: 3, maxFollowUps: 0 } },
+      }),
+    );
+
+    expect(agentResult(report, 'visual')).toMatchObject({ status: 'passed', attempts: 2 });
+    expect(seen).toEqual([0, 1]);
   });
 
   it('fails an agent whose output breaks the contract, without retrying', async () => {
@@ -314,12 +339,46 @@ describe('runValidation', () => {
       deps({
         agents: [stub('dom')],
         limits: { memoryCeilingBytes: 1024 ** 3 },
-        readMemory: () => 2 * 1024 ** 3,
+        memory: { used: () => 2 * 1024 ** 3, free: () => 0 },
       }),
     );
     expect(agentResult(report, 'dom')).toMatchObject({
       status: 'inconclusive',
       reason: 'memory ceiling reached: 2048 MiB used, limit 1024 MiB',
+    });
+  });
+
+  it('gives reconnaissance that stopped responding one more try, 30% longer, recorded as a lead step', async () => {
+    let calls = 0;
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        reconTimeoutMs: 30,
+        recon: () => (++calls === 1 ? new Promise<SiteProfile>(() => undefined) : Promise.resolve(profile)),
+      }),
+    );
+
+    expect(report.status).toBe('completed');
+    const leadSteps = report.events.flatMap((e) =>
+      e.type === 'agent.step' && e.sender === 'lead' ? [e.payload.step] : [],
+    );
+    expect(leadSteps).toMatchObject([
+      {
+        name: 'capacity.time',
+        status: 'inconclusive',
+        note: 'reconnaissance ran out of its 30 ms time budget; the next attempt gets 39 ms (+30%)',
+      },
+    ]);
+  });
+
+  it('fails the run when reconnaissance stops responding on both tries', async () => {
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ reconTimeoutMs: 20, recon: () => new Promise<SiteProfile>(() => undefined) }),
+    );
+    expect(report).toMatchObject({
+      status: 'failed',
+      reason: 'reconnaissance failed: ran out of its 26 ms time budget',
     });
   });
 

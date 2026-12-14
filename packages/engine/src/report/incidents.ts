@@ -28,7 +28,12 @@ export function consolidate(findings: readonly Finding[]): Incident[] {
   const parent = findings.map((_, i) => i);
   const root = (i: number): number => {
     let r = i;
-    for (let up = parent[r] ?? r; up !== r; up = parent[r] ?? r) r = up;
+    for (let up = parent[r] ?? r; up !== r; up = parent[r] ?? r) {
+      // Path halving: each step points the node at its grandparent, so later lookups stay short.
+      const grand = parent[up] ?? up;
+      parent[r] = grand;
+      r = grand;
+    }
     return r;
   };
   const owner = new Map<string, number>();
@@ -46,7 +51,9 @@ export function consolidate(findings: readonly Finding[]): Incident[] {
   const groups = new Map<number, number[]>();
   findings.forEach((_, i) => {
     const r = root(i);
-    groups.set(r, [...(groups.get(r) ?? []), i]);
+    const members = groups.get(r);
+    if (members) members.push(i);
+    else groups.set(r, [i]);
   });
 
   return [...groups.values()].map((members, n) => {
