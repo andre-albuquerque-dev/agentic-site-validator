@@ -38,7 +38,14 @@ const SECRET_PATTERNS: readonly (readonly [RedactionType, RegExp])[] = [
   ['bearer-token', /(?<=\b(?:Bearer|Basic)\s+)[\w~+/.=-]{8,}/gi], // the scheme stays visible
 ];
 
-const EMAIL = /[\w.%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+/**
+ * The local part and the domain are bounded by their maximum lengths (RFC 5321,
+ * section 4.5.3.1). Unbounded, every position of a long run of letters or
+ * digits, such as a base64 data URL, rescanned the whole run: 100,000
+ * characters took 10 s instead of 30 ms. A longer run before an `@` still has
+ * its last 64 characters and the domain masked.
+ */
+const EMAIL = /[\w.%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}/g;
 const CNPJ_FORMATTED = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g;
 const CPF_FORMATTED = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g;
 /** Runs of digits, optionally grouped by spaces or hyphens, as in card numbers. */

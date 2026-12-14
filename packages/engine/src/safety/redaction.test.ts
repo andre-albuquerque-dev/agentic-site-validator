@@ -48,6 +48,18 @@ describe('Redactor.text', () => {
     expect(counts[type]).toBe(1);
   });
 
+  it('masks addresses written back to back', () => {
+    expect(redact('a@example.com-b@example.org.c@example.net').counts).toEqual({ email: 3 });
+  });
+
+  it('stays linear on long runs of letters and digits, such as a base64 data URL', () => {
+    const dataUrl = `data:image/png;base64,${'iVBORw0KGgo'.repeat(9_100)}`;
+    const startedAt = performance.now();
+    expect(redact(dataUrl).out).toBe(dataUrl);
+    // About 30 ms; before the bounds on the e-mail pattern, 10 s.
+    expect(performance.now() - startedAt).toBeLessThan(1_000);
+  });
+
   it('keeps the scheme of an Authorization value and masks the token', () => {
     expect(redact('Authorization: Bearer abc.def-ghi_jkl').out).toBe(
       'Authorization: Bearer [REDACTED:bearer-token]',
