@@ -1,15 +1,15 @@
 /**
  * Validates the agent definitions, the skills and every internal Markdown link.
- * Usage: node scripts/validate-docs.ts [--external]
+ * Usage: node scripts/docs/validate.ts [--external]
  * --external also requests every external URL. It needs network access and is
  * not run in CI, because third-party sites fail for reasons outside this repo.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, type Problem } from './docs-checks.ts';
+import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, type Problem } from './checks.ts';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path: string): string => readFileSync(join(root, path), 'utf8');
 
 function markdownFiles(dir: string, out: string[] = []): string[] {

@@ -8,22 +8,22 @@ export const ENGINE_NAME = '@agentic-site-validator/engine';
 export * from './schemas/contract.ts';
 export * from './schemas/messages.ts';
 export * from './schemas/report.ts';
-export { runValidation, RECON_TIMEOUT_MS } from './orchestrator/run.ts';
+export { runValidation, RECON_TIMEOUT_MS } from './orchestrator/run-validation.ts';
 export type {
   AgentContext,
   EngineDependencies,
   Reconnaissance,
   RunRequest,
   SpecialistAgent,
-} from './orchestrator/run.ts';
+} from './orchestrator/run-validation.ts';
 export { timelineFromLog } from './report/timeline.ts';
-export { consolidate } from './orchestrator/consolidate.ts';
-export { EventBus } from './bus/event-bus.ts';
-export { EvidenceBoard } from './board/evidence-board.ts';
+export { consolidate } from './report/incidents.ts';
+export { EventBus } from './messaging/event-bus.ts';
+export { EvidenceBoard } from './messaging/evidence-board.ts';
 export { Redactor } from './safety/redaction.ts';
 export { checkAddress } from './safety/public-address.ts';
 export { ensurePublicHost, IntakeError, parseTarget, RedirectGuard } from './safety/url-intake.ts';
 export { ResourceGuard } from './safety/resource-guard.ts';
 export { CircuitBreaker, retry } from './resilience/retry.ts';
 export { StepOutcome, StepRecorder } from './resilience/step-recorder.ts';
-export { manualClock, systemClock, type Clock } from './clock.ts';
+export { manualClock, systemClock, type Clock } from './core/clock.ts';

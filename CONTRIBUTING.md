@@ -40,7 +40,7 @@ npm run check     # everything CI runs on code: format, lint, types, tests, agen
 | `npm run typecheck` | Strict TypeScript in the root scripts and every workspace |
 | `npm run build` | Builds the engine, the server and the web app |
 | `npm run check:docs` | Validates `agents/` and `skills/`, and every internal Markdown link. Add `-- --external` to also request external URLs |
-| `npm run check:licenses` | Fails if a dependency has a license outside the allowlist in `scripts/licenses.ts` |
+| `npm run check:licenses` | Fails if a dependency has a license outside the allowlist in `scripts/licenses/licenses.ts` |
 
 The repository is an npm workspaces monorepo ([ADR-0003](docs/adr/0003-typescript-playwright-monorepo.md)):
 

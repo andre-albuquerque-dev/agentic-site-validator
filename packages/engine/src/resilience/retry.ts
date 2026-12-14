@@ -3,7 +3,7 @@
  * (ARCHITECTURE.md, Troubleshooting before a verdict). Jitter spreads retries
  * out so they do not hit a struggling site in lockstep.
  */
-import { systemClock, type Clock } from '../clock.ts';
+import { systemClock, type Clock } from '../core/clock.ts';
 
 export interface RetryPolicy {
   maxAttempts: number;

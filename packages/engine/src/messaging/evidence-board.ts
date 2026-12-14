@@ -4,8 +4,8 @@
  * use it to give each other orders. Observations go through the bus, so they
  * are redacted and logged like every other message.
  */
-import { iso, systemClock, type Clock } from '../clock.ts';
-import type { EventBus } from '../bus/event-bus.ts';
+import { iso, systemClock, type Clock } from '../core/clock.ts';
+import type { EventBus } from './event-bus.ts';
 import type { AgentId, Observation } from '../schemas/contract.ts';
 
 export class EvidenceBoard {

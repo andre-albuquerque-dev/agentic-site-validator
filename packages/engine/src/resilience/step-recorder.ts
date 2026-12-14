@@ -2,7 +2,7 @@
  * Records every step an agent takes, with its status, attempt and duration,
  * so the report can show exactly what happened and how long it took.
  */
-import { iso, systemClock, type Clock } from '../clock.ts';
+import { iso, systemClock, type Clock } from '../core/clock.ts';
 import { describe } from './retry.ts';
 import type { Step, StepStatus } from '../schemas/contract.ts';
 

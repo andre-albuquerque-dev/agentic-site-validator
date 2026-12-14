@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, slug } from './docs-checks.ts';
+import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, slug } from './checks.ts';
 
 const skill = (fields: string, body = '# Title\n\nText.\n\n## References\n\n- x\n') =>
   `---\n${fields}\n---\n${body}`;

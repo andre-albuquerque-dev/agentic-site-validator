@@ -6,9 +6,9 @@
  * testable with stubs.
  */
 import { randomUUID } from 'node:crypto';
-import { EvidenceBoard } from '../board/evidence-board.ts';
-import { EventBus } from '../bus/event-bus.ts';
-import { iso, systemClock, type Clock } from '../clock.ts';
+import { EvidenceBoard } from '../messaging/evidence-board.ts';
+import { EventBus } from '../messaging/event-bus.ts';
+import { iso, systemClock, type Clock } from '../core/clock.ts';
 import {
   CircuitBreaker,
   CircuitOpenError,
@@ -31,7 +31,7 @@ import {
 import type { PlannedAgent, RunOptions, RunPlan } from '../schemas/messages.ts';
 import { Report, REPORT_SCHEMA_VERSION } from '../schemas/report.ts';
 import { timelineFromLog } from '../report/timeline.ts';
-import { consolidate } from './consolidate.ts';
+import { consolidate } from '../report/incidents.ts';
 import { createPlan, DEFAULT_BUDGET, DEFAULT_BUDGETS, OBJECTIVES } from './plan.ts';
 import { Supervisor } from './supervisor.ts';
 

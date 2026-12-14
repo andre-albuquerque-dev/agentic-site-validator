@@ -1,7 +1,7 @@
 /**
  * Checks for the agent definitions, the skills and the Markdown links.
  * The functions are pure: they take file contents and return problems, so they
- * can be tested without touching the disk. validate-docs.ts reads the files.
+ * can be tested without touching the disk. validate.ts reads the files.
  */
 import { parseDocument } from 'yaml';
 

@@ -1,7 +1,7 @@
 /** Unit tests for the plan, the supervisor and incident consolidation. */
 import { describe, expect, it } from 'vitest';
 import type { Finding, SiteProfile } from '../schemas/contract.ts';
-import { consolidate, evidenceKey } from './consolidate.ts';
+import { consolidate, evidenceKey } from '../report/incidents.ts';
 import { createPlan } from './plan.ts';
 import { ALTERNATIVE_STRATEGIES, Supervisor } from './supervisor.ts';
 
