@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Banner without reject</title>
+  </head>
+  <body>
+    <main><h1>Example blog</h1></main>
+    <div
+      id="banner"
+      role="dialog"
+      aria-label="Cookie notice"
+      style="position: fixed; top: 0; left: 0; right: 0; padding: 16px; background: #eee"
+    >
+      <p>This site uses cookies. By continuing you accept our cookie policy.</p>
+      <button type="button" onclick="choose('accepted')">Accept</button>
+      <button type="button" onclick="choose('accepted')">Got it</button>
+    </div>
+    <script>
+      const choose = (choice) => {
+        document.cookie = `consent=${choice}; path=/`;
+        document.getElementById('banner').remove();
+      };
+    </script>
+  </body>
+</html>

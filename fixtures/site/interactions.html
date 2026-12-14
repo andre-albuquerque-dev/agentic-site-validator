@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interactions</title>
+  </head>
+  <body>
+    <main>
+      <h1>Requests triggered by interactions</h1>
+      <button id="load-more" type="button">Load more</button>
+      <button id="graphql-query" type="button">Refresh prices</button>
+      <button id="graphql-mutation" type="button">Save to wishlist</button>
+      <button id="script-navigation" type="button">Read the article</button>
+      <button id="open-window" type="button">Open the gallery</button>
+      <output id="status"></output>
+    </main>
+    <script>
+      const status = document.getElementById('status');
+      const post = (path, body) =>
+        fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+          .then((r) => (status.textContent = `${path}: ${r.status}`))
+          .catch(() => (status.textContent = `${path}: blocked`));
+      // Sent during the initial load, as analytics beacons are.
+      post('/api/echo?from=load', '{}');
+      document.getElementById('load-more').onclick = () => post('/api/echo?from=click', '{}');
+      document.getElementById('graphql-query').onclick = () =>
+        post('/graphql?op=query', JSON.stringify({ query: 'query Prices { prices { amount } }' }));
+      document.getElementById('graphql-mutation').onclick = () =>
+        post('/graphql?op=mutation', JSON.stringify({ query: 'mutation { addToWishlist(id: 1) { id } }' }));
+      document.getElementById('script-navigation').onclick = () => location.assign('/clean.html');
+      document.getElementById('open-window').onclick = () => window.open('/clean.html');
+    </script>
+  </body>
+</html>

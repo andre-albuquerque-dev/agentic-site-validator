@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Readiness</title>
+  </head>
+  <body>
+    <main>
+      <h1>Content that arrives late</h1>
+      <div id="late"></div>
+      <div style="height: 3000px"></div>
+      <img
+        id="lazy"
+        src="/assets/pixel.svg?lazy"
+        loading="lazy"
+        alt="Below the fold"
+        width="40"
+        height="40"
+      />
+    </main>
+    <script>
+      setTimeout(() => fetch('/api/slow?ms=200'), 300);
+      setTimeout(() => (document.getElementById('late').textContent = 'first'), 400);
+      setTimeout(() => (document.getElementById('late').textContent = 'second'), 800);
+    </script>
+  </body>
+</html>

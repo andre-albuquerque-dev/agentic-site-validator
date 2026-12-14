@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OneTrust-style banner</title>
+  </head>
+  <body>
+    <main><h1>Example store</h1></main>
+    <div
+      id="onetrust-banner-sdk"
+      style="position: fixed; bottom: 0; left: 0; right: 0; padding: 16px; background: #eee"
+    >
+      <p>We use cookies to personalise content and ads.</p>
+      <button id="onetrust-accept-btn-handler" type="button" onclick="choose('accepted')">
+        Accept All Cookies
+      </button>
+      <button id="onetrust-reject-all-handler" type="button" onclick="choose('rejected')">Reject All</button>
+    </div>
+    <script>
+      const choose = (choice) => {
+        document.cookie = `consent=${choice}; path=/`;
+        document.getElementById('onetrust-banner-sdk').remove();
+      };
+    </script>
+  </body>
+</html>
