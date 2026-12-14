@@ -295,6 +295,18 @@ describe('runValidation', () => {
     }
   });
 
+  it('fails an agent whose finding text is longer than the limits', async () => {
+    const wordy = stub('dom', () =>
+      Promise.resolve({
+        ...clean(),
+        status: 'issues',
+        findings: [finding('dom', 'd1', { title: 'x'.repeat(121) })],
+      }),
+    );
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [wordy] }));
+    expect(agentResult(report, 'dom')?.status).toBe('failed');
+  });
+
   it('does not start an agent above the memory ceiling', async () => {
     const report = await runValidation(
       { url: 'shop.example' },

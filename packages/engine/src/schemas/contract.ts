@@ -43,15 +43,22 @@ export const Evidence = z.discriminatedUnion('kind', [
 ]);
 export type Evidence = z.infer<typeof Evidence>;
 
+/**
+ * Upper bounds that keep findings short and direct (agents/shared.md, "How to
+ * answer"): a title names the problem and where it is, the description fits in
+ * three short sentences, the recommendation is one action.
+ */
+export const TEXT_LIMITS = { title: 120, description: 600, recommendation: 400 } as const;
+
 export const Finding = z.strictObject({
   id: NonEmpty,
   agentId: AgentId,
   severity: Severity,
   confidence: Confidence,
-  title: NonEmpty,
-  description: NonEmpty,
+  title: NonEmpty.max(TEXT_LIMITS.title),
+  description: NonEmpty.max(TEXT_LIMITS.description),
   evidence: z.array(Evidence).min(1),
-  recommendation: NonEmpty,
+  recommendation: NonEmpty.max(TEXT_LIMITS.recommendation),
   references: z.array(z.string()),
   scenarioId: z.string().optional(),
   devices: z.array(z.string()).optional(),
