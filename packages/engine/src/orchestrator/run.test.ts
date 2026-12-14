@@ -83,10 +83,13 @@ describe('runValidation', () => {
       ]);
       expect(result.durationMs).toBeGreaterThanOrEqual(0);
     }
-    expect(report.plan?.groups.map((g) => g.map((a) => a.agentId))).toEqual([
-      ['console', 'network', 'dom'],
-      ['responsive', 'visual'],
-      ['performance'],
+    expect(report.plan?.agents.map((a) => [a.agentId, a.concurrency])).toEqual([
+      ['console', 'shared-load'],
+      ['network', 'shared-load'],
+      ['dom', 'shared-load'],
+      ['responsive', 'own-context'],
+      ['visual', 'own-context'],
+      ['performance', 'exclusive'],
     ]);
   });
 
@@ -251,6 +254,45 @@ describe('runValidation', () => {
       deps({ agents: ALL.map(slow), clock: systemClock, limits: { maxParallelAgents: 2 } }),
     );
     expect(peak).toBe(2);
+  });
+
+  it('starts the next agent as soon as a slot frees, without waiting for a slow one', async () => {
+    const log: string[] = [];
+    const timed = (id: SpecialistId, ms: number) =>
+      stub(id, async () => {
+        log.push(`start ${id}`);
+        await new Promise((r) => setTimeout(r, ms));
+        log.push(`end ${id}`);
+        return clean();
+      });
+    const agents = [timed('console', 60), timed('network', 1), timed('dom', 1), timed('visual', 1)];
+    await runValidation({ url: 'shop.example' }, deps({ agents, clock: systemClock }));
+
+    // visual (own-context) runs while console (shared-load) is still busy.
+    expect(log.indexOf('end visual')).toBeLessThan(log.indexOf('end console'));
+  });
+
+  it('runs the exclusive agent alone, after every other agent', async () => {
+    let running = 0;
+    const seen: Record<string, number> = {};
+    const counting = (id: SpecialistId) =>
+      stub(id, async () => {
+        running++;
+        seen[id] = running;
+        await new Promise((r) => setTimeout(r, 5));
+        running--;
+        return clean();
+      });
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ agents: ALL.map(counting), clock: systemClock }),
+    );
+
+    expect(seen.performance).toBe(1);
+    const perf = report.timeline.find((t) => t.agentId === 'performance');
+    for (const other of report.timeline.filter((t) => t.agentId !== 'performance')) {
+      expect(Date.parse(other.endedAt)).toBeLessThanOrEqual(Date.parse(perf?.startedAt ?? ''));
+    }
   });
 
   it('does not start an agent above the memory ceiling', async () => {

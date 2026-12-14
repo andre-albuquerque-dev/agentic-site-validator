@@ -16,12 +16,27 @@ import {
   Step,
 } from './contract.ts';
 
-export const PlannedAgent = z.strictObject({ agentId: SpecialistId, reason: z.string().min(1) });
+/**
+ * How an agent shares the machine (ADR-0015): `shared-load` agents observe one
+ * page load and are dispatched first, `own-context` agents use their own
+ * browser contexts, and an `exclusive` agent runs alone after all the others.
+ */
+export const Concurrency = z.enum(['shared-load', 'own-context', 'exclusive']);
+export type Concurrency = z.infer<typeof Concurrency>;
+
+export const PlannedAgent = z.strictObject({
+  agentId: SpecialistId,
+  concurrency: Concurrency,
+  reason: z.string().min(1),
+});
+export type PlannedAgent = z.infer<typeof PlannedAgent>;
+
+export const SkippedAgent = z.strictObject({ agentId: SpecialistId, reason: z.string().min(1) });
 
 export const RunPlan = z.strictObject({
-  /** Groups run one after another; agents inside a group run in parallel. */
-  groups: z.array(z.array(PlannedAgent).min(1)),
-  skipped: z.array(PlannedAgent),
+  /** Dispatch order. Agents start as soon as a slot is free, with no barrier between them. */
+  agents: z.array(PlannedAgent),
+  skipped: z.array(SkippedAgent),
 });
 export type RunPlan = z.infer<typeof RunPlan>;
 

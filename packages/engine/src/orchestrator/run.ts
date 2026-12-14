@@ -1,6 +1,6 @@
 /**
  * The runtime of the lead agent (docs/ARCHITECTURE.md, Life of a run): URL
- * intake, reconnaissance, plan, dispatch in bounded parallel groups,
+ * intake, reconnaissance, plan, dispatch within the resource limits,
  * supervision, consolidation and the report. Browser work arrives in stage 4;
  * here reconnaissance and the agents are injected, so the whole flow is
  * testable with stubs.
@@ -28,7 +28,7 @@ import {
   type SiteProfile,
   type SpecialistId,
 } from '../schemas/contract.ts';
-import type { RunOptions, RunPlan } from '../schemas/messages.ts';
+import type { PlannedAgent, RunOptions, RunPlan } from '../schemas/messages.ts';
 import { Report, REPORT_SCHEMA_VERSION } from '../schemas/report.ts';
 import { timelineFromLog } from '../report/timeline.ts';
 import { consolidate } from './consolidate.ts';
@@ -159,18 +159,21 @@ export async function runValidation(request: RunRequest, deps: EngineDependencie
     return finish('blocked', { reason: `${profile.blocked.kind}: ${profile.blocked.reason}`, profile, plan });
   }
 
-  // 4. Dispatch: groups in order, agents of a group in parallel within the resource limits.
-  const results: AgentResult[] = [];
-  for (const group of plan.groups) {
-    const groupResults = await Promise.all(
-      group.map(({ agentId }) => {
-        const agent = agentsById.get(agentId);
-        if (!agent) throw new Error(`planned agent ${agentId} is not registered`);
-        return guard.run(() => runAgent(agent));
-      }),
-    );
-    results.push(...groupResults);
-  }
+  // 4. Dispatch (ADR-0015). Agents that can share the machine start in plan order as soon
+  // as a slot is free, with no barrier between them, so a slow agent holds back no one.
+  // Exclusive agents then run alone. The report keeps plan order, not finishing order.
+  const agentFor = (agentId: SpecialistId): SpecialistAgent => {
+    const agent = agentsById.get(agentId);
+    if (!agent) throw new Error(`planned agent ${agentId} is not registered`);
+    return agent;
+  };
+  const byAgent = new Map<SpecialistId, AgentResult>();
+  const dispatch = async ({ agentId }: PlannedAgent): Promise<void> => {
+    byAgent.set(agentId, await guard.run(() => runAgent(agentFor(agentId))));
+  };
+  await Promise.all(plan.agents.filter((p) => p.concurrency !== 'exclusive').map(dispatch));
+  for (const planned of plan.agents.filter((p) => p.concurrency === 'exclusive')) await dispatch(planned);
+  const results = plan.agents.flatMap(({ agentId }) => byAgent.get(agentId) ?? []);
   return finish('completed', { profile, plan, agents: results });
 
   async function runAgent(agent: SpecialistAgent): Promise<AgentResult> {

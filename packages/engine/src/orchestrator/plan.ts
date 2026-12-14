@@ -1,16 +1,43 @@
 /**
- * The run plan (docs/AGENTS.md, lead agent): which agents run, in which
- * parallel groups, and why. Scenario selection by risk arrives with the
- * scenario planner; this stage orders the agents.
+ * The run plan (docs/AGENTS.md, lead agent): which agents run, in which order,
+ * how each one shares the machine, and why (ADR-0015). Scenario selection by
+ * risk arrives with the scenario planner; this stage orders the agents.
  */
 import type { Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
-import type { RunPlan } from '../schemas/messages.ts';
+import type { PlannedAgent, RunPlan } from '../schemas/messages.ts';
 
-/** Groups run one after another; agents in a group run in parallel within the resource limits. */
-export const GROUPS: readonly (readonly [readonly SpecialistId[], string])[] = [
-  [['console', 'network', 'dom'], 'shares one desktop page load with the other agents of its group'],
-  [['responsive', 'visual'], 'uses its own browser contexts'],
-  [['performance'], 'runs alone, so parallel load does not distort its measurements'],
+/**
+ * Dispatch order. Shared-load agents come first so that, within the default
+ * limit of three, they start together on the same page load; `responsive`, the
+ * longest of the rest, starts before `visual`.
+ */
+export const DISPATCH: readonly PlannedAgent[] = [
+  {
+    agentId: 'console',
+    concurrency: 'shared-load',
+    reason: 'observes the desktop page load shared with network and dom',
+  },
+  {
+    agentId: 'network',
+    concurrency: 'shared-load',
+    reason: 'observes the desktop page load shared with console and dom',
+  },
+  {
+    agentId: 'dom',
+    concurrency: 'shared-load',
+    reason: 'reads the desktop page load shared with console and network',
+  },
+  {
+    agentId: 'responsive',
+    concurrency: 'own-context',
+    reason: 'uses its own browser contexts, one per device',
+  },
+  { agentId: 'visual', concurrency: 'own-context', reason: 'uses its own browser context' },
+  {
+    agentId: 'performance',
+    concurrency: 'exclusive',
+    reason: 'runs alone after the others, so parallel load does not distort its measurements',
+  },
 ];
 
 export const OBJECTIVES: Readonly<Record<SpecialistId, string>> = {
@@ -28,22 +55,19 @@ export const DEFAULT_BUDGETS: Readonly<Partial<Record<SpecialistId, Budget>>> = 
 };
 
 export function createPlan(available: readonly SpecialistId[], profile: SiteProfile): RunPlan {
-  const plan: RunPlan = { groups: [], skipped: [] };
-  for (const [agents, reason] of GROUPS) {
-    const group = [];
-    for (const agentId of agents) {
-      if (profile.blocked) {
-        plan.skipped.push({
-          agentId,
-          reason: `the page is blocked (${profile.blocked.kind}): ${profile.blocked.reason}`,
-        });
-      } else if (!available.includes(agentId)) {
-        plan.skipped.push({ agentId, reason: 'this agent is not available in this build' });
-      } else {
-        group.push({ agentId, reason });
-      }
+  const plan: RunPlan = { agents: [], skipped: [] };
+  for (const planned of DISPATCH) {
+    const { agentId } = planned;
+    if (profile.blocked) {
+      plan.skipped.push({
+        agentId,
+        reason: `the page is blocked (${profile.blocked.kind}): ${profile.blocked.reason}`,
+      });
+    } else if (!available.includes(agentId)) {
+      plan.skipped.push({ agentId, reason: 'this agent is not available in this build' });
+    } else {
+      plan.agents.push(planned);
     }
-    if (group.length > 0) plan.groups.push(group);
   }
   return plan;
 }

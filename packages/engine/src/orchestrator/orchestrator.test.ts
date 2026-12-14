@@ -14,10 +14,14 @@ const profile: SiteProfile = {
 };
 
 describe('createPlan', () => {
-  it('skips agents that are not available and drops empty groups', () => {
-    const plan = createPlan(['console', 'performance'], profile);
-    expect(plan.groups.map((g) => g.map((a) => a.agentId))).toEqual([['console'], ['performance']]);
-    expect(plan.skipped.map((s) => s.agentId)).toEqual(['network', 'dom', 'responsive', 'visual']);
+  it('keeps dispatch order and skips agents that are not available', () => {
+    const plan = createPlan(['performance', 'console', 'visual'], profile);
+    expect(plan.agents.map((a) => [a.agentId, a.concurrency])).toEqual([
+      ['console', 'shared-load'],
+      ['visual', 'own-context'],
+      ['performance', 'exclusive'],
+    ]);
+    expect(plan.skipped.map((s) => s.agentId)).toEqual(['network', 'dom', 'responsive']);
     expect(plan.skipped[0]?.reason).toBe('this agent is not available in this build');
   });
 });
