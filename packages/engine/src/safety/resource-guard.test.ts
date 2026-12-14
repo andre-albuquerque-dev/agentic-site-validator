@@ -30,6 +30,25 @@ describe('ResourceGuard', () => {
     expect(guard.active).toBe(0);
   });
 
+  it('hands a freed slot to a waiting task, not to a newcomer', async () => {
+    const guard = new ResourceGuard({ maxParallelAgents: 1 });
+    let running = 0;
+    let peak = 0;
+    const track = async () => {
+      running++;
+      peak = Math.max(peak, running);
+      await Promise.resolve();
+      running--;
+    };
+    const first = guard.run(track);
+    const waiter = guard.run(track);
+    await first;
+    // The first task has finished and the waiter has not resumed yet: a new task arrives now.
+    const newcomer = guard.run(track);
+    await Promise.all([waiter, newcomer]);
+    expect(peak).toBe(1);
+  });
+
   it('frees the slot when a task fails', async () => {
     const guard = new ResourceGuard({ maxParallelAgents: 1 });
     await expect(guard.run(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom');

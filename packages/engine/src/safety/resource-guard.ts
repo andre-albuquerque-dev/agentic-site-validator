@@ -49,17 +49,23 @@ export class ResourceGuard {
     };
   }
 
-  /** Runs the task when a slot is free; at most `maxParallelAgents` run at once. */
+  /**
+   * Runs the task when a slot is free; at most `maxParallelAgents` run at once.
+   * A finishing task hands its slot straight to the next waiting task, so a
+   * task arriving in between can never take it and exceed the limit.
+   */
   async run<T>(task: () => Promise<T>): Promise<T> {
-    if (this.#active >= this.limits.maxParallelAgents) {
+    if (this.#active < this.limits.maxParallelAgents) {
+      this.#active++;
+    } else {
       await new Promise<void>((resolve) => this.#waiting.push(resolve));
     }
-    this.#active++;
     try {
       return await task();
     } finally {
-      this.#active--;
-      this.#waiting.shift()?.();
+      const next = this.#waiting.shift();
+      if (next) next();
+      else this.#active--;
     }
   }
 }
