@@ -53,7 +53,7 @@ The repository is an npm workspaces monorepo ([ADR-0003](docs/adr/0003-typescrip
 
 CI runs on every pull request, on Node.js 24 and 26: the `checks` job runs `npm run check` and the build, and the `dependencies` job runs the license check and `npm audit`. Both are required before merging. Dependabot opens weekly pull requests for npm packages and GitHub Actions, which are pinned to commit SHAs.
 
-**Adding a dependency:** prefer none. If you must, pin the exact version (`npm install --save-exact`), check its license and maintenance, and explain the choice in the pull request. TypeScript stays on 6.0 until typescript-eslint supports TypeScript 7.
+**Adding a dependency:** prefer none. If you must, pin the exact version (`npm install --save-exact`), check its license and maintenance, and explain the choice in the pull request. TypeScript stays on 6.0 until typescript-eslint supports TypeScript 7, and `@types/node` stays on 24, the minimum runtime; `.github/dependabot.yml` ignores both upgrades until then.
 
 ## Adding or updating an Agent Skill
 
