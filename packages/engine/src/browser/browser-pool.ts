@@ -50,6 +50,7 @@ export class BrowserPool {
   readonly #slots: Semaphore;
   readonly #gate: MemoryGate;
   readonly #browsers = new Map<BrowserEngine, Promise<Browser>>();
+  readonly #versions = new Map<BrowserEngine, string>();
 
   private constructor(proxy: EgressProxy, maxContexts: number, gate: MemoryGate) {
     this.#proxy = proxy;
@@ -73,6 +74,11 @@ export class BrowserPool {
   /** Every connection the egress proxy refused, including those past the list's limit. */
   get refusedCount(): number {
     return this.#proxy.refusedCount;
+  }
+
+  /** The version of each browser engine launched so far, for the report's environment. */
+  versions(): Record<string, string> {
+    return Object.fromEntries(this.#versions);
   }
 
   /** Launches the engines now, in parallel, so the first sessions do not wait for a launch. */
@@ -118,7 +124,10 @@ export class BrowserPool {
     if (!browser) {
       browser = LAUNCHERS[engine].launch({ proxy: { server: this.#proxy.url } });
       // A failed launch is not cached, so the next session tries again.
-      browser.catch(() => this.#browsers.delete(engine));
+      browser.then(
+        (launched) => this.#versions.set(engine, launched.version()),
+        () => this.#browsers.delete(engine),
+      );
       this.#browsers.set(engine, browser);
     }
     return browser;

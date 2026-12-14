@@ -205,6 +205,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 ## Report
 
 - **Header:** URL, date, total duration, grade, whether Claude was used.
+- **Environment:** the engine, Node.js, operating system, Playwright and browser versions the run used, so a result can be reproduced and two runs compared fairly. Nothing that identifies the user.
 - **Site profile and plan:** what the lead detected, with evidence, and which scenarios ran or were skipped, and why.
 - **Timeline:** one bar per agent with duration and attempts, built from the event log.
 - **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics and coverage.

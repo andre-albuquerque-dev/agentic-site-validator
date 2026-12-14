@@ -13,6 +13,7 @@ import { errorMessage } from '../core/errors.ts';
 import { EventBus, type Listener } from '../messaging/event-bus.ts';
 import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
+import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
@@ -52,6 +53,8 @@ export interface EngineDependencies {
   onEvent?: Listener;
   /** The run's deadline; injectable for tests. */
   deadlineMs?: number;
+  /** The version of each browser engine the run opened, for the report's environment (BrowserPool.versions). */
+  browserVersions?: () => Readonly<Record<string, string>>;
 }
 
 export interface RunRequest {
@@ -119,7 +122,9 @@ export async function runValidation(request: RunRequest, deps: EngineDependencie
     outcome = run.stopped();
   }
   bus.publish('run.completed', 'lead', compact({ status: outcome.status, reason: outcome.reason }));
-  return buildReport({ ...outcome, bus, url: request.url, options, startedAt, finishedAt: clock.now() });
+  const environment = runEnvironment(deps.browserVersions?.());
+  const finishedAt = clock.now();
+  return buildReport({ ...outcome, bus, environment, url: request.url, options, startedAt, finishedAt });
 }
 
 /** URL intake, reconnaissance, plan and dispatch (docs/ARCHITECTURE.md, Life of a run). */

@@ -3,6 +3,7 @@
  * criteria of stage 3 (docs/ROADMAP.md). No browser and no network: DNS and
  * reconnaissance are faked, and the clock is manual where time is not the point.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
@@ -110,6 +111,22 @@ describe('runValidation', () => {
       ['visual', 'own-context'],
       ['performance', 'exclusive'],
     ]);
+  });
+
+  it('records where the run happened, with the browsers it opened', async () => {
+    const browsers = { chromium: '141.0.7390.37', webkit: '26.0' };
+    const report = await runValidation({ url: 'shop.example' }, deps({ browserVersions: () => browsers }));
+    const manifest = (path: string): unknown =>
+      JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as unknown;
+
+    expect(report.environment).toEqual({
+      engine: (manifest('../../package.json') as { version: string }).version,
+      node: process.versions.node,
+      os: expect.stringMatching(/^\S+ \S+ \S+$/) as unknown,
+      playwright: (manifest('../../../../node_modules/playwright/package.json') as { version: string })
+        .version,
+      browsers,
+    });
   });
 
   it('builds a timeline that can be rebuilt from the event log alone', async () => {

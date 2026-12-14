@@ -35,6 +35,13 @@ async function open(session: BrowserSession): Promise<void> {
 const hitPaths = (method: string) => site.hits.filter((h) => h.method === method).map((h) => h.path);
 
 describe('browser sessions', { timeout: 30_000 }, () => {
+  it('knows the version of each browser it launched, for the report', () => {
+    expect(pool.versions()).toEqual({
+      chromium: expect.stringMatching(/^\d+\.\d+/) as unknown,
+      webkit: expect.stringMatching(/^\d+\.\d+/) as unknown,
+    });
+  });
+
   it.each<DeviceId>(['desktop-24', 'iphone-17'])(
     'load a page on %s through the proxy, naming the tool',
     async (id) => {

@@ -35,6 +35,19 @@ export const PrivacySummary = z.strictObject({
   claudeUsed: z.boolean(),
 });
 
+/** Where the run happened, so its results can be reproduced and compared (report/environment.ts). */
+export const RunEnvironment = z.strictObject({
+  /** This engine's version. */
+  engine: z.string().min(1),
+  node: z.string().min(1),
+  /** Operating system, release and CPU architecture, as Node reports them: `win32 10.0.26300 x64`. */
+  os: z.string().min(1),
+  playwright: z.string().min(1),
+  /** The version of each browser engine the run opened, such as `chromium`. */
+  browsers: z.record(z.string(), z.string().min(1)),
+});
+export type RunEnvironment = z.infer<typeof RunEnvironment>;
+
 export const Report = z.strictObject({
   schemaVersion: z.literal(REPORT_SCHEMA_VERSION),
   runId: z.string().min(1),
@@ -44,6 +57,7 @@ export const Report = z.strictObject({
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime(),
   durationMs: z.int().nonnegative(),
+  environment: RunEnvironment,
   profile: SiteProfile.optional(),
   plan: RunPlan.optional(),
   agents: z.array(AgentResult),
