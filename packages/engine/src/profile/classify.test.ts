@@ -136,7 +136,15 @@ describe('rendering, technologies and sites', () => {
     ['static.news.co.uk', 'news.co.uk'],
     ['assets.example.de', 'example.de'],
     ['127.0.0.1', '127.0.0.1'],
+    ['[::1]', '[::1]'],
     ['localhost', 'localhost'],
+    ['LOJA.COM.BR.', 'loja.com.br'],
+    // Public suffixes that two or three labels cannot tell apart.
+    ['www.prefeitura.sp.gov.br', 'prefeitura.sp.gov.br'],
+    ['meu.blog.br', 'meu.blog.br'],
+    ['user.github.io', 'user.github.io'],
+    ['preview-123.vercel.app', 'preview-123.vercel.app'],
+    ['my_api.shop.example', 'shop.example'],
   ])('puts %s in the site %s', (host, site) => {
     expect(siteOf(host)).toBe(site);
   });

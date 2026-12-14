@@ -4,6 +4,7 @@
  * technologies and the features, each conclusion with the signal behind it.
  * Rules are tables, tried in order; the first that matches decides.
  */
+import { getDomain } from 'tldts';
 import type { PageType, ProfileEvidence, Rendering, SiteProfile } from '../schemas/contract.ts';
 import type { PageSignals, ProbeHit } from './signals.ts';
 
@@ -282,16 +283,13 @@ function renderingSignal(raw: number | undefined, rendered: number): string {
 
 /**
  * The site a host belongs to, to tell first-party requests from third-party
- * ones. An approximation of the registrable domain: the last two labels, or
- * three under a two-letter country code with a generic second level, such as
- * `shop.com.br`. Without the Public Suffix List, a host such as
- * `user.github.io` counts as `github.io`.
+ * ones: its registrable domain under the Public Suffix List, private section
+ * included, as browsers scope cookies. So `user.github.io` and
+ * `prefeitura.sp.gov.br` are sites of their own. An IP address or a single
+ * label such as `localhost` is its own site.
  */
 export function siteOf(hostname: string): string {
   const host = hostname.toLowerCase().replace(/\.$/, '');
-  if (/^[\d.]+$/.test(host) || host.includes(':')) return host;
-  const labels = host.split('.');
-  const country = labels.at(-1)?.length === 2;
-  const generic = /^(com|co|org|net|gov|edu|ac|gob|nom|ind)$/.test(labels.at(-2) ?? '');
-  return labels.slice(country && generic && labels.length >= 3 ? -3 : -2).join('.');
+  // The browser already parsed the host; leniency keeps a label with `_` from becoming a site of its own.
+  return getDomain(host, { allowPrivateDomains: true, validateHostname: false }) ?? host;
 }
