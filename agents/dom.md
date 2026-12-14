@@ -33,7 +33,7 @@ skills:
   when:
     feature:forms: [forms-audit]
     feature:search: [search-testing]
-    page-type:product: [ecommerce-quality]
+    page-type:store: [ecommerce-quality]
     language:not-en: [i18n-quality]
 budget:
   max-scenarios: 10

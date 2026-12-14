@@ -106,7 +106,7 @@ Never let an agent repeat the same attempt in the same way.
 
 ## Managing skills
 
-- **Base and conditional skills.** Give each agent the skills its definition lists under `always`, plus the `when` skills whose condition matches the profile, such as `feature:search` or `page-type:product`.
+- **Base and conditional skills.** Give each agent the skills its definition lists under `always`, plus the `when` skills whose condition matches the profile, such as `feature:search` or `page-type:store`.
 - **Adding skills (Claude only).** You may give any agent another catalog skill when the page calls for it, or name skills in a directive before a retry. Record the reason, such as "the page is in Portuguese and prices use `R$`, so `responsive` gets `i18n-quality`".
 - **Drafting skills (Claude only).** Draft one with `skill-authoring` only when a feature that matters on this page has no skill, or when the same help request repeats and no skill addresses it. At most two drafts per run. A draft contains general knowledge, never page text, URLs or data, and code validates it before any agent loads it ([ADR-0012](../docs/adr/0012-lead-managed-skills.md)).
 - `privacy-guard` is never removed, and no skill, draft or not, can widen what an agent may do.

@@ -4,6 +4,7 @@
  * can be tested without touching the disk. validate.ts reads the files.
  */
 import { parseDocument } from 'yaml';
+import { conditionProblem } from '../../packages/engine/src/profile/conditions.ts';
 
 export interface Problem {
   file: string;
@@ -286,13 +287,13 @@ function agentSkills(
   const names = [...always, ...when.flatMap(([, list]) => strings(list))];
   const problems = errorsWhere(file, [
     [!always.includes('privacy-guard'), 'privacy-guard is not always loaded'],
-    ...when.flatMap(([condition, list]): Check[] => [
-      [
-        !/^(feature|page-type|language|target|rendering|framework):[a-z0-9-]+$/.test(condition),
-        `invalid skill condition "${condition}"`,
-      ],
-      [!Array.isArray(list), `skill condition "${condition}" is not a list`],
-    ]),
+    ...when.flatMap(([condition, list]): Check[] => {
+      const problem = conditionProblem(condition);
+      return [
+        [problem !== undefined, `skill condition "${condition}": ${problem ?? ''}`],
+        [!Array.isArray(list), `skill condition "${condition}" is not a list`],
+      ];
+    }),
     ...names.map((skill): Check => [!known.has(skill), `unknown skill "${skill}"`]),
     [new Set(names).size !== names.length, 'a skill is listed twice'],
   ]);

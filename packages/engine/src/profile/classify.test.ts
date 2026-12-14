@@ -9,7 +9,8 @@ import {
   siteOf,
   type ProfileInput,
 } from './classify.ts';
-import { COUNTS, type CountName, type PageSignals } from './signals.ts';
+import { COUNTS, type CountName } from './probes.ts';
+import type { PageSignals } from './signals.ts';
 
 const noCounts = Object.fromEntries(Object.keys(COUNTS).map((k) => [k, 0])) as Record<CountName, number>;
 

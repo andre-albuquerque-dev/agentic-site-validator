@@ -95,7 +95,19 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions are `feature:forms`, `feature:search`, `page-type:product`, `language:not-en` and `target:verified`.
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en` and `target:verified`. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+
+| Condition | Met when |
+|---|---|
+| `page-type:<type>` | The page type is `<type>`: `store`, `article`, `app`, `docs`, `landing`, `form`, `error` or `unknown` |
+| `feature:<name>` | The profile lists the feature, such as `search`, `carousels` or `consent-banner` |
+| `rendering:<mode>` | The page is rendered on the `server` or the `client` |
+| `tech:<id>` | A detected technology has that id, such as `nextjs`, `wordpress` or `shopify` |
+| `language:<code>` | The declared language or the language the text reads as is `<code>`, such as `pt` |
+| `language:not-<code>` | The declared or the read language is another one, as in `language:not-en` |
+| `target:verified` | The user verified ownership of the target ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)) |
+
+The docs check refuses a condition outside this vocabulary, since no profile could meet it and its skills would never load.
 
 ## Selection criteria
 
