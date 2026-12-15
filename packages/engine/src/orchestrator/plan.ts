@@ -45,6 +45,14 @@ export const DISPATCH: readonly Dispatch[] = [
   },
 ];
 
+/**
+ * Browser contexts an agent may hold at once (ADR-0020): two for the agents
+ * that compare devices, one for the rest, so one agent cannot take every slot.
+ */
+export function contextShare(agentId: SpecialistId): { id: SpecialistId; maxContexts: number } {
+  return { id: agentId, maxContexts: agentId === 'responsive' || agentId === 'visual' ? 2 : 1 };
+}
+
 export const OBJECTIVES: Readonly<Record<SpecialistId, string>> = {
   console: 'Find console errors and warnings and explain their likely cause.',
   network: 'Find failed or slow requests, API errors, missing security headers and privacy signals.',

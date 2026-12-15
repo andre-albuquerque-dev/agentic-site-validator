@@ -12,6 +12,7 @@ import type { AgentOutput, Finding, SiteProfile, SpecialistId } from '../schemas
 import { BusEvent } from '../schemas/messages.ts';
 import { Report } from '../schemas/report.ts';
 import { timelineFromLog } from '../report/timeline.ts';
+import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 import type { AgentContext, SpecialistAgent } from './agent-runner.ts';
 import { runValidation, type EngineDependencies } from './run-validation.ts';
 
@@ -82,8 +83,8 @@ const deps = (overrides: Partial<EngineDependencies> = {}): EngineDependencies =
   runId: 'run-1',
   lookup,
   backoff: { baseDelayMs: 10, maxDelayMs: 10 },
-  // Plenty of free memory, so the machine running the tests does not decide whether agents wait.
-  memory: { free: () => 64 * 1024 ** 3 },
+  // An idle machine, so the load of the one running the tests does not decide whether agents wait.
+  machine: IDLE_MACHINE,
   ...overrides,
 });
 
@@ -472,7 +473,7 @@ describe('runValidation', () => {
       deps({
         agents: (['console', 'network', 'dom'] as const).map(busy),
         clock: systemClock,
-        memory: { free: () => 0, pollMs: 1 },
+        machine: { ...IDLE_MACHINE, free: () => 0, pollMs: 1 },
       }),
     );
     expect(report.agents.map((a) => a.status)).toEqual(['passed', 'passed', 'passed']);
@@ -483,13 +484,46 @@ describe('runValidation', () => {
     });
   });
 
+  it('makes agents take turns while the CPU is saturated, and records the wait (ADR-0020)', async () => {
+    let running = 0;
+    let peak = 0;
+    let cpu = 99;
+    const busy = (id: SpecialistId) =>
+      stub(id, async () => {
+        peak = Math.max(peak, ++running);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        running--;
+        // The first agent's work was what kept the CPU busy.
+        cpu = 20;
+        return clean();
+      });
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        agents: (['console', 'network'] as const).map(busy),
+        clock: systemClock,
+        machine: { ...IDLE_MACHINE, cpuPercent: () => cpu, pollMs: 1 },
+      }),
+    );
+    expect(report.agents.map((a) => a.status)).toEqual(['passed', 'passed']);
+    expect(peak).toBe(1);
+    expect(agentResult(report, 'console')?.steps[0]).toMatchObject({
+      name: 'capacity.cpu',
+      note: 'started with the CPU at 99% over the last 2 s, above the limit of 90%, because no other agent was running',
+    });
+    expect(agentResult(report, 'network')?.steps[0]).toMatchObject({
+      name: 'capacity.cpu',
+      note: expect.stringMatching(/^waited .+ for the CPU: 20% used over the last 2 s, limit 90%$/) as string,
+    });
+  });
+
   it('does not start an agent above the memory ceiling', async () => {
     const report = await runValidation(
       { url: 'shop.example' },
       deps({
         agents: [stub('dom')],
         limits: { memoryCeilingBytes: 1024 ** 3 },
-        memory: { used: () => 2 * 1024 ** 3, free: () => 0 },
+        machine: { ...IDLE_MACHINE, used: () => 2 * 1024 ** 3, free: () => 0 },
       }),
     );
     expect(agentResult(report, 'dom')).toMatchObject({

@@ -17,7 +17,7 @@ import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
-import { ResourceGuard, type MemoryProbes, type ResourceLimits } from '../safety/resource-guard.ts';
+import { ResourceGuard, type ResourceLimits, type ResourceProbes } from '../safety/resource-guard.ts';
 import {
   ensurePublicHost,
   IntakeError,
@@ -42,8 +42,8 @@ export interface EngineDependencies {
   runId?: string;
   lookup?: Lookup;
   limits?: Partial<ResourceLimits>;
-  /** Reads this process's memory use and the machine's free memory; injectable for tests. */
-  memory?: Partial<MemoryProbes>;
+  /** Reads this process's memory and the machine's free memory, CPU and event loop; injectable for tests. */
+  machine?: Partial<ResourceProbes>;
   /** Reconnaissance's first time budget; injectable for tests. */
   reconTimeoutMs?: number;
   budgets?: Partial<Record<SpecialistId, Budget>>;
@@ -169,7 +169,7 @@ async function runAgents(
   profile: SiteProfile,
 ): Promise<AgentResult[]> {
   const agents = new Map(deps.agents.map((a) => [a.id, a]));
-  const guard = new ResourceGuard(deps.limits, deps.memory);
+  const guard = new ResourceGuard(deps.limits, deps.machine);
   const context: RunContext = compact({
     bus: run.bus,
     board: new EvidenceBoard(run.bus),
