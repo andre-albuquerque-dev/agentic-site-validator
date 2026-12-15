@@ -161,12 +161,14 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     try {
       const order: string[] = [];
       let release: () => void = () => undefined;
+      const opened = Promise.withResolvers<undefined>();
       const first = tight.withSession(DESKTOP, async () => {
         order.push('first opened');
+        opened.resolve(undefined);
         await new Promise<void>((resolve) => (release = resolve));
         order.push('first closing');
       });
-      await expect.poll(() => order).toEqual(['first opened']);
+      await opened.promise;
       const second = tight.withSession(DESKTOP, () => Promise.resolve(order.push('second opened')));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(order).toEqual(['first opened']);
