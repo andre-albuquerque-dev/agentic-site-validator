@@ -68,7 +68,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | Skill | Agent | What it covers |
 |---|---|---|
 | [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | Area scores, weights, grade bands, caps, benchmarks and the verdict |
-| [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards |
+| [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards; for stores selling in Brazil, the price display, seller identification and withdrawal rules of consumer law |
 | [`i18n-quality`](../skills/i18n-quality/SKILL.md) | `visual`, `responsive`, `dom`, on pages not in English | Language, encoding, locale formats, text expansion and right-to-left |
 
 ## Which agent loads what
@@ -169,6 +169,7 @@ These are adapted rather than loaded because they are written for a different se
 | [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), Jakob Nielsen | `exploratory-heuristics`, `interface-guidelines` |
 | [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | `defect-reporting`, `site-rating-rubric` |
 | [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) and the [ANPD cookie guide](https://www.gov.br/anpd/pt-br/documentos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf) | `privacy-guard`, `privacy-signals` |
+| Brazilian consumer law: [Lei 10.962/2004](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l10.962.htm), [Decreto 7.962/2013](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm) and the [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) | `ecommerce-quality` |
 | WCAG 2.2, WAI-ARIA APG, WHATWG HTML, MDN, web.dev, Playwright and Testing Library documentation | The specialist skills |
 
 ## Development time
