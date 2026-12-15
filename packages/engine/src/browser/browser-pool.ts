@@ -8,7 +8,7 @@ import { chromium, webkit, type Browser, type BrowserContextOptions } from 'play
 import { abortable } from '../core/abortable.ts';
 import { Semaphore } from '../core/semaphore.ts';
 import { EgressProxy, type EgressProxyOptions, type Refusal } from '../safety/egress-proxy.ts';
-import { MemoryGate, type MemoryGateOptions } from '../safety/memory-gate.ts';
+import { AdmissionGate, type AdmissionGateOptions } from '../safety/admission-gate.ts';
 import type { BrowserEngine, DeviceProfile } from './devices.ts';
 import { BrowserSession } from './session.ts';
 
@@ -21,8 +21,18 @@ export const DEFAULT_MAX_CONTEXTS = 4;
 
 export interface PoolOptions extends EgressProxyOptions {
   maxContexts?: number;
-  /** How a new context waits for free memory; injectable for tests. */
-  memory?: MemoryGateOptions;
+  /** How a new context waits for the machine (ADR-0020); injectable for tests. */
+  machine?: AdmissionGateOptions;
+}
+
+/**
+ * Who opens a context, and how many it may hold at once (ADR-0020): two for
+ * `responsive` and `visual`, one for every other agent, so one agent cannot
+ * take every slot.
+ */
+export interface ContextHolder {
+  id: string;
+  maxContexts: number;
 }
 
 const LAUNCHERS = { chromium, webkit } as const;
@@ -48,11 +58,12 @@ export function contextOptions(device: DeviceProfile): BrowserContextOptions {
 export class BrowserPool {
   readonly #proxy: EgressProxy;
   readonly #slots: Semaphore;
-  readonly #gate: MemoryGate;
+  readonly #gate: AdmissionGate;
+  readonly #shares = new Map<string, Semaphore>();
   readonly #browsers = new Map<BrowserEngine, Promise<Browser>>();
   readonly #versions = new Map<BrowserEngine, string>();
 
-  private constructor(proxy: EgressProxy, maxContexts: number, gate: MemoryGate) {
+  private constructor(proxy: EgressProxy, maxContexts: number, gate: AdmissionGate) {
     this.#proxy = proxy;
     this.#slots = new Semaphore(maxContexts);
     this.#gate = gate;
@@ -60,10 +71,10 @@ export class BrowserPool {
 
   static async start({
     maxContexts = DEFAULT_MAX_CONTEXTS,
-    memory,
+    machine,
     ...proxyOptions
   }: PoolOptions = {}): Promise<BrowserPool> {
-    return new BrowserPool(await EgressProxy.start(proxyOptions), maxContexts, new MemoryGate(memory));
+    return new BrowserPool(await EgressProxy.start(proxyOptions), maxContexts, new AdmissionGate(machine));
   }
 
   /** Hosts the egress proxy refused, each with the reason and how many times. */
@@ -88,16 +99,19 @@ export class BrowserPool {
 
   /**
    * Opens a session for the device, runs `use`, and closes the context whatever
-   * happens. A new context waits while the machine is short of free memory,
-   * unless no other context is open (memory-gate.ts). When the signal aborts,
+   * happens. A new context waits while the machine is short of free memory or
+   * its CPU or event loop is saturated, unless no other context is open
+   * (admission-gate.ts). When the signal aborts,
    * as when an agent's attempt runs out of time, `use` is abandoned and its
    * context closed at once, so a page that stopped responding never keeps a
-   * slot from the next attempt.
+   * slot from the next attempt. With a holder, the context also counts
+   * against the holder's share, which it waits for before taking a slot.
    */
   withSession<T>(
     device: DeviceProfile,
     use: (session: BrowserSession) => Promise<T>,
     signal?: AbortSignal,
+    holder?: ContextHolder,
   ): Promise<T> {
     const open = async (): Promise<T> => {
       const browser = await this.#browser(device.engine);
@@ -109,7 +123,17 @@ export class BrowserPool {
         await context.close();
       }
     };
-    return this.#slots.run(() => this.#gate.run(open, signal), signal);
+    const slotted = () => this.#slots.run(() => this.#gate.run(open, signal), signal);
+    return holder ? this.#share(holder).run(slotted, signal) : slotted();
+  }
+
+  #share({ id, maxContexts }: ContextHolder): Semaphore {
+    let share = this.#shares.get(id);
+    if (!share) {
+      share = new Semaphore(maxContexts);
+      this.#shares.set(id, share);
+    }
+    return share;
   }
 
   async close(): Promise<void> {

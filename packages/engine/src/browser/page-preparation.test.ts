@@ -11,13 +11,14 @@ import { DESKTOP } from './devices.ts';
 import { DEFAULT_READINESS, escalateReadiness, waitForReady } from './readiness.ts';
 import { MASKED_FIELDS, maskedScreenshot } from './screenshot.ts';
 import type { BrowserSession } from './session.ts';
+import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 
 let site: FixtureSite;
 let pool: BrowserPool;
 
 beforeAll(async () => {
   site = await FixtureSite.start();
-  pool = await BrowserPool.start({ allowLocal: true });
+  pool = await BrowserPool.start({ allowLocal: true, machine: IDLE_MACHINE });
   await pool.warmUp('chromium');
 });
 afterAll(async () => {

@@ -133,9 +133,9 @@ class AgentRun {
     }).payload.brief;
 
     const admittedAt = clock.now();
-    const { note, release } = await guard.admit(this.#run.signal);
+    const { notes, release } = await guard.admit(this.#run.signal);
     try {
-      if (note) this.#steps.record('capacity.memory', 'passed', note, admittedAt);
+      for (const { gate, note } of notes) this.#steps.record(`capacity.${gate}`, 'passed', note, admittedAt);
       return await this.#work(brief);
     } finally {
       release();
