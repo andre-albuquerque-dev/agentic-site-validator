@@ -4,7 +4,7 @@ description: Checks a page across phone, tablet and desktop profiles - horizonta
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Responsive audit
@@ -17,7 +17,7 @@ metadata:
 | Viewport meta tag | Parse `meta[name=viewport]` | Present, with `width=device-width`. `user-scalable=no` or `maximum-scale` below 2 blocks zoom (WCAG 2.2 SC 1.4.4) |
 | Touch targets | Size of interactive elements on touch profiles | Below 24×24 CSS pixels without an exception fails SC 2.5.8; between 24 and 48 is at most `info` |
 | Legibility | Computed size of visible body text on phones | Below 12 px is `minor`, a heuristic rather than a WCAG rule |
-| Sticky coverage | Share of the viewport covered by fixed and sticky elements while scrolling | More than a third on phones is `major` |
+| Sticky coverage | Share of the viewport covered by fixed and sticky elements while scrolling | More than 30% on phones sends `responsive.sticky-coverage` to review; a third or more is `major` |
 | Navigation parity | Destinations in the desktop navigation compared with the phone menu | A destination missing on phones, and not reachable elsewhere, is `major` |
 | Image scaling | Intrinsic size compared with rendered size times the pixel ratio | Far larger wastes bandwidth; smaller looks blurry |
 | Orientation | Core checks in landscape on phones and the tablet | Content locked to one orientation fails SC 1.3.4 |

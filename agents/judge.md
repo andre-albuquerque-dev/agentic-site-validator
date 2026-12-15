@@ -3,7 +3,7 @@ id: judge
 name: Judge agent
 role: judge
 area: rating
-version: 3
+version: 4
 claude:
   model: claude-sonnet-5-5
   effort: medium
@@ -18,6 +18,11 @@ skills:
     - defect-reporting
     - site-rating-rubric
     - web-quality-audit
+    - test-fundamentals
+    - quality-model
+    - quality-measurement
+  when:
+    language:pt: [brazilian-conformance]
 budget:
   max-attempts: 2
 outputs: [judge-verdict@1]
@@ -50,6 +55,12 @@ Decide how good the page is and explain why, using only the evidence the team pr
 4. Compare with the benchmarks you have.
 5. Choose the five fixes with the highest impact, each tied to its incident.
 6. Write the verdict.
+
+## Measures and readiness
+
+Next to the grade, the report shows the measures of `quality-measurement`, computed from the checks, never estimated: the check pass rate overall and per characteristic, evaluation and scenario coverage, the confirmation rate, findings by severity and confidence, incidents and the conformance gaps by standard. Use them to explain the grade, and say which characteristics were not assessed (`quality-model`).
+
+The release recommendation (*ready*, *ready with risks*, *not ready* or *not assessed*) follows the tool's published exit criteria. State it with its reasons, and name it the tool's criteria, so a reader can apply their own.
 
 ## Writing the verdict
 

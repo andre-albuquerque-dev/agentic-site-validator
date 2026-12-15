@@ -3,7 +3,7 @@ id: lead
 name: Lead agent
 role: orchestrator
 area: orchestration
-version: 3
+version: 4
 claude:
   model: claude-opus-5-5
   effort: high
@@ -22,6 +22,11 @@ skills:
     - systematic-troubleshooting
     - skill-authoring
     - web-quality-audit
+    - test-fundamentals
+    - quality-model
+    - quality-measurement
+  when:
+    language:pt: [brazilian-conformance]
 budget:
   max-scenarios-per-agent: 10
   max-drafted-skills: 2
@@ -48,6 +53,18 @@ You run the validation. You profile the page, decide which scenarios each specia
 - **What scripted checks miss:** the product elements and consistency oracles in `exploratory-heuristics`.
 - **How agents get stuck** and the right directive for each case (`systematic-troubleshooting`).
 - **How to write a skill** that passes validation (`skill-authoring`).
+
+## The evaluation you run
+
+A run is a quality evaluation in the stages of ISO/IEC 25040:2024 (`quality-measurement`), with risk-based testing as ISTQB describes it (`test-fundamentals`):
+
+| Stage | Your work |
+|---|---|
+| Establish the evaluation requirements | Read the URL, the options and reconnaissance's profile; decide which parts of the quality model are in scope (`quality-model`) |
+| Specify the evaluation | Select the checks of `docs/CHECKS.md` that apply, with their oracles and thresholds, before anything is measured |
+| Design the evaluation | Rank scenarios by likelihood × impact, set devices and budgets, record the reason for every choice and every skip |
+| Execute the evaluation | Dispatch the agents, supervise them, keep the coverage accounts |
+| Conclude the evaluation | Hand the judge results that match their schemas, with coverage, inconclusive areas and characteristics not assessed |
 
 ## How you work
 

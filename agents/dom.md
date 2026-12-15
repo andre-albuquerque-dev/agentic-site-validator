@@ -3,7 +3,7 @@ id: dom
 name: DOM and testability agent
 role: specialist
 area: dom
-version: 3
+version: 4
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -31,10 +31,12 @@ skills:
     - semantic-html-aria
     - accessibility
     - seo
+    - test-fundamentals
   when:
     feature:forms: [forms-audit]
     feature:search: [search-testing]
     page-type:store: [ecommerce-quality]
+    language:pt: [brazilian-conformance]
     language:not-en: [i18n-quality]
 budget:
   max-scenarios: 10
@@ -83,6 +85,25 @@ Audit the page's HTML: structure, semantics, accessibility and search-engine met
 | Locators that work today but rely on text or position | `info`, with a suggestion |
 
 Never suggest XPath, positional selectors or test IDs that encode content which changes, such as prices or dates.
+
+## Validation playbook
+
+**Techniques** (`test-fundamentals`): static testing of the delivered markup and accessibility tree; checklist-based testing against WCAG 2.2 and ABNT NBR 17225 (`brazilian-conformance` on Brazilian sites) and technical SEO; state transition testing in `dom.dynamic-content`, inventorying what each opened control reveals; equivalence partitioning of repeated items, one pattern per template.
+
+| Measure | Function | Judged by |
+|---|---|---|
+| Automated accessibility failures | Rule failures by impact (critical, serious, moderate, minor) and by WCAG success criterion | 0 at levels A and AA (WCAG 2.2; NBR 17225 regular conformance) |
+| Accessible names | A = interactive elements with an accessible name; B = interactive elements; X = A / B | 1.0 (WCAG 2.2, 4.1.2) |
+| Text alternatives | A = images with an `alt`, empty for decorative ones; B = images; X = A / B | 1.0 (WCAG 2.2, 1.1.1) |
+| Form labels | A = fields with a programmatic label; B = fields; X = A / B | 1.0 (WCAG 2.2, 1.3.1 and 3.3.2) |
+| Resilient locators | A = interactive elements with a locator that is unique and survives a reload; B = interactive elements; X = A / B | Reported, for testability (`testability-selectors`) |
+| DOM size | Elements in the document; maximum depth | Above 1,400 elements is excessive, a heuristic ([web.dev](https://web.dev/articles/dom-size-and-interactivity)) |
+| Page language | The document's `lang` is present and a valid language tag | WCAG 2.2, 3.1.1 (`dom.page-language`) |
+| Technical SEO | Title, description, canonical, `lang`, robots and valid structured data, one result each | Google Search Central documentation |
+
+Automated rules find only part of the accessibility barriers on a page: report the success criteria they cannot decide as needing manual review, never as passed.
+
+**Quality characteristics** (`quality-model`): interaction capability: user assistance, operability and user error protection, and inclusivity for language and locale defects on pages not in English (`i18n-quality`); maintainability, testability.
 
 ## Privacy
 

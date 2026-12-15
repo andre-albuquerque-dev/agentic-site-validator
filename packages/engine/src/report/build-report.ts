@@ -10,6 +10,7 @@ import type { AgentResult, SiteProfile } from '../schemas/contract.ts';
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
 import { Report, REPORT_SCHEMA_VERSION, type RunEnvironment } from '../schemas/report.ts';
 import { consolidate } from './incidents.ts';
+import { qualityMeasures } from './quality-measures.ts';
 import { timelineFromLog } from './timeline.ts';
 
 /** What a run knows when it ends. Later stages of a run fill more of it. */
@@ -34,6 +35,7 @@ export interface ReportInput extends RunOutcome {
 export function buildReport(input: ReportInput): Report {
   const { bus, options, agents = [] } = input;
   const { redactor } = bus;
+  const incidents = consolidate(agents.flatMap((a) => a.findings));
   return Report.parse(
     compact({
       schemaVersion: REPORT_SCHEMA_VERSION,
@@ -48,7 +50,8 @@ export function buildReport(input: ReportInput): Report {
       profile: input.profile,
       plan: input.plan,
       agents,
-      incidents: consolidate(agents.flatMap((a) => a.findings)),
+      incidents,
+      quality: qualityMeasures({ status: input.status, agents, plan: input.plan, incidents }),
       timeline: timelineFromLog(bus.log),
       privacy: { redactions: redactor.summary(), claudeUsed: options.claude },
       verdict: null,

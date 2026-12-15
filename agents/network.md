@@ -3,7 +3,7 @@ id: network
 name: Network agent
 role: specialist
 area: network
-version: 3
+version: 4
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -35,6 +35,8 @@ skills:
     - systematic-troubleshooting
     - performance
     - best-practices
+    - test-fundamentals
+    - passive-security-review
   when:
     feature:search: [search-testing]
     tech:nextjs: [nextjs-signals]
@@ -85,6 +87,23 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 | A failing first-party API behind visible content; a broken main stylesheet or script; mixed content that the browser blocks | `major` |
 | Slow or heavy responses; text without compression; static assets without caching; missing security headers; a long redirect chain | `minor` |
 | Third-party share and protocol notes without measured impact | `info` |
+
+## Validation playbook
+
+**Techniques** (`test-fundamentals`): decision tables for caching (`Cache-Control` × validator × status) and consent (banner × choice × trackers set before it); equivalence partitioning by party and by resource type; boundary values at the thresholds below; checklist-based testing against the OWASP headers and the OWASP Top 10:2025 signals of `passive-security-review`; confirmation by re-observing failed `GET`s on the second load, never by replaying a request.
+
+| Measure | Function | Judged by |
+|---|---|---|
+| Failed request rate | A = first-party requests that ended in a 4xx or 5xx status; B = first-party requests; X = A / B | 0 (RFC 9110, section 15; `network.no-failed-requests`) |
+| Time to first byte | Milliseconds from the main request to its first byte | Good up to 800 ms, poor above 1,800 ms (web.dev); a lab value is labeled lab |
+| Uncompressed text | A = text responses (HTML, CSS, JavaScript, JSON, SVG) sent without `gzip`, `br` or `zstd` | 0 (`http-delivery`) |
+| Cache policy of hashed assets | A = fingerprinted static files cached for a year or `immutable`; B = fingerprinted static files; X = A / B | 1.0 (RFC 9111, `http-delivery`) |
+| Security headers | A = recommended headers present with a sound value; B = headers recommended for the page; X = A / B | The OWASP Secure Headers Project (`security-headers`) |
+| Mixed content | A = HTTP subresources on an HTTPS page | 0 (W3C Mixed Content) |
+| Trackers before consent | A = third-party cookies and tracker requests before any consent choice | 0, for review against the ANPD cookie guide (`privacy-signals`) |
+| Third-party share and weight | Third-party requests over all requests; transferred bytes | Reported, with a market baseline only when the run has one |
+
+**Quality characteristics** (`quality-model`): reliability, availability and faultlessness; performance efficiency, time behaviour and resource utilization; security, confidentiality and integrity; compatibility, interoperability.
 
 ## Privacy
 
