@@ -7,7 +7,8 @@
  *
  * Plain HTTP requests arrive in absolute form and are forwarded; HTTPS and
  * WebSockets arrive as CONNECT tunnels (RFC 9110, section 9.3.6). The browser
- * sees a refused request as a failed connection, never as an HTTP status.
+ * sees a refused request, or an address that does not answer, as a failed
+ * connection, never as an HTTP status.
  *
  * With a proxy, the browser no longer races IPv6 against IPv4 itself, so the
  * proxy does it, over the checked addresses only (Happy Eyeballs, RFC 8305).
@@ -192,10 +193,9 @@ export class EgressProxy {
         response.pipe(res);
       },
     );
-    upstream.on('error', () => {
-      if (!res.headersSent) res.writeHead(502);
-      res.end();
-    });
+    // The address did not answer, or the connection broke: a failed connection for the
+    // browser too. A 502 written here would read as the site's own answer.
+    upstream.on('error', () => req.socket.destroy());
     // The browser gave up on the request: stop the upstream one too, so it holds no socket.
     res.on('close', () => {
       if (!res.writableFinished) upstream.destroy();

@@ -191,7 +191,7 @@ describe('EgressProxy: plain HTTP', () => {
     );
   });
 
-  it('answers 502 when the checked address does not accept the connection', async () => {
+  it('fails the connection, never answering with a status, when the checked address does not accept it', async () => {
     const closed = net.createServer();
     await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
     const { port } = closed.address() as net.AddressInfo;
@@ -201,7 +201,7 @@ describe('EgressProxy: plain HTTP', () => {
       }),
     );
     proxy = await EgressProxy.start({ allowLocal: true });
-    expect((await viaProxy(`http://127.0.0.1:${port}/`)).status).toBe(502);
+    expect((await viaProxy(`http://127.0.0.1:${port}/`)).status).toBe(REFUSED);
   });
 });
 
