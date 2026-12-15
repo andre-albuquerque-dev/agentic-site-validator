@@ -126,6 +126,8 @@ const NO_CAPTURES: CaptureReader = {
   a: undefined,
   device: () => Promise.resolve({ unavailable: 'this run has no captures' }),
   reproduction: () => Promise.resolve({ unavailable: 'this run has no captures' }),
+  interaction: () => Promise.resolve({ unavailable: 'this run has no captures' }),
+  interactionReplay: () => Promise.resolve({ unavailable: 'this run has no captures' }),
 };
 
 const NO_COVERAGE = { scenariosRun: [], scenariosSkipped: [], capsReached: [] };

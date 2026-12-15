@@ -17,6 +17,7 @@ import { StepRecorder } from '../resilience/step-recorder.ts';
 import type { Redactor } from '../safety/redaction.ts';
 import type { Capture } from '../schemas/capture.ts';
 import { LoadsStoppedError, type TargetLoads } from './politeness.ts';
+import { interact } from './interact.ts';
 import { recordPage } from './record.ts';
 
 export type CaptureOutcome = { capture: Capture } | { unavailable: string };
@@ -29,6 +30,10 @@ export interface CaptureReader {
   device(id: DeviceId): Promise<CaptureOutcome>;
   /** Capture B: the desktop page loaded again, to confirm candidate defects. */
   reproduction(): Promise<CaptureOutcome>;
+  /** Capture I: the desktop page after its safe interactions (capture/interact.ts). */
+  interaction(): Promise<CaptureOutcome>;
+  /** Capture R: the interactions replayed on a fresh load, to confirm what they caused. */
+  interactionReplay(): Promise<CaptureOutcome>;
 }
 
 export interface TakeRequest {
@@ -82,6 +87,14 @@ export class Captures implements CaptureReader {
     return this.#once('B', DESKTOP);
   }
 
+  interaction(): Promise<CaptureOutcome> {
+    return this.#once('I', DESKTOP);
+  }
+
+  interactionReplay(): Promise<CaptureOutcome> {
+    return this.#once('R', DESKTOP);
+  }
+
   #once(id: Capture['id'], device: DeviceProfile): Promise<CaptureOutcome> {
     let taken = this.#taken.get(id);
     if (!taken) {
@@ -127,7 +140,10 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
         });
         await waitForReady(session, new StepRecorder(), readiness);
         await handleConsent(session.page).catch(() => undefined);
-        return recorder.finish(session, { id, url, response });
+        if (id !== 'I' && id !== 'R') return recorder.finish(session, { id, url, response });
+        const mark = recorder.mark();
+        const actions = await interact(session);
+        return recorder.finish(session, { id, url, response, interactions: { actions, ...mark } });
       },
       signal,
     );
