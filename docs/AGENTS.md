@@ -228,7 +228,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** when Largest Contentful Paint is poor, identifies the LCP element and the chain of resources it waits for, using the requests on the board.
 
-**Skills:** `performance-diagnosis`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `core-web-vitals` (addyosmani); `load-testing-safety` on verified targets only.
+**Skills:** `performance-diagnosis`, `lab-measurement-method`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `core-web-vitals` (addyosmani); `load-testing-safety` on verified targets only.
+
+**Measurement knowledge:** the agent states how far each number can be trusted: the preset and its throttling, the median and spread of the runs, and the machine's `benchmarkIndex`, since the 4× CPU slowdown is relative to the machine. It reports every run as a first visit, and never turns a lab score into a Core Web Vitals verdict.
 
 **References:** web.dev Core Web Vitals thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75); Lighthouse scoring documentation; Chrome UX Report documentation.
 

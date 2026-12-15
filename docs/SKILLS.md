@@ -60,6 +60,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | [`security-headers`](../skills/security-headers/SKILL.md) | `network` | OWASP header recommendations, disclosure headers and cookie flags |
 | [`privacy-signals`](../skills/privacy-signals/SKILL.md) | `network` | Cookies and third parties before and after a consent choice, compared with the ANPD guide |
 | [`performance-diagnosis`](../skills/performance-diagnosis/SKILL.md) | `performance` | Thresholds, lab versus field, LCP subparts, INP phases and layout shifts |
+| [`lab-measurement-method`](../skills/lab-measurement-method/SKILL.md) | `performance` | The Lighthouse score and its weights, the throttling presets, CPU calibration by `benchmarkIndex`, cold loads, variance, web-vitals in a scripted page, and what lab data cannot claim |
 | [`load-testing-safety`](../skills/load-testing-safety/SKILL.md) | `performance`, on verified targets only | Preconditions, limits and the safety stop |
 
 ### Judge and conditional
@@ -93,7 +94,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `console-triage` | | | | | ✓ | | | |
 | `framework-runtime-errors` | | | | | ◐ | | | |
 | `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
-| `performance-diagnosis` | | | | | | | ✓ | |
+| `performance-diagnosis`, `lab-measurement-method` | | | | | | | ✓ | |
 | `load-testing-safety` | | | | | | | ◐ | |
 | `site-rating-rubric` | | | | | | | | ✓ |
 | `ecommerce-quality` | | ◐ | | ◐ | | | | |
