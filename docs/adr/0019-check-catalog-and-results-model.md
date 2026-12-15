@@ -68,7 +68,7 @@ Each applicable check yields a `CheckResult`: the check ID, the status, the reas
 
 - **During the run**, the live view is a test status report: checks done against checks planned, per agent; what blocks progress (obstacles, waits for capacity); counts per status; critical failures as new risks; what is still planned.
 - **At the end**, the report is a test completion report: what ran, deviations from the plan (skipped scenarios, `inconclusive` checks, escalations), coverage per quality area, what blocked progress, and the risks that remain because something could not be checked.
-- Results are grouped by ISO/IEC 25010:2023 characteristic. Most fall under interaction capability (inclusivity, operability, user engagement), reliability (faultlessness), performance efficiency (time behaviour), flexibility (adaptability), security (confidentiality) and maintainability (testability).
+- Results are grouped by ISO/IEC 25010:2023 characteristic. Most fall under interaction capability (user assistance, the 2023 name for accessibility, plus inclusivity, operability and user engagement), reliability (faultlessness), performance efficiency (time behaviour), flexibility (adaptability), security (confidentiality) and maintainability (testability).
 
 ### 6. Exports
 
