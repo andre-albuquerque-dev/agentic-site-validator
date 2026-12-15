@@ -297,10 +297,38 @@ export const Observation = z.strictObject({
 });
 export type Observation = z.infer<typeof Observation>;
 
+/**
+ * What blocked an agent, so the lead answers with the matching directive
+ * (agents/lead.md, Supervise) instead of reading free text.
+ */
+export const HelpKind = z.enum([
+  /** A dialog or banner covers what the agent needs. */
+  'overlay',
+  /** The page never settles: the network or the DOM keeps changing. */
+  'unsettled',
+  /** An element disappeared or was re-rendered between two steps. */
+  'detached',
+  /** The same step failed twice in one browser context. */
+  'repeated-failure',
+  /** The site blocked or slowed the run: a bot challenge, HTTP 429 or 503. */
+  'blocked',
+  /** The agent's own budget ran out before it finished. */
+  'budget',
+  'other',
+]);
+export type HelpKind = z.infer<typeof HelpKind>;
+
 export const HelpRequest = z.strictObject({
   agentId: SpecialistId,
   reason: NonEmpty,
   attempt: z.int().positive(),
+  kind: HelpKind.optional(),
+  /** The scenario the agent was running, so a dead end skips it, not the whole agent. */
+  scenarioId: z.string().optional(),
+  /** Attempts the agent has left after this one: a retry needs at least one. */
+  attemptsLeft: z.int().nonnegative().optional(),
+  /** Check results the agent already reported, which a partial result keeps. */
+  checksReported: z.int().nonnegative().optional(),
 });
 export type HelpRequest = z.infer<typeof HelpRequest>;
 

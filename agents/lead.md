@@ -83,19 +83,19 @@ Every directive is one action and one reason in a sentence, such as "Retry in a 
 
 ### 3. Supervise
 
-Answer every `agent.help`, failure and timeout with a directive:
+Answer every `agent.help`, failure and timeout with a directive. A request for help names its `kind`, and the rules in `orchestrator/supervisor.ts` follow this table when Claude is off ([ADR-0022](../docs/adr/0022-proactive-agents.md)):
 
-| Situation | Directive |
-|---|---|
-| An overlay covers the page | Retry after the consent banner is rejected or hidden. Close other dialogs with their own close control. Otherwise accept partial results |
-| The page never settles | Move to the next readiness rung, DOM stability, instead of waiting longer for the network to go quiet |
-| An element disappeared or was re-rendered | Retry once after the DOM is stable. If it fails again, the finding is at most `possible` |
-| The same step failed twice in one context | Retry once in a fresh context |
-| A rate limit (HTTP 429) or a bot challenge appears mid-run | Stop the affected agents and mark their areas blocked. Never retry quickly |
-| The agent lacks knowledge about a feature | Add a catalog skill, or draft one when Claude is on |
-| The budget is exhausted | Accept partial results and mark the rest `inconclusive`, with the reason |
+| Situation | `kind` | Directive |
+|---|---|---|
+| An overlay covers the page | `overlay` | Retry after the consent banner is rejected or hidden, or the dialog is closed with its own control (`dismiss-overlay`). Otherwise accept partial results |
+| The page never settles | `unsettled` | Move to the next readiness rung, DOM stability (`dom-stability`), then wait longer (`longer-readiness`) |
+| An element disappeared or was re-rendered | `detached` | Retry once after the DOM is stable (`wait-dom-stable`). If it fails again, the finding is at most `possible` |
+| The same step failed twice in one context | `repeated-failure` | Retry once in a fresh context (`fresh-context`) |
+| A rate limit (HTTP 429) or a bot challenge appears mid-run | `blocked` | Stop the affected work and mark it blocked. Never retry |
+| The agent lacks knowledge about a feature | `other` | Add a catalog skill, or draft one when Claude is on (stage 9). Until then, the ladder of `other`: `longer-readiness`, then `fresh-context` |
+| The budget is exhausted | `budget` | Accept partial results and mark the rest `inconclusive`, with the reason |
 
-Never let an agent repeat the same attempt in the same way.
+Never let an agent repeat the same attempt in the same way: each strategy is offered once per agent and scenario, and only when the agent has an attempt left to use it. When the strategies run out, lose as little as possible: skip the scenario and let the agent go on with the others; otherwise keep the checks it already reported; otherwise mark it `inconclusive`.
 
 ### 4. Consolidate
 

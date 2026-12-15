@@ -179,6 +179,48 @@ describe('runValidation', () => {
     expect(result?.reason).toMatch(/^no alternative strategy left after 3 requests for help/);
   });
 
+  it('tells the lead what blocked the agent, in which scenario, and how many attempts it has left', async () => {
+    const dom = stub('dom', async (ctx) => {
+      const directive = await ctx.askHelp('the menu re-renders', { kind: 'detached', scenarioId: 'dom.seo' });
+      expect(directive.strategy).toBe('wait-dom-stable');
+      return clean();
+    });
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [dom] }));
+    const help = report.events.find((e) => e.type === 'agent.help');
+
+    expect(help?.payload).toEqual({
+      help: {
+        agentId: 'dom',
+        reason: 'the menu re-renders',
+        attempt: 1,
+        kind: 'detached',
+        scenarioId: 'dom.seo',
+        attemptsLeft: 2,
+        checksReported: 0,
+      },
+    });
+  });
+
+  it('spends follow-ups from the agent budget across attempts and records each one', async () => {
+    const granted: boolean[] = [];
+    const network = stub('network', (ctx) => {
+      granted.push(ctx.followUp(`reload, attempt ${String(ctx.attempt)}`), ctx.followUp('reload again'));
+      return ctx.attempt === 1 ? Promise.reject(new Error('page crashed')) : Promise.resolve(clean());
+    });
+    const budgets = { network: { timeMs: 60_000, maxAttempts: 2, maxFollowUps: 3 } };
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [network], budgets }));
+    const steps = agentResult(report, 'network')?.steps.filter((s) => s.name === 'follow-up');
+
+    expect(granted).toEqual([true, true, true, false]);
+    expect(steps?.map((s) => [s.attempt, s.status])).toEqual([
+      [1, 'passed'],
+      [1, 'passed'],
+      [2, 'passed'],
+      [2, 'skipped'],
+    ]);
+    expect(steps?.at(-1)?.note).toBe('reload again: the 3 follow-ups of the budget are spent');
+  });
+
   it('ends inconclusive when the retry budget runs out', async () => {
     const network = stub('network', () => Promise.reject(new Error('page crashed')));
     const report = await runValidation({ url: 'shop.example' }, deps({ agents: [network] }));
