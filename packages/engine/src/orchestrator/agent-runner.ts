@@ -26,6 +26,7 @@ import {
   type AgentResult,
   type Budget,
   type Directive,
+  type HelpRequest,
   type ResultStatus,
   type ScenarioRef,
   type SiteProfile,
@@ -54,12 +55,15 @@ export interface AgentContext {
   /** The lead's latest directive, if the agent asked for help. */
   readonly directive: Directive | undefined;
   /**
-   * Asks the lead for another strategy; resolves with its directive. After a
-   * `retry-alternative` directive, end the attempt by throwing: the next
-   * attempt receives the directive in `directive`. After `mark-inconclusive`,
-   * return an inconclusive output with the directive's reason.
+   * Asks the lead for another strategy; resolves with its directive. Say what
+   * blocked you (`kind`) and in which scenario, so the lead answers with the
+   * matching strategy and a dead end costs one scenario, not the agent. After
+   * `retry-alternative`, end the attempt by throwing: the next attempt receives
+   * the directive in `directive`. After `skip-scenario`, list the scenario as
+   * skipped with the reason and go on. After `accept-partial` or
+   * `mark-inconclusive`, return what you have with the directive's reason.
    */
-  askHelp(reason: string): Promise<Directive>;
+  askHelp(reason: string, about?: HelpAbout): Promise<Directive>;
   /**
    * Reports one check's result on one device as soon as it concludes
    * (ADR-0019): validated against the catalog, fingerprinted from `evidence`
@@ -70,6 +74,9 @@ export interface AgentContext {
    */
   check(report: CheckReport): CheckResult;
 }
+
+/** What blocked the agent, for a request for help. */
+export type HelpAbout = Pick<HelpRequest, 'kind' | 'scenarioId'>;
 
 /** What an agent reports for a check; the runner adds its ID and the fingerprint. */
 export type CheckReport = Omit<CheckResult, 'agentId' | 'fingerprint' | 'measurements' | 'findingIds'> &
@@ -219,7 +226,7 @@ class AgentRun {
       attempt,
       escalation: this.#escalation,
       directive: this.#directive,
-      askHelp: (reason) => Promise.resolve(this.#askHelp(reason, attempt)),
+      askHelp: (reason, about) => Promise.resolve(this.#askHelp(reason, attempt, about)),
       check: (report) => this.#check(report),
     };
     const startedAt = this.#run.clock.now();
@@ -253,9 +260,16 @@ class AgentRun {
   }
 
   /** Publishes the request for help and the lead's directive; the next attempt receives it. */
-  #askHelp(reason: string, attempt: number): Directive {
+  #askHelp(reason: string, attempt: number, about: HelpAbout = {}): Directive {
     const { bus, supervisor } = this.#run;
-    const help = { agentId: this.#agent.id, reason, attempt };
+    const help: HelpRequest = compact({
+      agentId: this.#agent.id,
+      reason,
+      attempt,
+      ...about,
+      attemptsLeft: this.#budget.maxAttempts - attempt,
+      checksReported: this.#checks.size,
+    });
     bus.publish('agent.help', this.#agent.id, { help });
     this.#directive = bus.publish('lead.directive', 'lead', {
       directive: supervisor.decide(help),

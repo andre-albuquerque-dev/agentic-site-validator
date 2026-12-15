@@ -179,6 +179,28 @@ describe('runValidation', () => {
     expect(result?.reason).toMatch(/^no alternative strategy left after 3 requests for help/);
   });
 
+  it('tells the lead what blocked the agent, in which scenario, and how many attempts it has left', async () => {
+    const dom = stub('dom', async (ctx) => {
+      const directive = await ctx.askHelp('the menu re-renders', { kind: 'detached', scenarioId: 'dom.seo' });
+      expect(directive.strategy).toBe('wait-dom-stable');
+      return clean();
+    });
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [dom] }));
+    const help = report.events.find((e) => e.type === 'agent.help');
+
+    expect(help?.payload).toEqual({
+      help: {
+        agentId: 'dom',
+        reason: 'the menu re-renders',
+        attempt: 1,
+        kind: 'detached',
+        scenarioId: 'dom.seo',
+        attemptsLeft: 2,
+        checksReported: 0,
+      },
+    });
+  });
+
   it('ends inconclusive when the retry budget runs out', async () => {
     const network = stub('network', () => Promise.reject(new Error('page crashed')));
     const report = await runValidation({ url: 'shop.example' }, deps({ agents: [network] }));

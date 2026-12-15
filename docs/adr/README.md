@@ -25,3 +25,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0019](0019-check-catalog-and-results-model.md) | A catalog of checks, each with an oracle and one of five statuses | Accepted |
 | [0020](0020-resource-aware-admission.md) | New work starts only when the machine can take it | Accepted |
 | [0021](0021-niche-knowledge-as-skills.md) | Each agent gets niche knowledge as skills of measurable signals | Accepted |
+| [0022](0022-proactive-agents.md) | Agents confirm, scope and ask for help by kind | Accepted |
