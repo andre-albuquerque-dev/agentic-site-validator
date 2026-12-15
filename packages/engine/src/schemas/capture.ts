@@ -19,6 +19,7 @@ export const CAPTURE_LIMITS = {
   interactive: 300,
   text: 500,
   screenshotBytes: 6 * 1024 ** 2,
+  interactions: 40,
 } as const;
 
 const Text = z.string().max(CAPTURE_LIMITS.text);
@@ -40,8 +41,8 @@ export type CapturedRequest = z.infer<typeof CapturedRequest>;
 const Box = { x: z.number(), y: z.number(), width: z.number(), height: z.number() };
 
 export const Capture = z.strictObject({
-  /** `A` (reconnaissance), `B` (reproduction) or `device:<id>`. */
-  id: z.string().regex(/^(A|B|device:[a-z0-9-]+)$/),
+  /** `A` (reconnaissance), `B` (reproduction), `I` (interactions), `R` (interactions replayed) or `device:<id>`. */
+  id: z.string().regex(/^(A|B|I|R|device:[a-z0-9-]+)$/),
   device: z.string(),
   url: z.string(),
   finalUrl: z.string(),
@@ -99,6 +100,29 @@ export const Capture = z.strictObject({
   }),
   /** The caps this capture reached, such as `requests` or `screenshot`. */
   capsReached: z.array(z.string()),
+  /**
+   * In an interaction capture (`I`, replayed as `R`): the safe actions taken
+   * after the page settled, and where the console, the page errors and the
+   * requests stood when they began, so analyzers tell the load's entries
+   * from the ones the actions caused.
+   */
+  interactions: z
+    .strictObject({
+      actions: z
+        .array(
+          z.strictObject({
+            action: z.enum(['scroll', 'hover', 'escape', 'resize', 'wait', 'click', 'type']),
+            outcome: z.enum(['done', 'refused', 'failed']),
+            detail: Text.optional(),
+            reason: Text.optional(),
+          }),
+        )
+        .max(CAPTURE_LIMITS.interactions),
+      consoleFrom: z.int().nonnegative(),
+      pageErrorsFrom: z.int().nonnegative(),
+      requestsFrom: z.int().nonnegative(),
+    })
+    .optional(),
 });
 export type CaptureData = z.infer<typeof Capture>;
 

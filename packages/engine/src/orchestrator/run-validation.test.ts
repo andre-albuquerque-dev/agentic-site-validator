@@ -363,15 +363,29 @@ describe('runValidation', () => {
 
   it('starts the next agent as soon as a slot frees, without waiting for a slow one', async () => {
     const log: string[] = [];
-    const timed = (id: SpecialistId, ms: number) =>
+    // console holds its slot until visual ends, so the order never depends on timers or machine load.
+    // A scheduler that made visual wait for console would leave console waiting until its fallback.
+    const { promise: visualEnd, resolve: visualEnded } = Promise.withResolvers<undefined>();
+    const fallback = setTimeout(() => {
+      visualEnded(undefined);
+    }, 5_000);
+    const timed = (id: SpecialistId, until: () => Promise<unknown>) =>
       stub(id, async () => {
         log.push(`start ${id}`);
-        await new Promise((r) => setTimeout(r, ms));
+        await until();
         log.push(`end ${id}`);
+        if (id === 'visual') visualEnded(undefined);
         return clean();
       });
-    const agents = [timed('console', 60), timed('network', 1), timed('dom', 1), timed('visual', 1)];
-    await runValidation({ url: 'shop.example' }, deps({ agents, clock: systemClock }));
+    const now = () => Promise.resolve();
+    const agents = [
+      timed('console', () => visualEnd),
+      timed('network', now),
+      timed('dom', now),
+      timed('visual', now),
+    ];
+    await runValidation({ url: 'shop.example' }, deps({ agents }));
+    clearTimeout(fallback);
 
     // visual (own-context) runs while console (shared-load) is still busy.
     expect(log.indexOf('end visual')).toBeLessThan(log.indexOf('end console'));

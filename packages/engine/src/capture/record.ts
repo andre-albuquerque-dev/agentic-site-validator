@@ -21,9 +21,16 @@ export interface FinishArgs {
   response: Response | null;
   /** The page's signals, when reconnaissance already read them. */
   signals?: PageSignals;
+  /** The safe actions taken after the page settled, with where the recording stood before them. */
+  interactions?: Capture['interactions'];
 }
 
+/** Where a recording stands: the console, page errors and requests recorded so far. */
+export type RecordingMark = Omit<NonNullable<Capture['interactions']>, 'actions'>;
+
 export interface PageRecorder {
+  /** Where the recording stands now, to tell what happens next from what came before. */
+  mark(): RecordingMark;
   finish(session: BrowserSession, args: FinishArgs): Promise<Capture>;
 }
 
@@ -65,7 +72,18 @@ class PageRecording implements PageRecorder {
     });
   }
 
-  async finish(session: BrowserSession, { id, url, response, signals }: FinishArgs): Promise<Capture> {
+  mark(): RecordingMark {
+    return {
+      consoleFrom: this.#console.length,
+      pageErrorsFrom: this.#pageErrors.length,
+      requestsFrom: this.#requests.length,
+    };
+  }
+
+  async finish(
+    session: BrowserSession,
+    { id, url, response, signals, interactions }: FinishArgs,
+  ): Promise<Capture> {
     const page = this.#page;
     const headers = await mainHeaders(response);
     const status = response?.status();
@@ -95,7 +113,7 @@ class PageRecording implements PageRecorder {
       layout,
       timing: await page.evaluate(readTiming).catch(() => ({})),
       capsReached: [...this.#caps],
-      ...optional({ screenshot }),
+      ...optional({ screenshot, interactions }),
     };
   }
 

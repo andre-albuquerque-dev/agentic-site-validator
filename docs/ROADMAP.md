@@ -12,7 +12,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 2 | Tooling and CI | Done |
 | 3 | Engine core | Done |
 | 4 | Browser layer and fixture site | Done |
-| 5 | `console` and `network` agents | Planned |
+| 5 | `console` and `network` agents | In progress |
 | 6 | `visual` and `responsive` agents | Planned |
 | 7 | `dom` agent | Planned |
 | 8 | `performance` agent | Planned |
@@ -118,6 +118,13 @@ Delivered in six pull requests, each reviewable on its own:
 From stage 5 on, each agent is written as analyzers over captures plus drivers for its live scenarios ([ADR-0018](adr/0018-capture-once-analyze-many.md)), and delivers its checks in `docs/CHECKS.md`, each with a fixture page that passes it and one that fails it ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
 
 ## 5. `console` and `network` agents
+
+Delivered in two pull requests:
+
+| Part | Delivers |
+|---|---|
+| 5a | The `console` agent: errors on load, after the safe interactions (capture `I`, replayed as `R`), hydration mismatches and third-party errors, each confirmed on a second load |
+| 5b | The `network` agent |
 
 **Accepted when:** each finds every seeded defect in its area, reports nothing on the clean page, and marks a defect `confirmed` only after it reproduces on a second load. Each runs the scenarios its brief selects and reports the skipped ones with the reason, and `console.interaction-smoke` catches an error that appears only after a click.
 
