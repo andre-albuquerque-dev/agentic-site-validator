@@ -56,6 +56,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | [`console-triage`](../skills/console-triage/SKILL.md) | `console` | What console entries mean, how to confirm and explain them |
 | [`framework-runtime-errors`](../skills/framework-runtime-errors/SKILL.md) | `console`, when the profile names a framework or jQuery | Minified React codes, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks lost in a deploy, development builds in production, jQuery load order and Migrate |
 | [`network-triage`](../skills/network-triage/SKILL.md) | `network` | Failure classes, what is not a failure, API health, weight and speed |
+| [`http-delivery`](../skills/http-delivery/SKILL.md) | `network` | Cache policies under RFC 9111, cache hits at CDNs, compression, redirect codes and hops, the protocol a run can see, CDN and firewall fingerprints, problem details and GraphQL over HTTP |
 | [`security-headers`](../skills/security-headers/SKILL.md) | `network` | OWASP header recommendations, disclosure headers and cookie flags |
 | [`privacy-signals`](../skills/privacy-signals/SKILL.md) | `network` | Cookies and third parties before and after a consent choice, compared with the ANPD guide |
 | [`performance-diagnosis`](../skills/performance-diagnosis/SKILL.md) | `performance` | Thresholds, lab versus field, LCP subparts, INP phases and layout shifts |
@@ -91,7 +92,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `search-testing` | | ◐ | | ◐ | | ◐ | | |
 | `console-triage` | | | | | ✓ | | | |
 | `framework-runtime-errors` | | | | | ◐ | | | |
-| `network-triage`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
+| `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
 | `performance-diagnosis` | | | | | | | ✓ | |
 | `load-testing-safety` | | | | | | | ◐ | |
 | `site-rating-rubric` | | | | | | | | ✓ |

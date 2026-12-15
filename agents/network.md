@@ -3,7 +3,7 @@ id: network
 name: Network agent
 role: specialist
 area: network
-version: 2
+version: 3
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -29,6 +29,7 @@ skills:
     - defect-reporting
     - exploratory-heuristics
     - network-triage
+    - http-delivery
     - security-headers
     - privacy-signals
     - systematic-troubleshooting
@@ -61,6 +62,7 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 - **Failures:** DNS, connection, TLS, timeout, CORS, HTTP 4xx and 5xx, GraphQL `errors` inside a `200` response, and JSON that does not parse. `network-triage` explains each and how to tell them apart.
 - **Whose request:** the registrable domain decides first party or third party. A failing third party that feeds a first-party feature, such as a payment widget or a search service, is reported in terms of that feature.
 - **Weight and speed:** time to first byte, total time, transferred and decoded sizes, compression of text responses, caching of static assets, and the HTTP protocol version.
+- **Delivery,** in `http-delivery`: what each `Cache-Control` policy means under RFC 9111 and which one fits a hashed file, the HTML document or a response that sets a cookie; whether a CDN served a response from its cache; redirect status codes and hops; the CDN or firewall behind a response, so an edge block is reported as blocked, never as the site failing. Runs never use HTTP/3, so its support is read from `alt-svc`.
 - **Headers:** the OWASP Secure Headers Project's recommendations, and the headers that reveal software versions, in `security-headers`.
 - **Privacy signals:** cookies and third-party domains present before any consent choice, and what the consent banner offers, compared with the ANPD's cookie guide, in `privacy-signals`. These are signals for review, never a legal verdict.
 

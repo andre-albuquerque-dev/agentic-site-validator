@@ -204,7 +204,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** a failed `GET` is re-observed on a second page load. Requests are never replayed, so nothing that changes data is ever sent twice. A request aborted by the network guard during an interaction is reported as blocked by the safety policy, not as a failure.
 
-**Skills:** `network-triage`, `security-headers`, `privacy-signals`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `best-practices` (addyosmani); `search-testing` when the page has search.
+**Skills:** `network-triage`, `http-delivery`, `security-headers`, `privacy-signals`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `best-practices` (addyosmani); `search-testing` when the page has search.
+
+**Delivery knowledge:** the agent judges cache policies by RFC 9111 (a year and `immutable` for hashed files, revalidation for HTML, nothing shared for responses that set cookies), tells cache hits from misses by `Cache-Status` and each CDN's header, explains redirects by their RFC 9110 status codes, and names the CDN or firewall behind a response, so a `403` from the edge is reported as a block, not a site failure.
 
 **References:** MDN HTTP status codes; web.dev guidance on caching and text compression.
 
