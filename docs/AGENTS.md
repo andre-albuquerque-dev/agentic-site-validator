@@ -162,7 +162,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Scenarios:** `dom.core` and `dom.seo` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items`, `dom.in-page-links` and `dom.search` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting.
 
-**Skills:** `testability-selectors` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+**Skills:** `testability-selectors`, `semantic-html-aria` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
 
 **References:** Playwright locators and best practices; Testing Library query priority; WAI-ARIA Authoring Practices.
 
