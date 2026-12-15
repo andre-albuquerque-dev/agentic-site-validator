@@ -218,7 +218,29 @@ describe('runValidation', () => {
       [2, 'passed'],
       [2, 'skipped'],
     ]);
-    expect(steps?.at(-1)?.note).toBe('reload again: the 3 follow-ups of the budget are spent');
+    expect(steps?.at(-1)?.note).toBe('reload again: no follow-up left (budget: 3)');
+  });
+
+  it('charges one follow-up per load, however many checks it confirms', async () => {
+    const granted: boolean[] = [];
+    const consoleStub = stub('console', (ctx) => {
+      granted.push(
+        ctx.followUp('confirm console.no-errors', 'B'),
+        ctx.followUp('confirm console.no-hydration-errors', 'B'),
+        ctx.followUp('confirm console.no-interaction-errors', 'R'),
+        ctx.followUp('confirm console.third-party-errors', 'B'),
+      );
+      return Promise.resolve(clean());
+    });
+    const budgets = { console: { timeMs: 60_000, maxAttempts: 1, maxFollowUps: 1 } };
+    const report = await runValidation({ url: 'shop.example' }, deps({ agents: [consoleStub], budgets }));
+    const steps = agentResult(report, 'console')?.steps.filter((s) => s.name === 'follow-up');
+
+    expect(granted).toEqual([true, true, false, true]);
+    expect(steps?.map((s) => [s.status, s.note])).toEqual([
+      ['passed', 'confirm console.no-errors (capture B) (follow-up 1 of 1)'],
+      ['skipped', 'confirm console.no-interaction-errors (capture R): no follow-up left (budget: 1)'],
+    ]);
   });
 
   it('ends inconclusive when the retry budget runs out', async () => {
