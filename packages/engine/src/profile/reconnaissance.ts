@@ -11,8 +11,10 @@ import { handleConsent, type ConsentOutcome } from '../browser/consent.ts';
 import { DESKTOP } from '../browser/devices.ts';
 import { escalateReadiness, waitForReady } from '../browser/readiness.ts';
 import type { BrowserSession } from '../browser/session.ts';
+import { recordPage } from '../capture/record.ts';
 import { errorMessage } from '../core/errors.ts';
 import type { StepRecorder } from '../resilience/step-recorder.ts';
+import type { Capture } from '../schemas/capture.ts';
 import type { ProfileEvidence, SiteProfile } from '../schemas/contract.ts';
 import { buildProfile, siteOf } from './classify.ts';
 import type { ObservedFeature } from './probes.ts';
@@ -27,6 +29,8 @@ export interface ReconContext {
   steps: StepRecorder;
   /** Tried once when `url` cannot be reached, only when the user typed no scheme (ADR-0010). */
   fallback?: URL | undefined;
+  /** Receives capture A, recorded from this same load (ADR-0018). */
+  capture?: ((capture: Capture) => void) | undefined;
 }
 
 export type Reconnaissance = (url: URL, context: ReconContext) => Promise<SiteProfile>;
@@ -50,6 +54,7 @@ async function survey(
   const { page } = session;
   const readiness = escalateReadiness(context.escalation);
   const requests = trackRequests(page);
+  const recorder = context.capture ? recordPage(page) : undefined;
   const { response, observed } = await navigate(page, url, {
     context,
     pool,
@@ -60,6 +65,14 @@ async function survey(
     .run('recon.consent', () => handleConsent(page))
     .catch((): ConsentOutcome => ({ action: 'none' }));
   const signals = await readSignals(page);
+  if (recorder && context.capture) {
+    const keep = context.capture;
+    await context.steps
+      .run('recon.capture', async () => {
+        keep(await recorder.finish(session, { id: 'A', url: url.href, response, signals }));
+      })
+      .catch(() => undefined);
+  }
   const finalUrl = page.url();
   const counted = requests.summary(finalUrl);
   return buildProfile({

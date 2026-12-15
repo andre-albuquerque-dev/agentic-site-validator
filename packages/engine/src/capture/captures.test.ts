@@ -1,0 +1,156 @@
+/**
+ * Captures with real browsers against the fixture site (ADR-0018): what a
+ * capture records and leaves out, one load per capture, obstacles, the site
+ * slowing the run down, and a whole run within ten loads of the page.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BrowserPool } from '../browser/browser-pool.ts';
+import { DEVICE_IDS } from '../browser/devices.ts';
+import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner.ts';
+import { runValidation } from '../orchestrator/run-validation.ts';
+import { createReconnaissance } from '../profile/reconnaissance.ts';
+import { Redactor } from '../safety/redaction.ts';
+import type { AgentOutput, SpecialistId } from '../schemas/contract.ts';
+import { FixtureSite } from '../testing/fixture-site.ts';
+import { IDLE_MACHINE } from '../testing/idle-machine.ts';
+import { Captures, createCapturer, unavailableReason, type CaptureOutcome } from './captures.ts';
+import { TargetLoads } from './politeness.ts';
+
+let site: FixtureSite;
+let pool: BrowserPool;
+
+beforeAll(async () => {
+  site = await FixtureSite.start();
+  pool = await BrowserPool.start({ allowLocal: true, machine: IDLE_MACHINE });
+  await pool.warmUp('chromium', 'webkit');
+});
+afterAll(async () => {
+  await pool.close();
+  await site.close();
+});
+
+const storeFor = (path: string, loads = new TargetLoads()) =>
+  new Captures({ url: site.url(path), loads, redactor: new Redactor(), take: createCapturer(pool) });
+
+const captured = (outcome: CaptureOutcome) => {
+  if ('unavailable' in outcome) throw new Error(outcome.unavailable);
+  return outcome.capture;
+};
+
+const pageLoads = (path: string) => site.hits.filter((h) => h.path.split('?')[0] === path).length;
+
+describe('a capture', () => {
+  it('records the load, the console, the errors, the layout and the screenshot', async () => {
+    const capture = captured(await storeFor('/defects.html').reproduction());
+    expect(capture).toMatchObject({ id: 'B', device: 'desktop-24', status: 200 });
+    expect(capture.blocked).toBeUndefined();
+    expect(capture.console).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ level: 'error', text: 'Failed to render widget: missing config' }),
+        expect.objectContaining({ level: 'warning', text: 'Deprecated API used' }),
+      ]),
+    );
+    expect(capture.pageErrors).toEqual([{ message: 'Uncaught widget failure' }]);
+    const status = (path: string) => capture.requests.find((r) => r.url.endsWith(path))?.status;
+    expect([status('/assets/missing.png'), status('/api/missing'), status('/assets/pixel.svg')]).toEqual([
+      404, 404, 200,
+    ]);
+    const broken = capture.layout.images.find((i) => i.src.endsWith('/assets/missing.png'));
+    // A broken image settles with no natural size; Chromium draws its alt text instead.
+    expect(broken).toMatchObject({ complete: true, naturalWidth: 0, naturalHeight: 0 });
+    expect(capture.dom.aria).toContain('heading "A page with known defects"');
+    expect(capture.screenshot?.png.subarray(1, 4).toString()).toBe('PNG');
+    expect(capture.headers['content-type']).toContain('text/html');
+  });
+
+  it('keeps no form value, textarea text or inline script body, but keeps structured data', async () => {
+    const { dom } = captured(await storeFor('/defects.html').reproduction());
+    expect(dom.html).not.toContain('maria.silva@example.com');
+    expect(dom.html).not.toContain('private note');
+    expect(dom.html).not.toContain('inline-script-secret');
+    expect(dom.html).toContain('"@type": "WebPage"');
+  });
+
+  it('is taken once per device, emulates that device, and is redacted before agents read it', async () => {
+    const before = pageLoads('/defects.html');
+    const store = storeFor('/defects.html?email=maria.silva@example.com');
+    const [first, second] = await Promise.all([store.device('iphone-17'), store.device('iphone-17')]);
+    expect(first).toBe(second);
+    expect(pageLoads('/defects.html') - before).toBe(1);
+    const capture = captured(first);
+    expect(capture).toMatchObject({ id: 'device:iphone-17', device: 'iphone-17' });
+    expect(capture.layout.viewportWidth).toBeLessThan(500);
+    // The 1400 px strip overflows a phone, which a desktop capture cannot show.
+    expect(capture.layout.documentWidth).toBeGreaterThan(capture.layout.viewportWidth);
+    expect(capture.url).not.toContain('maria.silva');
+  });
+
+  it('marks a capture that meets an obstacle, and stops new loads after two in a row', async () => {
+    const store = storeFor('/challenge.html?status=403');
+    const first = await store.device('desktop-24');
+    expect(unavailableReason(first)).toMatch(/^capture device:desktop-24 met an obstacle \(bot-challenge: /);
+    await store.reproduction();
+    expect(unavailableReason(await store.device('ipad-air-5'))).toMatch(
+      /^no new loads: two loads in a row met an obstacle/,
+    );
+  });
+
+  it("waits for a 429's Retry-After before the next load, and stops new loads at the second", async () => {
+    const store = storeFor('/clean.html?status=429&retry-after=1');
+    const started = Date.now();
+    await store.reproduction();
+    await store.device('desktop-24');
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
+    expect(unavailableReason(await store.device('ipad-air-5'))).toBe(
+      'no new loads: the site asked us to slow down',
+    );
+  });
+});
+
+describe('a whole run', () => {
+  const clean = (): AgentOutput => ({
+    status: 'passed',
+    findings: [],
+    metrics: {},
+    coverage: { scenariosRun: [], scenariosSkipped: [], capsReached: [] },
+  });
+  /** An agent that reads captures the way analyzers will, without a live session. */
+  const reader = (id: SpecialistId, read: (ctx: AgentContext) => Promise<unknown>): SpecialistAgent => ({
+    id,
+    run: async (ctx) => {
+      await read(ctx);
+      return clean();
+    },
+  });
+
+  it('loads the page at most ten times with no interactive scenario and no performance agent', async () => {
+    const before = pageLoads('/defects.html');
+    const seenA: string[] = [];
+    const outcomes: string[] = [];
+    const everyDevice = async (ctx: AgentContext) => {
+      const all = await Promise.all(DEVICE_IDS.map((d) => ctx.captures.device(d)));
+      outcomes.push(...all.map((o) => unavailableReason(o) ?? 'ok'));
+    };
+    const report = await runValidation(
+      { url: site.url('/defects.html'), options: { allowLocal: true } },
+      {
+        recon: createReconnaissance(pool),
+        capture: createCapturer(pool),
+        machine: IDLE_MACHINE,
+        agents: [
+          reader('console', async (ctx) => {
+            seenA.push(ctx.captures.a?.id ?? 'none');
+            await ctx.captures.reproduction();
+          }),
+          reader('network', (ctx) => ctx.captures.reproduction()),
+          reader('responsive', everyDevice),
+          reader('visual', everyDevice),
+        ],
+      },
+    );
+    expect(report.status).toBe('completed');
+    expect(seenA).toEqual(['A']);
+    // Reconnaissance (A), one reproduction (B) and eight devices.
+    expect(pageLoads('/defects.html') - before).toBe(10);
+  }, 60_000);
+});

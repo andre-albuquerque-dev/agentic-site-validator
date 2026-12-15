@@ -11,6 +11,15 @@ export * from './schemas/report.ts';
 export { runValidation, RECON_ATTEMPTS, RECON_TIMEOUT_MS } from './orchestrator/run-validation.ts';
 export type { EngineDependencies, RunRequest } from './orchestrator/run-validation.ts';
 export { createReconnaissance, type ReconContext, type Reconnaissance } from './profile/reconnaissance.ts';
+export {
+  Captures,
+  createCapturer,
+  unavailableReason,
+  type CaptureOutcome,
+  type CaptureReader,
+  type TakeCapture,
+} from './capture/captures.ts';
+export { Capture, type CaptureData } from './schemas/capture.ts';
 export type { AgentContext, SpecialistAgent } from './orchestrator/agent-runner.ts';
 export { timelineFromLog } from './report/timeline.ts';
 export { consolidate } from './report/incidents.ts';

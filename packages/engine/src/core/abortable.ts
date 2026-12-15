@@ -22,3 +22,24 @@ export function abortable<T>(promise: Promise<T>, signal: AbortSignal, reason: (
       });
   });
 }
+
+/** Resolves after `ms`, or rejects with the signal's reason as soon as it aborts. */
+export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const reason = () =>
+      signal?.reason instanceof Error ? signal.reason : new Error('aborted while waiting');
+    if (signal?.aborted) {
+      reject(reason());
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(reason());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}

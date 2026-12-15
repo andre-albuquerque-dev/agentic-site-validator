@@ -83,7 +83,12 @@ export class FixtureSite {
       const status = Number(url.searchParams.get('status') ?? 200);
       void (endpoint ? endpoint(url) : serveFile(url.pathname, status)).then(
         ({ status, type, body, headers }) => {
-          res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...headers }).end(body);
+          // `?retry-after=N` adds the header, so a page can ask the tool to slow down (ADR-0018).
+          const retryAfter = url.searchParams.get('retry-after');
+          const extra = retryAfter === null ? {} : { 'retry-after': retryAfter };
+          res
+            .writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...extra, ...headers })
+            .end(body);
         },
       );
     });

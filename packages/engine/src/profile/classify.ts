@@ -40,9 +40,12 @@ const DOCS_GENERATORS = /^(docusaurus|mkdocs|sphinx|vitepress|vuepress|gitbook|d
 const STORE_TYPES = new Set(['Product', 'ProductGroup', 'Offer', 'AggregateOffer']);
 const ARTICLE_TYPES = new Set(['Article', 'NewsArticle', 'BlogPosting', 'Report', 'ScholarlyArticle']);
 
+/** What the obstacle rules read: enough to run them on any capture, not only reconnaissance (ADR-0018). */
+export type ObstacleInput = Pick<ProfileInput, 'status' | 'redirects' | 'signals'>;
+
 interface ObstacleRule {
   kind: string;
-  test: (input: ProfileInput) => string | undefined;
+  test: (input: ObstacleInput) => string | undefined;
 }
 
 const words = (s: PageSignals) => `${s.title}\n${s.text}`;
@@ -100,7 +103,7 @@ const OBSTACLES: readonly ObstacleRule[] = [
   },
 ];
 
-export function obstacleOf(input: ProfileInput): Blocked | undefined {
+export function obstacleOf(input: ObstacleInput): Blocked | undefined {
   for (const { kind, test } of OBSTACLES) {
     const reason = test(input);
     if (reason) return { kind, reason };
