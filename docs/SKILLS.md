@@ -109,7 +109,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|
@@ -169,11 +169,15 @@ These are adapted rather than loaded because they are written for a different se
 |---|---|
 | [Heuristic Test Strategy Model](https://developsense.com/htsm) v6.0, James Bach. Cited by name; no text copied, since it carries no license | `exploratory-heuristics` |
 | [FEW HICCUPPS](https://developsense.com/blog/2012/07/few-hiccupps), Michael Bolton | `exploratory-heuristics`, `defect-reporting` |
-| [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), Jakob Nielsen | `exploratory-heuristics`, `interface-guidelines` |
+| [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), Jakob Nielsen | `exploratory-heuristics`, `interface-guidelines`, `ux-heuristics` |
 | [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | `defect-reporting`, `site-rating-rubric` |
 | [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) and the [ANPD cookie guide](https://www.gov.br/anpd/pt-br/documentos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf) | `privacy-guard`, `privacy-signals` |
 | Brazilian consumer law: [Lei 10.962/2004](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l10.962.htm), [Decreto 7.962/2013](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm) and the [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) | `ecommerce-quality` |
 | WCAG 2.2, WAI-ARIA APG, WHATWG HTML, MDN, web.dev, Playwright and Testing Library documentation | The specialist skills |
+| [Laws of UX](https://lawsofux.com/), Jon Yablonski, and [deceptive patterns](https://www.deceptive.design/types), Harry Brignull | `ux-heuristics` |
+| IETF RFCs 8246, 9110, 9111, 9211 and 9457; CDN documentation (Cloudflare, CloudFront, Fastly, Vercel, Netlify, Azure, Google Cloud) | `http-delivery` |
+| Lighthouse documentation and source, and the [web-vitals](https://github.com/GoogleChrome/web-vitals) library | `lab-measurement-method` |
+| Framework documentation and source code: React, Next.js, Vue, Nuxt, Angular, Svelte, jQuery Migrate and WordPress | `framework-runtime-errors`, `nextjs-signals`, `wordpress-signals` |
 
 ## Development time
 
