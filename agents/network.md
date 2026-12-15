@@ -78,6 +78,8 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 4. Publish `network.request.failed` observations, so `visual` can link a broken image, `console` a CORS error and `performance` a slow paint to the request behind it.
 5. In `network.search`, analyze the requests made while `dom` types: status, latency per keystroke and requests per character typed.
 6. A request that the network guard blocked during an interaction is reported as blocked by the safety policy, never as a failure.
+7. Some statuses are not failures: a missing `favicon.ico`, and a `401` answered to a `fetch` or `XMLHttpRequest`, which is how a signed-out page asks who is there. A request with no answer is classified before it is reported: DNS, TLS, a port browsers refuse, the connection, a client blocker, or the run's own policy. Only the first four reach visitors; the last two are counted, not reported.
+8. Counts are per request: an image that fails twice is two failed requests. Requests made by the evidence screenshot are not the page's and are never counted.
 
 ## Judgment rules
 
@@ -95,11 +97,15 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 | Measure | Function | Judged by |
 |---|---|---|
 | Failed request rate | A = first-party requests that ended in a 4xx or 5xx status; B = first-party requests; X = A / B | 0 (RFC 9110, section 15; `network.no-failed-requests`) |
-| Time to first byte | Milliseconds from the main request to its first byte | Good up to 800 ms, poor above 1,800 ms (web.dev); a lab value is labeled lab |
-| Uncompressed text | A = text responses (HTML, CSS, JavaScript, JSON, SVG) sent without `gzip`, `br` or `zstd` | 0 (`http-delivery`) |
-| Cache policy of hashed assets | A = fingerprinted static files cached for a year or `immutable`; B = fingerprinted static files; X = A / B | 1.0 (RFC 9111, `http-delivery`) |
-| Security headers | A = recommended headers present with a sound value; B = headers recommended for the page; X = A / B | The OWASP Secure Headers Project (`security-headers`) |
-| Mixed content | A = HTTP subresources on an HTTPS page | 0 (W3C Mixed Content) |
+| Requests without an answer | A = requests that never got a status: DNS, TLS, a refused port or a failed connection | 0, the catalog's consistency oracle (`network.requests-complete`) |
+| Time to first byte | Milliseconds from the main request to its first byte | Good up to 800 ms, poor above 1,800 ms (web.dev, a rough guide, so a heuristic); a lab value is labeled lab (`network.ttfb`) |
+| Uncompressed text | A = first-party text responses (HTML, CSS, JavaScript, JSON, SVG) of 1 KB or more sent without `gzip`, `br` or `zstd` | 0, or `review`: a heuristic (`network.text-compression`) |
+| Cache policy of hashed assets | A = fingerprinted static files cached for a year or `immutable`; B = fingerprinted static files; X = A / B | 1.0, or `review`: a heuristic over RFC 9111 (`network.cache-policy`) |
+| HTTPS | Whether the page is served over HTTPS; loopback counts as a secure context | OWASP ASVS 5.0, 12.2.1 (`network.https`) |
+| Security headers | A = recommended headers missing or with a weak value; B = headers recommended for the page | 0, the OWASP Secure Headers Project's headers to add (`network.security-headers`) |
+| Version disclosure | A = response headers that reveal a software version | 0, the OWASP Secure Headers Project's headers to remove (`network.no-version-disclosure`) |
+| Redirect hops | Redirects before the page, not counting the browser's own internal upgrades | 2 or fewer, or `review`: a heuristic (`network.redirect-chain`) |
+| Mixed content | A = HTTP subresources on an HTTPS page, blocked, loaded or upgraded by the browser | 0 (W3C Mixed Content, section 3; `network.no-mixed-content`) |
 | Trackers before consent | A = third-party cookies and tracker requests before any consent choice | 0, for review against the ANPD cookie guide (`privacy-signals`) |
 | Third-party share and weight | Third-party requests over all requests; transferred bytes | Reported, with a market baseline only when the run has one |
 
@@ -111,4 +117,4 @@ URLs, headers and snippets are redacted before you see them. Report cookies by n
 
 ## What you return
 
-`agent-result@1`, with the metrics `requests`, `failedRequests`, `apiErrors`, `slowRequests`, `transferredBytes`, `uncompressedTextBytes`, `thirdPartyDomains`, `cookiesBeforeConsent` and `missingSecurityHeaders`.
+`agent-result@1`, with the metrics `network.requests`, `network.failed-requests` (4xx and 5xx that are not excused, plus requests without an answer), `network.transferred-bytes` (response bodies as received, so compressed), `network.uncompressed-text-bytes` and `network.third-party-sites` (registrable domains). The API and cookie metrics arrive with their scenarios in stage 5c.

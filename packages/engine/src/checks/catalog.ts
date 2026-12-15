@@ -193,7 +193,7 @@ export const CHECKS: readonly CheckDefinition[] = [
     verifies: 'Every request the page makes reaches a server and gets an answer',
     oracle: {
       kind: 'consistency',
-      rule: 'a resource the page asks for is reachable: no DNS, connection or TLS failure',
+      rule: 'a resource the page asks for is reachable: no DNS, connection or TLS failure, and no port browsers refuse',
     },
     quality: { characteristic: 'reliability', subcharacteristic: 'availability' },
     threshold: { metric: 'failed connections', unit: 'count', direction: 'at-most', pass: 0 },

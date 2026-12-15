@@ -130,6 +130,7 @@ describe('network.requests-complete', () => {
     [{ failure: 'A server with the specified hostname could not be found.' }, 'dns'],
     [{ failure: 'net::ERR_CERT_DATE_INVALID' }, 'tls'],
     [{ failure: 'net::ERR_CONNECTION_REFUSED' }, 'connection'],
+    [{ failure: 'net::ERR_UNSAFE_PORT' }, 'bad-port'],
     [{ failure: 'net::ERR_BLOCKED_BY_CLIENT' }, 'policy'],
     [{ failure: 'net::ERR_ABORTED', refusal: 'cdn.gone.example could not be resolved' }, 'cancelled'],
     [{ failure: 'mixed-content' }, 'mixed-content'],

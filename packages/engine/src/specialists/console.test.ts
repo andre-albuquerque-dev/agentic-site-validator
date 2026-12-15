@@ -6,18 +6,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
-import { Captures, createCapturer } from '../capture/captures.ts';
-import { TargetLoads } from '../capture/politeness.ts';
-import { systemClock } from '../core/clock.ts';
-import { EventBus } from '../messaging/event-bus.ts';
-import { EvidenceBoard } from '../messaging/evidence-board.ts';
-import { runAgent } from '../orchestrator/agent-runner.ts';
-import { Supervisor } from '../orchestrator/supervisor.ts';
-import { createReconnaissance } from '../profile/reconnaissance.ts';
-import { StepRecorder } from '../resilience/step-recorder.ts';
-import { ResourceGuard } from '../safety/resource-guard.ts';
-import type { Capture } from '../schemas/capture.ts';
 import type { AgentResult, Budget } from '../schemas/contract.ts';
+import { runOnPage } from '../testing/agent-harness.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 import { consoleAgent } from './console.ts';
@@ -39,46 +29,8 @@ const ALL = ['console.core', 'console.interaction-smoke', 'console.hydration', '
 const loads = (path: string) => site.hits.filter((h) => h.path.split('?')[0] === path).length;
 
 /** Reconnaissance, then the console agent alone, with the scenarios given as its plan. */
-async function runConsole(path: string, scenarios = ALL, budget?: Budget): Promise<AgentResult> {
-  const url = site.url(path);
-  let captureA: Capture | undefined;
-  const profile = await createReconnaissance(pool)(new URL(url), {
-    signal: AbortSignal.timeout(30_000),
-    escalation: 0,
-    steps: new StepRecorder(),
-    capture: (capture) => (captureA = capture),
-  });
-  const bus = new EventBus('run-console');
-  const captures = new Captures({
-    url,
-    loads: new TargetLoads(),
-    redactor: bus.redactor,
-    take: createCapturer(pool),
-  });
-  if (captureA) captures.setA(captureA);
-  return runAgent(consoleAgent, {
-    bus,
-    board: new EvidenceBoard(bus),
-    guard: new ResourceGuard(undefined, IDLE_MACHINE),
-    supervisor: new Supervisor(),
-    clock: systemClock,
-    profile,
-    captures,
-    plan: {
-      agents: [
-        {
-          agentId: 'console',
-          concurrency: 'shared-load',
-          reason: 'test',
-          scenarios: scenarios.map((id) => ({ id, reason: 'test' })),
-          skippedScenarios: [],
-        },
-      ],
-      skipped: [],
-    },
-    ...(budget ? { budgets: { console: budget } } : {}),
-  });
-}
+const runConsole = (path: string, scenarios = ALL, budget?: Budget): Promise<AgentResult> =>
+  runOnPage({ pool, agent: consoleAgent, url: site.url(path), scenarios, ...(budget ? { budget } : {}) });
 
 const statusOf = (result: AgentResult) => Object.fromEntries(result.checks.map((c) => [c.checkId, c.status]));
 const titles = (result: AgentResult) =>

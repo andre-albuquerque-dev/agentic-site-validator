@@ -122,7 +122,7 @@ export function analyzeFailedRequests(capture: CaptureData): Analysis {
 
 // ---------------------------------------------------------------- requests with no answer
 
-type Failure = 'dns' | 'connection' | 'tls' | 'mixed-content' | 'policy' | 'cancelled';
+type Failure = 'dns' | 'connection' | 'tls' | 'bad-port' | 'mixed-content' | 'policy' | 'cancelled';
 
 /**
  * Why a request got no answer. After what the browser decided itself, the
@@ -140,6 +140,7 @@ export function failureOf(r: CapturedRequest): Failure | undefined {
     return /could not be resolved|has no addresses/.test(r.refusal) ? 'dns' : 'policy';
   if (/NAME_NOT_RESOLVED|NAME_RESOLUTION|hostname could not be found/i.test(text)) return 'dns';
   if (/CERT|SSL|TLS/i.test(text)) return 'tls';
+  if (/UNSAFE_PORT/i.test(text)) return 'bad-port';
   return 'connection';
 }
 
@@ -159,9 +160,18 @@ const UNREACHABLE = {
     says: 'The secure connection could not be set up: usually a certificate problem.',
     fix: 'Renew or fix the certificate of this host.',
   },
+  'bad-port': {
+    label: 'Port blocked by browsers',
+    says: "Browsers refuse to connect to this port, one of the Fetch Standard's bad ports, so no visitor gets this resource.",
+    fix: 'Serve the resource on a standard port such as 443, or remove the reference.',
+  },
 } as const;
 
-/** `network.requests-complete`: requests that never got an answer, by DNS, connection or TLS failure. */
+/** A failure that leaves the request with no answer at all, for `network.requests-complete`. */
+const isUnanswered = (failure: Failure | undefined): failure is keyof typeof UNREACHABLE =>
+  failure !== undefined && failure in UNREACHABLE;
+
+/** `network.requests-complete`: requests that never got an answer: DNS, connection, TLS or a port browsers refuse. */
 export function analyzeIncompleteRequests(capture: CaptureData): Analysis {
   const check = checks.complete;
   const blocked = obstructed(check, capture);
@@ -169,7 +179,7 @@ export function analyzeIncompleteRequests(capture: CaptureData): Analysis {
   const party = partyOf(capture);
   const failed = capture.requests.flatMap((r) => {
     const failure = failureOf(r);
-    return failure === 'dns' || failure === 'connection' || failure === 'tls' ? [{ r, failure }] : [];
+    return isUnanswered(failure) ? [{ r, failure }] : [];
   });
   const problems = distinct(failed, ({ r }) => describe(r)).map(({ r, failure }): Problem => {
     const { label, says, fix } = UNREACHABLE[failure];
@@ -436,9 +446,7 @@ export function networkMetrics(capture: CaptureData | undefined): Record<string,
   if (!capture) return {};
   const party = partyOf(capture);
   const failed = capture.requests.filter(
-    (r) =>
-      (r.status !== undefined && r.status >= 400 && !excused(r)) ||
-      ['dns', 'connection', 'tls'].includes(failureOf(r) ?? ''),
+    (r) => (r.status !== undefined && r.status >= 400 && !excused(r)) || isUnanswered(failureOf(r)),
   );
   const thirdPartySites = new Set(
     capture.requests.filter((r) => party(r.url) === 'third').map((r) => siteOf(hostOf(r.url) ?? '')),
