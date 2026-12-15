@@ -70,7 +70,7 @@ Every directive is one action and one reason in a sentence, such as "Retry in a 
 ### 2. Plan
 
 - Select the scenarios whose rules match the profile, rank them by risk, and keep at most ten per agent. Record why each one was chosen or skipped.
-- Set each agent's concurrency mode ([ADR-0015](../docs/adr/0015-agent-scheduling-by-concurrency-mode.md)): `console`, `network` and `dom` are `shared-load` and come first, so they observe the same desktop load; `responsive`, then `visual`, are `own-context` and start as soon as a slot frees; `performance` is `exclusive` and runs alone at the end, so nothing distorts its measurements. Never make an agent wait for one it does not depend on.
+- Set each agent's concurrency mode ([ADR-0015](../docs/adr/0015-agent-scheduling-by-concurrency-mode.md)): `console`, `network` and `dom` are `shared-load`, come first and analyze capture A, the desktop load reconnaissance already made ([ADR-0018](../docs/adr/0018-capture-once-analyze-many.md)); `responsive`, then `visual`, are `own-context` and start as soon as a slot frees; `performance` is `exclusive` and runs alone at the end, so nothing distorts its measurements. Never make an agent wait for one it does not depend on.
 - Assign skills (see below).
 - Write each brief:
   - an objective in one sentence that states the outcome you need;

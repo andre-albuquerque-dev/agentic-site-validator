@@ -21,3 +21,6 @@ Each file records one significant decision: the context, the decision and its co
 | [0015](0015-agent-scheduling-by-concurrency-mode.md) | Agents are scheduled by concurrency mode, not in groups | Accepted |
 | [0016](0016-address-pinning-egress-proxy.md) | The browser reaches the network only through an address-pinning egress proxy | Accepted |
 | [0017](0017-capacity-escalation-after-limit-failures.md) | Capacity grows by 30% after a failure caused by a limit | Accepted |
+| [0018](0018-capture-once-analyze-many.md) | Capture each page state once, and let every agent analyze it | Accepted |
+| [0019](0019-check-catalog-and-results-model.md) | A catalog of checks, each with an oracle and one of five statuses | Accepted |
+| [0020](0020-resource-aware-admission.md) | New work starts only when the machine can take it | Accepted |
