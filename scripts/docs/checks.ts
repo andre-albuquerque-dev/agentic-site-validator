@@ -275,7 +275,11 @@ function checkAgent(file: string, fileName: string, d: Data, { knownSkills, cata
   return { id, skills: skills.names, scenarios, problems };
 }
 
-/** The skills an agent loads, always and under conditions, and the problems in that list. */
+/**
+ * The skills an agent loads, always and under conditions, and the problems in
+ * that list. A skill may sit under several conditions, and loads once when any
+ * of them is met.
+ */
 function agentSkills(
   file: string,
   value: unknown,
@@ -284,18 +288,24 @@ function agentSkills(
   const skills = isMap(value) ? value : {};
   const always = strings(skills.always);
   const when = Object.entries(isMap(skills.when) ? skills.when : {});
-  const names = [...always, ...when.flatMap(([, list]) => strings(list))];
+  const conditional = new Set(when.flatMap(([, list]) => strings(list)));
+  const names = [...new Set([...always, ...conditional])];
   const problems = errorsWhere(file, [
     [!always.includes('privacy-guard'), 'privacy-guard is not always loaded'],
+    [new Set(always).size !== always.length, 'a skill is listed twice in always'],
     ...when.flatMap(([condition, list]): Check[] => {
       const problem = conditionProblem(condition);
+      const listed = strings(list);
       return [
         [problem !== undefined, `skill condition "${condition}": ${problem ?? ''}`],
         [!Array.isArray(list), `skill condition "${condition}" is not a list`],
+        [new Set(listed).size !== listed.length, `skill condition "${condition}" lists a skill twice`],
       ];
     }),
+    ...always
+      .filter((skill) => conditional.has(skill))
+      .map((skill): Check => [true, `skill "${skill}" is always loaded and also under a condition`]),
     ...names.map((skill): Check => [!known.has(skill), `unknown skill "${skill}"`]),
-    [new Set(names).size !== names.length, 'a skill is listed twice'],
   ]);
   return { names, problems };
 }

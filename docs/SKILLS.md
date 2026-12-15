@@ -44,15 +44,23 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 |---|---|---|
 | [`visual-defect-detection`](../skills/visual-defect-detection/SKILL.md) | `visual` | Broken media, rendering bugs, mojibake, error text in three languages, layout defects, contrast |
 | [`interface-guidelines`](../skills/interface-guidelines/SKILL.md) | `visual`, `responsive` | Interface rules observable on a rendered page |
+| [`ui-design-review`](../skills/ui-design-review/SKILL.md) | `visual` | Hierarchy, typography, non-text contrast, links told by color alone, focus indicators, alignment, image distortion, dark mode and forced colors, each with a signal and an oracle |
+| [`ux-heuristics`](../skills/ux-heuristics/SKILL.md) | `visual` | Nielsen's heuristics as page evidence, response-time limits, Jakob's, Fitts's and Hick's laws, loading, empty and error states, deceptive patterns; always `review` |
+| [`css-rendering-failures`](../skills/css-rendering-failures/SKILL.md) | `visual`, `responsive` | The CSS causes behind layout defects, with the computed-style signal and the fix for each |
 | [`responsive-audit`](../skills/responsive-audit/SKILL.md) | `responsive` | Per-device checks, the width scan and false positives |
+| [`mobile-browser-quirks`](../skills/mobile-browser-quirks/SKILL.md) | `responsive` | iOS input zoom, zoom blocking, toolbars and viewport units, safe areas, hover-only menus, orientation locks, text spacing, and what emulation cannot show |
 | [`testability-selectors`](../skills/testability-selectors/SKILL.md) | `dom` | Locator ranking, resilience tests and attribute suggestions |
+| [`semantic-html-aria`](../skills/semantic-html-aria/SKILL.md) | `dom` | How accessible names are computed, label in name, ARIA misuses, the ARIA Authoring Practices patterns a run can verify, landmarks, headings, lists and tables |
 | [`forms-audit`](../skills/forms-audit/SKILL.md) | `dom`, when the page has forms | Labels, types, `autocomplete`, required fields and secure actions, without typing |
 | [`search-testing`](../skills/search-testing/SKILL.md) | `visual`, `dom`, `network`, when the page has search | Suggestions, empty states, the combobox pattern and requests per keystroke |
 | [`console-triage`](../skills/console-triage/SKILL.md) | `console` | What console entries mean, how to confirm and explain them |
+| [`framework-runtime-errors`](../skills/framework-runtime-errors/SKILL.md) | `console`, when the profile names a framework or jQuery | Minified React codes, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks lost in a deploy, development builds in production, jQuery load order and Migrate |
 | [`network-triage`](../skills/network-triage/SKILL.md) | `network` | Failure classes, what is not a failure, API health, weight and speed |
+| [`http-delivery`](../skills/http-delivery/SKILL.md) | `network` | Cache policies under RFC 9111, cache hits at CDNs, compression, redirect codes and hops, the protocol a run can see, CDN and firewall fingerprints, problem details and GraphQL over HTTP |
 | [`security-headers`](../skills/security-headers/SKILL.md) | `network` | OWASP header recommendations, disclosure headers and cookie flags |
 | [`privacy-signals`](../skills/privacy-signals/SKILL.md) | `network` | Cookies and third parties before and after a consent choice, compared with the ANPD guide |
 | [`performance-diagnosis`](../skills/performance-diagnosis/SKILL.md) | `performance` | Thresholds, lab versus field, LCP subparts, INP phases and layout shifts |
+| [`lab-measurement-method`](../skills/lab-measurement-method/SKILL.md) | `performance` | The Lighthouse score and its weights, the throttling presets, CPU calibration by `benchmarkIndex`, cold loads, variance, web-vitals in a scripted page, and what lab data cannot claim |
 | [`load-testing-safety`](../skills/load-testing-safety/SKILL.md) | `performance`, on verified targets only | Preconditions, limits and the safety stop |
 
 ### Judge and conditional
@@ -60,7 +68,9 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | Skill | Agent | What it covers |
 |---|---|---|
 | [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | Area scores, weights, grade bands, caps, benchmarks and the verdict |
-| [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards |
+| [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards; for stores selling in Brazil, the price display, seller identification and withdrawal rules of consumer law |
+| [`nextjs-signals`](../skills/nextjs-signals/SKILL.md) | `network`, `performance`, on Next.js sites | Page data weight, RSC requests, `next/image` widths and lazy loading, `x-nextjs-cache`, version skew between deploys |
+| [`wordpress-signals`](../skills/wordpress-signals/SKILL.md) | `network`, `performance`, on WordPress sites | Version disclosure, weight per plugin and theme, jQuery Migrate, REST API discovery, `admin-ajax` calls and the LiteSpeed cache header, observed passively |
 | [`i18n-quality`](../skills/i18n-quality/SKILL.md) | `visual`, `responsive`, `dom`, on pages not in English | Language, encoding, locale formats, text expansion and right-to-left |
 
 ## Which agent loads what
@@ -77,17 +87,21 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `systematic-troubleshooting` | ✓ | | | | ✓ | ✓ | ✓ | |
 | `visual-defect-detection` | | ✓ | | | | | | |
 | `interface-guidelines` | | ✓ | ✓ | | | | | |
-| `responsive-audit` | | | ✓ | | | | | |
-| `testability-selectors` | | | | ✓ | | | | |
+| `ui-design-review`, `ux-heuristics` | | ✓ | | | | | | |
+| `css-rendering-failures` | | ✓ | ✓ | | | | | |
+| `responsive-audit`, `mobile-browser-quirks` | | | ✓ | | | | | |
+| `testability-selectors`, `semantic-html-aria` | | | | ✓ | | | | |
 | `forms-audit` | | | | ◐ | | | | |
 | `search-testing` | | ◐ | | ◐ | | ◐ | | |
 | `console-triage` | | | | | ✓ | | | |
-| `network-triage`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
-| `performance-diagnosis` | | | | | | | ✓ | |
+| `framework-runtime-errors` | | | | | ◐ | | | |
+| `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
+| `performance-diagnosis`, `lab-measurement-method` | | | | | | | ✓ | |
 | `load-testing-safety` | | | | | | | ◐ | |
 | `site-rating-rubric` | | | | | | | | ✓ |
 | `ecommerce-quality` | | ◐ | | ◐ | | | | |
 | `i18n-quality` | | ◐ | ◐ | ◐ | | | | |
+| `nextjs-signals`, `wordpress-signals` | | | | | | ◐ | ◐ | |
 | `accessibility` V | | ✓ | ✓ | ✓ | | | | |
 | `seo` V | | | | ✓ | | | | |
 | `best-practices` V | | | | | ✓ | ✓ | | |
@@ -95,7 +109,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en` and `target:verified`. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|
@@ -155,10 +169,15 @@ These are adapted rather than loaded because they are written for a different se
 |---|---|
 | [Heuristic Test Strategy Model](https://developsense.com/htsm) v6.0, James Bach. Cited by name; no text copied, since it carries no license | `exploratory-heuristics` |
 | [FEW HICCUPPS](https://developsense.com/blog/2012/07/few-hiccupps), Michael Bolton | `exploratory-heuristics`, `defect-reporting` |
-| [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), Jakob Nielsen | `exploratory-heuristics`, `interface-guidelines` |
+| [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), Jakob Nielsen | `exploratory-heuristics`, `interface-guidelines`, `ux-heuristics` |
 | [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | `defect-reporting`, `site-rating-rubric` |
 | [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) and the [ANPD cookie guide](https://www.gov.br/anpd/pt-br/documentos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf) | `privacy-guard`, `privacy-signals` |
+| Brazilian consumer law: [Lei 10.962/2004](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l10.962.htm), [Decreto 7.962/2013](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm) and the [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) | `ecommerce-quality` |
 | WCAG 2.2, WAI-ARIA APG, WHATWG HTML, MDN, web.dev, Playwright and Testing Library documentation | The specialist skills |
+| [Laws of UX](https://lawsofux.com/), Jon Yablonski, and [deceptive patterns](https://www.deceptive.design/types), Harry Brignull | `ux-heuristics` |
+| IETF RFCs 8246, 9110, 9111, 9211 and 9457; CDN documentation (Cloudflare, CloudFront, Fastly, Vercel, Netlify, Azure, Google Cloud) | `http-delivery` |
+| Lighthouse documentation and source, and the [web-vitals](https://github.com/GoogleChrome/web-vitals) library | `lab-measurement-method` |
+| Framework documentation and source code: React, Next.js, Vue, Nuxt, Angular, Svelte, jQuery Migrate and WordPress | `framework-runtime-errors`, `nextjs-signals`, `wordpress-signals` |
 
 ## Development time
 

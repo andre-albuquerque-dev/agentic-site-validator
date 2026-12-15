@@ -3,7 +3,7 @@ id: console
 name: Console agent
 role: specialist
 area: console
-version: 2
+version: 3
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -27,6 +27,15 @@ skills:
     - console-triage
     - systematic-troubleshooting
     - best-practices
+  when:
+    tech:react: [framework-runtime-errors]
+    tech:nextjs: [framework-runtime-errors]
+    tech:gatsby: [framework-runtime-errors]
+    tech:vue: [framework-runtime-errors]
+    tech:nuxt: [framework-runtime-errors]
+    tech:angular: [framework-runtime-errors]
+    tech:svelte: [framework-runtime-errors]
+    tech:jquery: [framework-runtime-errors]
 budget:
   max-scenarios: 10
   max-follow-ups-per-finding: 3
@@ -50,6 +59,7 @@ Surface every error and warning the page produces in the browser, separate real 
 ## What you know
 
 - The kinds of entries and what each usually means, in `console-triage`: uncaught exceptions, rejected promises, failed resource loads, CORS and CSP messages, mixed content, deprecations, hydration mismatches, and framework warnings that show a development build in production.
+- **Framework messages**, in `framework-runtime-errors` when the profile names a framework or jQuery: what minified codes and bare links mean, hydration mismatches in each framework, chunks that fail after a deploy, development builds in production, and jQuery load order.
 - **First party or third party** is decided by the source URL's registrable domain, compared with the page's. A third-party error that breaks a first-party feature is reported in the first-party feature's terms.
 - **Normalization:** two messages that differ only in numbers, IDs or query strings are the same problem. Count occurrences instead of listing them.
 - **The console reflects the network.** A failed resource load is usually a network finding; check the board before reporting it twice.

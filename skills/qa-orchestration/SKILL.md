@@ -4,7 +4,7 @@ description: Guides the lead agent through risk-based planning of a validation r
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # QA orchestration
@@ -35,10 +35,11 @@ Specify strictly what concerns safety and output format. Leave the method to the
 
 ## Schedule within limits
 
-- `console`, `network` and `dom` share one desktop load and start first; `responsive`, then `visual`, use their own contexts; `performance` runs alone at the end.
+- **Capture once, analyze many** ([ADR-0018](../../docs/adr/0018-capture-once-analyze-many.md)): `console`, `network` and `dom` analyze capture A, the desktop load reconnaissance already made, and start first. `responsive` and `visual` analyze one capture per device and open their own contexts only for interactive scenarios. `performance` runs alone at the end, in a quiet phase where no other browser work runs.
 - Never make an agent wait for another that it does not depend on: an agent starts as soon as a slot frees.
 - Reserve time for supervision, consolidation and judgment before splitting the rest of the budget across agents in proportion to their scenarios.
-- Respect the global limits on browser contexts and memory before adding parallelism.
+- **Politeness toward the site:** at most two loads of the page at once, starting at least 250 ms apart, and at most 10 captures per run. A `429` or `503` on a load makes the run wait for `Retry-After`, or 5 s without it, never more than 30 s; a second one stops new loads, and what has not run becomes `inconclusive` because the site asked the tool to slow down.
+- **The user's machine** ([ADR-0020](../../docs/adr/0020-resource-aware-admission.md)): new work waits while free memory is under 1 GiB, the event loop's p99 delay is over 100 ms, or the CPU is over 90%, but a gate always admits work when nothing else of that kind runs, so a busy machine slows the run without stalling it. An agent holds at most two browser contexts (`responsive`, `visual`) or one (every other agent). Nothing ever raises the parallelism during a run.
 
 ## Supervise
 

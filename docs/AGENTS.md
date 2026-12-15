@@ -113,7 +113,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 
-**Skills:** `visual-defect-detection`, `interface-guidelines` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+**Skills:** `visual-defect-detection`, `interface-guidelines`, `ui-design-review`, `ux-heuristics`, `css-rendering-failures` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+
+**Design and frontend knowledge:** beyond what is broken, the agent measures what a designer would notice (hierarchy, line length and height, type scale, control boundaries under WCAG 2.2 SC 1.4.11, focus indicators, alignment, image proportions), names the usability heuristic behind a concern, and explains a layout defect by its CSS cause, such as a flex item kept wide by `min-width: auto` or a fixed overlay trapped by a transformed ancestor. Heuristic results are `review`, never `failed`.
 
 **References:** WCAG 2.2 SC 1.1.1, 1.4.3 and 1.4.10; MDN `HTMLImageElement.naturalWidth`.
 
@@ -137,7 +139,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** compares devices to tell breakpoint-specific problems from global ones; re-runs a device that failed in a fresh context; when overflow appears on some devices only, scans the widths in between to find where the layout breaks.
 
-**Skills:** `responsive-audit`, `interface-guidelines` and the shared QA skills (project), `accessibility` (addyosmani); `i18n-quality` on pages not in English.
+**Skills:** `responsive-audit`, `mobile-browser-quirks`, `css-rendering-failures`, `interface-guidelines` and the shared QA skills (project), `accessibility` (addyosmani); `i18n-quality` on pages not in English.
 
 **References:** WCAG 2.2 SC 1.4.4, 1.4.10 and 2.5.8; MDN viewport meta tag; web.dev responsive design.
 
@@ -160,7 +162,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Scenarios:** `dom.core` and `dom.seo` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items`, `dom.in-page-links` and `dom.search` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting.
 
-**Skills:** `testability-selectors` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+**Skills:** `testability-selectors`, `semantic-html-aria` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
 
 **References:** Playwright locators and best practices; Testing Library query priority; WAI-ARIA Authoring Practices.
 
@@ -179,7 +181,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** a second load separates persistent errors from intermittent ones; the interaction smoke test surfaces errors that appear only after interaction; an error caused by an interaction is confirmed by replaying it in a fresh context.
 
-**Skills:** `console-triage`, `systematic-troubleshooting` and the shared QA skills (project), `best-practices` (addyosmani).
+**Skills:** `console-triage`, `systematic-troubleshooting` and the shared QA skills (project), `best-practices` (addyosmani); `framework-runtime-errors` when the profile names a front-end framework or jQuery.
+
+**Framework knowledge:** production builds shorten errors to codes and bare links, so the agent decodes them at their official pages: React's minified codes, Vue's single hydration message, Angular's `NG` codes and Svelte's links. It tells a development build in production by the warnings only development builds print, and a deploy that removed chunks a cached page still loads by the failed chunk request.
 
 **References:** MDN JavaScript error reference; Chrome DevTools Issues panel.
 
@@ -200,7 +204,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** a failed `GET` is re-observed on a second page load. Requests are never replayed, so nothing that changes data is ever sent twice. A request aborted by the network guard during an interaction is reported as blocked by the safety policy, not as a failure.
 
-**Skills:** `network-triage`, `security-headers`, `privacy-signals`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `best-practices` (addyosmani); `search-testing` when the page has search.
+**Skills:** `network-triage`, `http-delivery`, `security-headers`, `privacy-signals`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `best-practices` (addyosmani); `search-testing` when the page has search; `nextjs-signals` or `wordpress-signals` when the profile names Next.js or WordPress.
+
+**Delivery knowledge:** the agent judges cache policies by RFC 9111 (a year and `immutable` for hashed files, revalidation for HTML, nothing shared for responses that set cookies), tells cache hits from misses by `Cache-Status` and each CDN's header, explains redirects by their RFC 9110 status codes, and names the CDN or firewall behind a response, so a `403` from the edge is reported as a block, not a site failure.
 
 **References:** MDN HTTP status codes; web.dev guidance on caching and text compression.
 
@@ -222,7 +228,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** when Largest Contentful Paint is poor, identifies the LCP element and the chain of resources it waits for, using the requests on the board.
 
-**Skills:** `performance-diagnosis`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `core-web-vitals` (addyosmani); `load-testing-safety` on verified targets only.
+**Skills:** `performance-diagnosis`, `lab-measurement-method`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `core-web-vitals` (addyosmani); `load-testing-safety` on verified targets only; `nextjs-signals` or `wordpress-signals` when the profile names Next.js or WordPress.
+
+**Measurement knowledge:** the agent states how far each number can be trusted: the preset and its throttling, the median and spread of the runs, and the machine's `benchmarkIndex`, since the 4× CPU slowdown is relative to the machine. It reports every run as a first visit, and never turns a lab score into a Core Web Vitals verdict.
 
 **References:** web.dev Core Web Vitals thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75); Lighthouse scoring documentation; Chrome UX Report documentation.
 
