@@ -5,6 +5,7 @@ import { FixtureSite } from '../testing/fixture-site.ts';
 import { BrowserPool, TOOL_TAG } from './browser-pool.ts';
 import { DESKTOP, DEVICES, type DeviceId } from './devices.ts';
 import { MAX_BLOCKED_KEPT, type BrowserSession } from './session.ts';
+import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 
 let site: FixtureSite;
 /** Local targets allowed, as when a user tests their own development server. */
@@ -12,7 +13,7 @@ let pool: BrowserPool;
 
 beforeAll(async () => {
   site = await FixtureSite.start();
-  pool = await BrowserPool.start({ allowLocal: true });
+  pool = await BrowserPool.start({ allowLocal: true, machine: IDLE_MACHINE });
   await pool.warmUp('chromium', 'webkit');
 });
 afterAll(async () => {
@@ -90,7 +91,7 @@ describe('browser sessions', { timeout: 30_000 }, () => {
   });
 
   it('abandons a session whose signal aborts, closing its page and freeing its slot', async () => {
-    const single = await BrowserPool.start({ allowLocal: true, maxContexts: 1 });
+    const single = await BrowserPool.start({ allowLocal: true, maxContexts: 1, machine: IDLE_MACHINE });
     const seen: { page?: Page } = {};
     try {
       const controller = new AbortController();
@@ -112,9 +113,51 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     }
   });
 
+  it("holds an agent to its share of contexts, without blocking another agent's (ADR-0020)", async () => {
+    const open: string[] = [];
+    let peak = 0;
+    const visit = (holder: { id: string; maxContexts: number }) =>
+      pool.withSession(
+        DESKTOP,
+        async () => {
+          open.push(holder.id);
+          peak = Math.max(peak, open.filter((id) => id === 'dom').length);
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          open.splice(open.indexOf(holder.id), 1);
+        },
+        undefined,
+        holder,
+      );
+    const dom = { id: 'dom', maxContexts: 1 };
+    const visual = { id: 'visual', maxContexts: 2 };
+    await Promise.all([visit(dom), visit(dom), visit(visual)]);
+    expect(peak).toBe(1);
+    // Both of visual's contexts open together, held until counted.
+    let close: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (close = resolve));
+    let together = 0;
+    const hold = () =>
+      pool.withSession(
+        DESKTOP,
+        async () => {
+          together++;
+          await held;
+        },
+        undefined,
+        visual,
+      );
+    const both = [hold(), hold()];
+    await expect.poll(() => together).toBe(2);
+    close();
+    await Promise.all(both);
+  });
+
   it('opens a context only when memory is free or no other context is open', async () => {
     let free = 0;
-    const tight = await BrowserPool.start({ allowLocal: true, memory: { free: () => free, pollMs: 5 } });
+    const tight = await BrowserPool.start({
+      allowLocal: true,
+      machine: { ...IDLE_MACHINE, free: () => free, pollMs: 5 },
+    });
     try {
       const order: string[] = [];
       let release: () => void = () => undefined;

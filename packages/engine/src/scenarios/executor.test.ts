@@ -9,13 +9,14 @@ import { DESKTOP } from '../browser/devices.ts';
 import type { BrowserSession } from '../browser/session.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { SafeActionExecutor } from './executor.ts';
+import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 
 let site: FixtureSite;
 let pool: BrowserPool;
 
 beforeAll(async () => {
   site = await FixtureSite.start();
-  pool = await BrowserPool.start({ allowLocal: true });
+  pool = await BrowserPool.start({ allowLocal: true, machine: IDLE_MACHINE });
   await pool.warmUp('chromium');
 });
 afterAll(async () => {

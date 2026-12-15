@@ -19,7 +19,7 @@ export { EvidenceBoard } from './messaging/evidence-board.ts';
 export { Redactor } from './safety/redaction.ts';
 export { checkAddress } from './safety/public-address.ts';
 export { ensurePublicHost, IntakeError, parseTarget, RedirectGuard } from './safety/url-intake.ts';
-export { ResourceGuard, type MemoryProbes } from './safety/resource-guard.ts';
+export { ResourceGuard, type ResourceProbes } from './safety/resource-guard.ts';
 export { EgressProxy, type Refusal } from './safety/egress-proxy.ts';
 export { decide, type GuardDecision, type GuardPhase } from './safety/request-guard.ts';
 export { BrowserPool, TOOL_TAG } from './browser/browser-pool.ts';
