@@ -81,9 +81,61 @@ export const Finding = z.strictObject({
   recommendation: NonEmpty.max(TEXT_LIMITS.recommendation),
   references: z.array(Reference).max(MAX_REFERENCES),
   scenarioId: z.string().optional(),
+  /** The check this finding explains (ADR-0019); absent for exploration, follow-ups and Claude. */
+  checkId: z.string().optional(),
   devices: z.array(z.string()).optional(),
 });
 export type Finding = z.infer<typeof Finding>;
+
+/** The five statuses of a check (ADR-0019). `inconclusive` is never a failure and never a pass. */
+export const CheckStatus = z.enum(['passed', 'failed', 'review', 'inconclusive', 'not-applicable']);
+export type CheckStatus = z.infer<typeof CheckStatus>;
+
+/** A value a check measured, with its unit and where it came from. */
+export const Measurement = z.strictObject({
+  name: NonEmpty.max(60),
+  value: z.number(),
+  unit: NonEmpty.max(16),
+  device: z.string().optional(),
+  /** The capture it was read from (ADR-0018), such as `A` or `device:iphone-15`. */
+  capture: z.string().optional(),
+});
+export type Measurement = z.infer<typeof Measurement>;
+
+/** Results a check can have for one device: enough for any measurement it needs. */
+export const MAX_MEASUREMENTS = 20;
+
+/**
+ * One check's result on one device (ADR-0019). `failed` cites the findings
+ * that explain it; `review` cites findings or says what to look at;
+ * `inconclusive` and `not-applicable` say why.
+ */
+export const CheckResult = z
+  .strictObject({
+    checkId: z.string().regex(/^[a-z]+\.[a-z0-9-]+$/),
+    agentId: SpecialistId,
+    status: CheckStatus,
+    reason: z.string().optional(),
+    device: z.string().optional(),
+    measurements: z.array(Measurement).max(MAX_MEASUREMENTS),
+    findingIds: z.array(NonEmpty),
+    confidence: Confidence.optional(),
+    /** A stable hash of the check, the device and the normalized evidence, to compare runs. */
+    fingerprint: z.string().regex(/^[0-9a-f]{16}$/),
+  })
+  .refine(
+    (r) => (r.status !== 'inconclusive' && r.status !== 'not-applicable') || Boolean(r.reason?.trim()),
+    { error: 'an inconclusive or not-applicable check needs a reason', path: ['reason'] },
+  )
+  .refine((r) => r.status !== 'failed' || r.findingIds.length > 0, {
+    error: 'a failed check cites the findings that explain it',
+    path: ['findingIds'],
+  })
+  .refine((r) => r.status !== 'review' || r.findingIds.length > 0 || Boolean(r.reason?.trim()), {
+    error: 'a check for review cites findings or says what to look at',
+    path: ['reason'],
+  });
+export type CheckResult = z.infer<typeof CheckResult>;
 
 export const StepStatus = z.enum(['passed', 'failed', 'skipped', 'inconclusive']);
 export type StepStatus = z.infer<typeof StepStatus>;
@@ -225,6 +277,8 @@ export const AgentResult = z
     durationMs: Count,
     attempts: z.int().positive(),
     steps: z.array(Step),
+    /** The agent's check results, one per check and device (ADR-0019). */
+    checks: z.array(CheckResult),
   })
   .refine(hasReasonWhenNeeded, {
     error: 'an inconclusive or failed result needs a reason',
