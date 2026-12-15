@@ -36,6 +36,8 @@ describe('Redactor.text', () => {
     ['Call 11 91234-5678', 'phone'],
     ['server 203.0.113.5 failed', 'ip'],
     ['server 2001:db8::5 failed', 'ip'],
+    ['http://[2001:db8::5]:8080/', 'ip'],
+    ['connect ::1 refused', 'ip'],
     ['token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl', 'jwt'],
     ['key sk-ant-api03-abcdefghijklmnopqrstuvwxyz012345', 'api-key'],
     ['key AKIAABCDEFGHIJKLMNOP', 'api-key'],
@@ -47,6 +49,13 @@ describe('Redactor.text', () => {
     expect(out).toContain(mask(type as never));
     expect(counts[type]).toBe(1);
   });
+
+  it.each(['net::ERR_ABORTED', 'net::ERR_BLOCKED_BY_CLIENT', 'std::cout', 'Foo::Bar::baz()'])(
+    'keeps %j, where a valid address shows only inside a word',
+    (input) => {
+      expect(redact(input)).toEqual({ out: input, counts: {} });
+    },
+  );
 
   it('masks addresses written back to back', () => {
     expect(redact('a@example.com-b@example.org.c@example.net').counts).toEqual({ email: 3 });
