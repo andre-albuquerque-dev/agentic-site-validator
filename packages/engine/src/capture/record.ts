@@ -89,6 +89,10 @@ class PageRecording implements PageRecorder {
     { id, url, response, signals, interactions, refusals = [] }: FinishArgs,
   ): Promise<Capture> {
     const page = this.#page;
+    // The page's requests so far. Taking the full-page screenshot resizes the
+    // viewport, and Chromium then asks again for images it could not load or
+    // may not store: the tool's requests, not the page's.
+    const requested = [...this.#requests];
     const headers = await mainHeaders(response);
     const status = response?.status();
     const redirects = await redirectHops(response, this.#caps);
@@ -115,7 +119,7 @@ class PageRecording implements PageRecorder {
       ...optional({ secureContext }),
       takenAt: iso(this.#startedAt),
       durationMs: systemClock.now() - this.#startedAt,
-      requests: await Promise.all(this.#requests.map((request) => describeRequest(request, refused))),
+      requests: await Promise.all(requested.map((request) => describeRequest(request, refused))),
       console: this.#console,
       pageErrors: this.#pageErrors,
       dom,

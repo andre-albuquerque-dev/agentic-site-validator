@@ -6,7 +6,9 @@
  * Besides the pages in fixtures/site, it answers a few endpoints and records
  * every request it receives, so a test can prove that a guarded request never
  * left the browser. Every response is `no-store` and uncompressed unless
- * HEADERS says otherwise for its path, and `?delay=ms` holds any answer back.
+ * HEADERS says otherwise for its path, `?delay=ms` holds any answer back,
+ * and a path under `/drop/` gets no answer: the connection closes, as when a
+ * server crashes.
  */
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -110,6 +112,10 @@ export class FixtureSite {
     this.#server = http.createServer((req, res) => {
       const url = new URL(req.url ?? '/', 'http://fixture.local');
       this.#hits.push({ method: req.method ?? 'GET', path: `${url.pathname}${url.search}` });
+      if (url.pathname.startsWith('/drop/')) {
+        req.socket.destroy();
+        return;
+      }
       const endpoint = ENDPOINTS[url.pathname];
       const status = Number(url.searchParams.get('status') ?? 200);
       const delay = Number(url.searchParams.get('delay') ?? 0);

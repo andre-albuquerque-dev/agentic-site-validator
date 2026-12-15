@@ -146,10 +146,12 @@ describe('how a capture records delivery', () => {
       refusal: expect.stringContaining('could not be resolved') as string,
     });
     expect(request('cdn.nowhere.invalid')?.status).toBeUndefined();
-    // Nothing listens on port 1: the proxy fails the connection instead of answering 502.
-    expect(request(':1/offline.js')).toMatchObject({ failure: expect.any(String) as string });
-    expect(request(':1/offline.js')?.status).toBeUndefined();
-    expect(request(':1/offline.js')?.refusal).toBeUndefined();
+    // The server closed the connection: the proxy fails it too, instead of answering 502.
+    expect(request('/drop/widget.js')).toMatchObject({ failure: 'net::ERR_EMPTY_RESPONSE' });
+    expect(request('/drop/widget.js')?.status).toBeUndefined();
+    expect(request('/drop/widget.js')?.refusal).toBeUndefined();
+    // The failure keeps Chromium's code whole through redaction.
+    expect(request(':1/offline.js')).toMatchObject({ failure: 'net::ERR_UNSAFE_PORT' });
     expect(request('/assets/vendor.5c7d9e1a.js')?.headers).toMatchObject({
       'content-encoding': 'gzip',
       'cache-control': 'no-store',
@@ -157,6 +159,8 @@ describe('how a capture records delivery', () => {
     expect(request('/assets/legacy.js')?.headers?.['content-encoding']).toBeUndefined();
     expect(request('/assets/legacy.js')?.bodyBytes).toBeGreaterThan(1024);
     expect(request('/assets/missing-photo.png')?.status).toBe(404);
+    // Once: the full-page screenshot makes Chromium ask for the broken image again, after the recording.
+    expect(capture.requests.filter((r) => r.url.endsWith('/assets/missing-photo.png'))).toHaveLength(1);
   });
 });
 
