@@ -3,7 +3,16 @@
  * reports stay readable when the schema evolves.
  */
 import { z } from 'zod';
-import { AgentId, AgentResult, ResultStatus, Severity, SiteProfile } from './contract.ts';
+import { QUALITY_CHARACTERISTICS } from '../checks/catalog.ts';
+import {
+  AgentId,
+  AgentResult,
+  CheckStatus,
+  Confidence,
+  ResultStatus,
+  Severity,
+  SiteProfile,
+} from './contract.ts';
 import { BusEvent, RunPlan, RunStatus } from './messages.ts';
 
 export const REPORT_SCHEMA_VERSION = 1;
@@ -18,6 +27,62 @@ export const Incident = z.strictObject({
   sharedEvidence: z.array(z.string()),
 });
 export type Incident = z.infer<typeof Incident>;
+
+const Count = z.int().nonnegative();
+
+/** A measure in the ISO/IEC 25023 form X = A / B; `value` is null when B is 0. */
+export const Ratio = z.strictObject({
+  numerator: Count,
+  denominator: Count,
+  value: z.number().min(0).max(1).nullable(),
+});
+export type Ratio = z.infer<typeof Ratio>;
+
+/** Checks per status, each check counted once over its devices. */
+const StatusCounts = z.record(CheckStatus, Count);
+
+/**
+ * The quality measures (docs/QUALITY-MODEL.md, ADR-0023), computed from the
+ * run's checks, findings, plan and incidents. Ratings and the release
+ * recommendation are the tool's published criteria.
+ */
+export const Quality = z.strictObject({
+  checks: StatusCounts,
+  /** Passed over decided (passed + failed). Checks for review are counted apart. */
+  passRate: Ratio,
+  /** Concluded (passed, failed or review) over attempted (all but not applicable). */
+  evaluationCoverage: Ratio,
+  /** Planned scenarios that ran, over the applicable ones: planned or left out for budget. */
+  scenarioCoverage: Ratio,
+  /** Confirmed findings over all findings. */
+  confirmationRate: Ratio,
+  /** Findings per severity and confidence: ordinal labels are counted, never averaged. */
+  findings: z.record(Severity, z.record(Confidence, Count)),
+  incidents: z.strictObject({ count: Count, findingsPerIncident: z.number().nonnegative().nullable() }),
+  /** Failed checks judged by a published standard, per standard and clause. */
+  conformanceGaps: z.array(
+    z.strictObject({
+      source: z.string().min(1),
+      clause: z.string().min(1).optional(),
+      url: z.url(),
+      checkIds: z.array(z.string().min(1)).min(1),
+    }),
+  ),
+  /** One entry per ISO/IEC 25010:2023 characteristic, in the model's order. */
+  characteristics: z.array(
+    z.strictObject({
+      characteristic: z.enum(QUALITY_CHARACTERISTICS),
+      checks: StatusCounts,
+      passRate: Ratio,
+      rating: z.enum(['meets', 'partly-meets', 'does-not-meet', 'not-assessed']),
+    }),
+  ),
+  release: z.strictObject({
+    recommendation: z.enum(['ready', 'ready-with-risks', 'not-ready', 'not-assessed']),
+    reasons: z.array(z.string().min(1)).min(1),
+  }),
+});
+export type Quality = z.infer<typeof Quality>;
 
 export const TimelineEntry = z.strictObject({
   agentId: AgentId,
@@ -62,6 +127,7 @@ export const Report = z.strictObject({
   plan: RunPlan.optional(),
   agents: z.array(AgentResult),
   incidents: z.array(Incident),
+  quality: Quality,
   timeline: z.array(TimelineEntry),
   privacy: PrivacySummary,
   /** The judge's verdict arrives in stage 10. */

@@ -32,7 +32,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 
 ### Quality foundations
 
-What a professional tester and a quality engineer bring to every evaluation: the test discipline, the quality model and its measures, and the Brazilian norms.
+What a professional tester and a quality engineer bring to every evaluation: the test discipline, the quality model and its measures, and the Brazilian norms. How they shape the report is in [QUALITY-MODEL.md](QUALITY-MODEL.md).
 
 | Skill | What it gives agents | Used by |
 |---|---|---|

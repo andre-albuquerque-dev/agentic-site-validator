@@ -217,6 +217,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - **Checks:** every check that applied, grouped by ISO/IEC 25010:2023 characteristic, with its oracle, measurement, devices and status: passed, failed, review, inconclusive or not applicable ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
 - **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics and coverage.
 - **Incidents:** findings from different agents that share a root cause, grouped.
+- **Quality measures:** pass rate, evaluation and scenario coverage, confirmation rate, conformance gaps per standard, a rating per ISO/IEC 25010:2023 characteristic and a release recommendation with its reasons, each ratio with its numerator and denominator ([QUALITY-MODEL.md](QUALITY-MODEL.md)).
 - **Devices:** screenshot gallery for the device matrix ([DEVICES.md](DEVICES.md)).
 - **Verdict:** score per area, benchmark comparison, prioritized fixes, and what could not be checked.
 - **Skills:** the skills each agent used, with the reason for each assignment, and any drafts with their validation result.
