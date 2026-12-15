@@ -204,7 +204,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** a failed `GET` is re-observed on a second page load. Requests are never replayed, so nothing that changes data is ever sent twice. A request aborted by the network guard during an interaction is reported as blocked by the safety policy, not as a failure.
 
-**Skills:** `network-triage`, `http-delivery`, `security-headers`, `privacy-signals`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `best-practices` (addyosmani); `search-testing` when the page has search.
+**Skills:** `network-triage`, `http-delivery`, `security-headers`, `privacy-signals`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `best-practices` (addyosmani); `search-testing` when the page has search; `nextjs-signals` or `wordpress-signals` when the profile names Next.js or WordPress.
 
 **Delivery knowledge:** the agent judges cache policies by RFC 9111 (a year and `immutable` for hashed files, revalidation for HTML, nothing shared for responses that set cookies), tells cache hits from misses by `Cache-Status` and each CDN's header, explains redirects by their RFC 9110 status codes, and names the CDN or firewall behind a response, so a `403` from the edge is reported as a block, not a site failure.
 
@@ -228,7 +228,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** when Largest Contentful Paint is poor, identifies the LCP element and the chain of resources it waits for, using the requests on the board.
 
-**Skills:** `performance-diagnosis`, `lab-measurement-method`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `core-web-vitals` (addyosmani); `load-testing-safety` on verified targets only.
+**Skills:** `performance-diagnosis`, `lab-measurement-method`, `systematic-troubleshooting` and the shared QA skills (project), `performance` and `core-web-vitals` (addyosmani); `load-testing-safety` on verified targets only; `nextjs-signals` or `wordpress-signals` when the profile names Next.js or WordPress.
 
 **Measurement knowledge:** the agent states how far each number can be trusted: the preset and its throttling, the median and spread of the runs, and the machine's `benchmarkIndex`, since the 4× CPU slowdown is relative to the machine. It reports every run as a first visit, and never turns a lab score into a Core Web Vitals verdict.
 

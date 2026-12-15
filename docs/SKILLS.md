@@ -69,6 +69,8 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 |---|---|---|
 | [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | Area scores, weights, grade bands, caps, benchmarks and the verdict |
 | [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards; for stores selling in Brazil, the price display, seller identification and withdrawal rules of consumer law |
+| [`nextjs-signals`](../skills/nextjs-signals/SKILL.md) | `network`, `performance`, on Next.js sites | Page data weight, RSC requests, `next/image` widths and lazy loading, `x-nextjs-cache`, version skew between deploys |
+| [`wordpress-signals`](../skills/wordpress-signals/SKILL.md) | `network`, `performance`, on WordPress sites | Version disclosure, weight per plugin and theme, jQuery Migrate, REST API discovery, `admin-ajax` calls and the LiteSpeed cache header, observed passively |
 | [`i18n-quality`](../skills/i18n-quality/SKILL.md) | `visual`, `responsive`, `dom`, on pages not in English | Language, encoding, locale formats, text expansion and right-to-left |
 
 ## Which agent loads what
@@ -99,6 +101,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `site-rating-rubric` | | | | | | | | ✓ |
 | `ecommerce-quality` | | ◐ | | ◐ | | | | |
 | `i18n-quality` | | ◐ | ◐ | ◐ | | | | |
+| `nextjs-signals`, `wordpress-signals` | | | | | | ◐ | ◐ | |
 | `accessibility` V | | ✓ | ✓ | ✓ | | | | |
 | `seo` V | | | | ✓ | | | | |
 | `best-practices` V | | | | | ✓ | ✓ | | |
@@ -106,7 +109,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks and jQuery. A skill listed under several conditions of one agent loads once, when any of them is met. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|

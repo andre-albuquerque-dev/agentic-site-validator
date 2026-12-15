@@ -37,6 +37,8 @@ skills:
     - best-practices
   when:
     feature:search: [search-testing]
+    tech:nextjs: [nextjs-signals]
+    tech:wordpress: [wordpress-signals]
 budget:
   max-scenarios: 10
   max-follow-ups-per-finding: 3

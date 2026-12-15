@@ -32,6 +32,8 @@ skills:
     - systematic-troubleshooting
   when:
     target:verified: [load-testing-safety]
+    tech:nextjs: [nextjs-signals]
+    tech:wordpress: [wordpress-signals]
 budget:
   max-scenarios: 10
   max-follow-ups-per-finding: 3
