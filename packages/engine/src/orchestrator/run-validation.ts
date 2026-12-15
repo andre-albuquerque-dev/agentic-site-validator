@@ -10,9 +10,10 @@ import { escalate, formatDuration } from '../core/capacity.ts';
 import { systemClock, type Clock } from '../core/clock.ts';
 import { compact } from '../core/compact.ts';
 import { errorMessage } from '../core/errors.ts';
-import { EventBus } from '../messaging/event-bus.ts';
+import { EventBus, type Listener } from '../messaging/event-bus.ts';
 import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
+import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
@@ -48,69 +49,156 @@ export interface EngineDependencies {
   budgets?: Partial<Record<SpecialistId, Budget>>;
   /** Delays between an agent's attempts; the count comes from its budget. */
   backoff?: Pick<RetryPolicy, 'baseDelayMs' | 'maxDelayMs'>;
+  /** Called with every event as it is published, so a live view can stream the run (ADR-0008). */
+  onEvent?: Listener;
+  /** The run's deadline; injectable for tests. */
+  deadlineMs?: number;
+  /** The version of each browser engine the run opened, for the report's environment (BrowserPool.versions). */
+  browserVersions?: () => Readonly<Record<string, string>>;
 }
 
 export interface RunRequest {
   url: string;
   options?: Partial<RunOptions>;
+  /** Cancels the run: agents stop, and the report keeps what finished. */
+  signal?: AbortSignal;
 }
+
+/**
+ * A run ends within 15 minutes whatever its agents do. Past it, the run stops
+ * as if cancelled, and the report keeps what finished. Every budget used to
+ * the end, with its retries and escalations, takes about ten minutes.
+ */
+export const RUN_DEADLINE_MS = 15 * 60_000;
 
 /** Reconnaissance loads the page once; the navigation itself has its own, shorter timeout (ADR-0010). */
 export const RECON_TIMEOUT_MS = 60_000;
 /** Reconnaissance gets one more try, 30% longer, when it runs out of time (ADR-0017). */
 export const RECON_ATTEMPTS = 2;
 
+/** What a run carries from stage to stage. */
+interface RunState {
+  readonly bus: EventBus;
+  readonly clock: Clock;
+  readonly options: RunOptions;
+  /** Fires when the requester cancels the run or its deadline passes. */
+  readonly signal: AbortSignal;
+  /** What the run reached, for the report of a run that stops early. */
+  readonly reached: Pick<RunOutcome, 'profile' | 'plan'>;
+  /** The outcome of a run that stopped early: it keeps what the run reached. */
+  stopped(agents?: AgentResult[]): RunOutcome;
+}
+
 export async function runValidation(request: RunRequest, deps: EngineDependencies): Promise<Report> {
   const clock = deps.clock ?? systemClock;
   const options: RunOptions = { allowLocal: false, claude: false, ...request.options };
   const bus = new EventBus(deps.runId ?? randomUUID(), { clock });
+  if (deps.onEvent) bus.subscribe(deps.onEvent);
   const startedAt = clock.now();
-
-  const finish = (outcome: RunOutcome): Report => {
-    bus.publish('run.completed', 'lead', compact({ status: outcome.status, reason: outcome.reason }));
-    return buildReport({ ...outcome, bus, url: request.url, options, startedAt, finishedAt: clock.now() });
+  const deadlineMs = deps.deadlineMs ?? RUN_DEADLINE_MS;
+  const deadline = AbortSignal.timeout(deadlineMs);
+  const signal = request.signal ? AbortSignal.any([request.signal, deadline]) : deadline;
+  const run: RunState = {
+    bus,
+    clock,
+    options,
+    signal,
+    reached: {},
+    stopped: (agents) =>
+      compact({
+        status: 'cancelled' as const,
+        reason: stopReason(request.signal, deadlineMs),
+        ...run.reached,
+        agents,
+      }),
   };
 
   bus.publish('run.started', 'lead', { url: request.url, options });
+  let outcome: RunOutcome;
+  try {
+    outcome = await stages(request, deps, run);
+  } catch (error) {
+    if (!signal.aborted) throw error;
+    outcome = run.stopped();
+  }
+  bus.publish('run.completed', 'lead', compact({ status: outcome.status, reason: outcome.reason }));
+  const environment = runEnvironment(deps.browserVersions?.());
+  const finishedAt = clock.now();
+  return buildReport({ ...outcome, bus, environment, url: request.url, options, startedAt, finishedAt });
+}
 
+/** URL intake, reconnaissance, plan and dispatch (docs/ARCHITECTURE.md, Life of a run). */
+async function stages(request: RunRequest, deps: EngineDependencies, run: RunState): Promise<RunOutcome> {
+  const { bus, signal, reached } = run;
   // 1. URL intake: public addresses only (ADR-0010).
-  const target = await intake(request.url, options, deps.lookup);
-  if ('reason' in target) return finish({ status: 'failed', reason: target.reason });
+  signal.throwIfAborted();
+  const target = await abortable(intake(request.url, run.options, deps.lookup), signal, runStopped);
+  if ('reason' in target) return { status: 'failed', reason: target.reason };
 
   // 2. Reconnaissance.
-  const recon = await reconnoiter(deps.recon, target, bus, deps.reconTimeoutMs ?? RECON_TIMEOUT_MS);
-  if ('reason' in recon) return finish({ status: 'failed', reason: recon.reason });
+  const timeoutMs = deps.reconTimeoutMs ?? RECON_TIMEOUT_MS;
+  const recon = await reconnoiter(deps.recon, target, bus, { timeoutMs, stop: signal });
+  if ('reason' in recon) return { status: 'failed', reason: recon.reason };
   const { profile } = bus.publish('recon.completed', 'lead', recon).payload;
+  reached.profile = profile;
 
   // 3. Plan.
-  const agents = new Map(deps.agents.map((a) => [a.id, a]));
-  const { plan } = bus.publish('plan.created', 'lead', {
-    plan: createPlan([...agents.keys()], profile),
-  }).payload;
+  const planned = createPlan(
+    deps.agents.map((a) => a.id),
+    profile,
+  );
+  const { plan } = bus.publish('plan.created', 'lead', { plan: planned }).payload;
+  reached.plan = plan;
   if (profile.blocked) {
     const reason = `${profile.blocked.kind}: ${profile.blocked.reason}`;
-    return finish({ status: 'blocked', reason, profile, plan });
+    return { status: 'blocked', reason, profile, plan };
   }
 
   // 4. Dispatch.
+  const agents = await runAgents(run, deps, plan, profile);
+  return signal.aborted ? run.stopped(agents) : { status: 'completed', profile, plan, agents };
+}
+
+const runStopped = () => new Error('the run stopped');
+
+/** Runs the plan's agents, which share one evidence board, guard and supervisor. */
+async function runAgents(
+  run: RunState,
+  deps: EngineDependencies,
+  plan: RunPlan,
+  profile: SiteProfile,
+): Promise<AgentResult[]> {
+  const agents = new Map(deps.agents.map((a) => [a.id, a]));
   const guard = new ResourceGuard(deps.limits, deps.memory);
-  const run: RunContext = compact({
-    bus,
-    board: new EvidenceBoard(bus),
+  const context: RunContext = compact({
+    bus: run.bus,
+    board: new EvidenceBoard(run.bus),
     guard,
     supervisor: new Supervisor(),
-    clock,
+    clock: run.clock,
     profile,
+    signal: run.signal,
     budgets: deps.budgets,
     backoff: deps.backoff,
     random: deps.random,
   });
-  const results = await dispatch(plan, guard, (agentId) => {
+  return dispatch(plan, guard, run.signal, (agentId) => {
     const agent = agents.get(agentId);
     if (!agent) throw new Error(`planned agent ${agentId} is not registered`);
-    return runAgent(agent, run);
+    return runAgent(agent, context);
   });
-  return finish({ status: 'completed', profile, plan, agents: results });
+}
+
+/** Why a run stopped early: its requester cancelled it, or it reached its deadline. */
+function stopReason(cancel: AbortSignal | undefined, deadlineMs: number): string {
+  if (!cancel?.aborted) {
+    const limit = deadlineMs % 60_000 === 0 ? `${deadlineMs / 60_000} min` : formatDuration(deadlineMs);
+    return `the run reached its ${limit} deadline`;
+  }
+  const reason: unknown = cancel.reason;
+  return reason instanceof Error && reason.name !== 'AbortError' && reason.message
+    ? `the run was cancelled: ${reason.message}`
+    : 'the run was cancelled';
 }
 
 /** Parses what the user typed and requires a public address, or says why not. */
@@ -138,7 +226,7 @@ async function reconnoiter(
   recon: Reconnaissance,
   { url, fallback }: Target,
   bus: EventBus,
-  timeoutMs: number,
+  { timeoutMs, stop }: { timeoutMs: number; stop: AbortSignal },
 ): Promise<{ profile: SiteProfile } | { reason: string }> {
   const steps = new StepRecorder(
     (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
@@ -146,7 +234,8 @@ async function reconnoiter(
   );
   for (let attempt = 1; ; attempt++) {
     const limit = escalate(timeoutMs, attempt - 1);
-    const signal = AbortSignal.timeout(limit);
+    const timeout = AbortSignal.timeout(limit);
+    const signal = AbortSignal.any([stop, timeout]);
     const startedAt = bus.clock.now();
     const timeUp = () => new Error(`ran out of its ${formatDuration(limit)} time budget`);
     steps.attempt = attempt;
@@ -154,7 +243,9 @@ async function reconnoiter(
       const context = { signal, escalation: attempt - 1, steps, fallback };
       return { profile: await abortable(recon(url, context), signal, timeUp) };
     } catch (error) {
-      if (!signal.aborted || attempt >= RECON_ATTEMPTS) {
+      // A stopped run is not reconnaissance's failure: the caller reports it.
+      stop.throwIfAborted();
+      if (!timeout.aborted || attempt >= RECON_ATTEMPTS) {
         return { reason: `reconnaissance failed: ${errorMessage(error)}` };
       }
       const next = formatDuration(escalate(timeoutMs, attempt));
@@ -168,20 +259,26 @@ async function reconnoiter(
  * Scheduling by concurrency mode (ADR-0015). Agents that can share the machine
  * start in plan order as soon as the guard frees a slot, with no barrier
  * between them, so a slow agent holds back no one. Exclusive agents then run
- * alone. Results keep plan order, not finishing order.
+ * alone. Results keep plan order, not finishing order. When the run stops, an
+ * agent that had not started gets no result: the plan still lists it.
  */
 async function dispatch(
   plan: RunPlan,
   guard: ResourceGuard,
+  stop: AbortSignal,
   run: (agentId: SpecialistId) => Promise<AgentResult>,
 ): Promise<AgentResult[]> {
   const results = new Map<SpecialistId, AgentResult>();
   const start = async (agentId: SpecialistId): Promise<void> => {
-    results.set(agentId, await guard.run(() => run(agentId)));
+    try {
+      results.set(agentId, await guard.run(() => run(agentId), stop));
+    } catch (error) {
+      if (!stop.aborted) throw error;
+    }
   };
   const shared = plan.agents.filter((p) => p.concurrency !== 'exclusive');
   const exclusive = plan.agents.filter((p) => p.concurrency === 'exclusive');
   await Promise.all(shared.map((p) => start(p.agentId)));
-  for (const p of exclusive) await start(p.agentId);
+  for (const p of exclusive) if (!stop.aborted) await start(p.agentId);
   return plan.agents.flatMap((p) => results.get(p.agentId) ?? []);
 }

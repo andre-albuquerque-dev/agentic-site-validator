@@ -34,6 +34,24 @@ describe('agent contract', () => {
     expect(AgentResult.parse(result)).toEqual(result);
   });
 
+  it('takes references as source, clause and an HTTPS link, at most five', () => {
+    const wcag = { source: 'WCAG 2.2', clause: '1.4.10', url: 'https://www.w3.org/TR/WCAG22/#reflow' };
+    expect(Finding.parse({ ...finding, references: [wcag, { source: 'RFC 9110' }] }).references).toEqual([
+      wcag,
+      { source: 'RFC 9110' },
+    ]);
+    const invalid = [
+      ['WCAG 2.2 SC 1.4.10'],
+      [{ source: '' }],
+      [{ ...wcag, url: 'http://www.w3.org/TR/WCAG22/' }],
+      [{ ...wcag, url: 'javascript:alert(1)' }],
+      [{ ...wcag, note: 'extra' }],
+      Array.from({ length: 6 }, () => wcag),
+    ];
+    for (const references of invalid)
+      expect(Finding.safeParse({ ...finding, references }).success).toBe(false);
+  });
+
   it('requires evidence for every finding', () => {
     expect(Finding.safeParse({ ...finding, evidence: [] }).success).toBe(false);
   });

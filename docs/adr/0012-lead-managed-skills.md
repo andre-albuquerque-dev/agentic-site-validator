@@ -24,7 +24,7 @@ Skills end up in model prompts. Skills written during a run, from information ab
 
 ### Assigning skills
 
-- Each agent definition in `agents/` lists the skills the agent always loads and conditional skills keyed by signals of the site profile, such as `feature:search` or `page-type:product`.
+- Each agent definition in `agents/` lists the skills the agent always loads and conditional skills keyed by signals of the site profile, such as `feature:search` or `page-type:store`.
 - Skills are loaded only when Claude is on: they shape how agents reason. Without Claude, the deterministic checks implement the same rules and no skill is loaded.
 - The conditional skills are assigned by evaluating those rules against the site profile, which needs no model.
 - With Claude, the lead may also give an agent any other catalog skill whose description fits the page, and must record why.

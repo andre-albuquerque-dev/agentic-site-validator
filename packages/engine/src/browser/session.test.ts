@@ -35,6 +35,13 @@ async function open(session: BrowserSession): Promise<void> {
 const hitPaths = (method: string) => site.hits.filter((h) => h.method === method).map((h) => h.path);
 
 describe('browser sessions', { timeout: 30_000 }, () => {
+  it('knows the version of each browser it launched, for the report', () => {
+    expect(pool.versions()).toEqual({
+      chromium: expect.stringMatching(/^\d+\.\d+/) as unknown,
+      webkit: expect.stringMatching(/^\d+\.\d+/) as unknown,
+    });
+  });
+
   it.each<DeviceId>(['desktop-24', 'iphone-17'])(
     'load a page on %s through the proxy, naming the tool',
     async (id) => {
@@ -102,6 +109,31 @@ describe('browser sessions', { timeout: 30_000 }, () => {
       await single.withSession(DESKTOP, (session) => session.page.goto(site.url('/clean.html')));
     } finally {
       await single.close();
+    }
+  });
+
+  it('opens a context only when memory is free or no other context is open', async () => {
+    let free = 0;
+    const tight = await BrowserPool.start({ allowLocal: true, memory: { free: () => free, pollMs: 5 } });
+    try {
+      const order: string[] = [];
+      let release: () => void = () => undefined;
+      const first = tight.withSession(DESKTOP, async () => {
+        order.push('first opened');
+        await new Promise<void>((resolve) => (release = resolve));
+        order.push('first closing');
+      });
+      await expect.poll(() => order).toEqual(['first opened']);
+      const second = tight.withSession(DESKTOP, () => Promise.resolve(order.push('second opened')));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(order).toEqual(['first opened']);
+      release();
+      await Promise.all([first, second]);
+      expect(order).toEqual(['first opened', 'first closing', 'second opened']);
+      free = 8 * 1024 ** 3;
+      await Promise.all([1, 2].map(() => tight.withSession(DESKTOP, () => Promise.resolve())));
+    } finally {
+      await tight.close();
     }
   });
 

@@ -15,6 +15,7 @@ import { errorMessage } from '../core/errors.ts';
 import type { StepRecorder } from '../resilience/step-recorder.ts';
 import type { ProfileEvidence, SiteProfile } from '../schemas/contract.ts';
 import { buildProfile, siteOf } from './classify.ts';
+import type { ObservedFeature } from './probes.ts';
 import { readSignals } from './signals.ts';
 
 export interface ReconContext {
@@ -97,7 +98,7 @@ async function navigate(
       throw unreachable(fallback, fallbackError, pool);
     });
     const signal = `HTTPS could not be reached (${firstLine(error)}); the page loaded over HTTP`;
-    return { response, observed: [{ subject: 'feature:no-https', signal }] };
+    return { response, observed: [observedFeature('no-https', signal)] };
   }
 }
 
@@ -158,23 +159,22 @@ function consentEvidence(consent: ConsentOutcome): ProfileEvidence[] {
     consent.action === 'rejected'
       ? `${consent.banner} banner, rejected with "${consent.control}"`
       : `${consent.banner} banner, hidden without interacting: ${consent.reason}`;
-  return [{ subject: 'feature:consent-banner', signal }];
+  return [observedFeature('consent-banner', signal)];
 }
 
 function thirdPartyEvidence({ total, thirdParty }: { total: number; thirdParty: number }): ProfileEvidence[] {
   if (thirdParty === 0) return [];
-  return [
-    {
-      subject: 'feature:third-party-requests',
-      signal: `${thirdParty} of ${total} requests went to other sites`,
-    },
-  ];
+  return [observedFeature('third-party-requests', `${thirdParty} of ${total} requests went to other sites`)];
 }
 
 /** A lazy-content rung that ran out of screens means the page keeps loading more as it scrolls. */
 function infiniteScrollEvidence(steps: StepRecorder): ProfileEvidence[] {
   const lazy = steps.steps.findLast((s) => s.name === 'readiness.lazy-content');
-  return lazy?.status === 'inconclusive' && lazy.note
-    ? [{ subject: 'feature:infinite-scroll', signal: lazy.note }]
-    : [];
+  return lazy?.status === 'inconclusive' && lazy.note ? [observedFeature('infinite-scroll', lazy.note)] : [];
 }
+
+/** Evidence of a feature found outside the markup; the type keeps it in the condition vocabulary. */
+const observedFeature = (name: ObservedFeature, signal: string): ProfileEvidence => ({
+  subject: `feature:${name}`,
+  signal,
+});

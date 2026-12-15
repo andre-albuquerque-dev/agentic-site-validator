@@ -8,7 +8,7 @@ import { compact } from '../core/compact.ts';
 import type { EventBus } from '../messaging/event-bus.ts';
 import type { AgentResult, SiteProfile } from '../schemas/contract.ts';
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
-import { Report, REPORT_SCHEMA_VERSION } from '../schemas/report.ts';
+import { Report, REPORT_SCHEMA_VERSION, type RunEnvironment } from '../schemas/report.ts';
 import { consolidate } from './incidents.ts';
 import { timelineFromLog } from './timeline.ts';
 
@@ -23,6 +23,7 @@ export interface RunOutcome {
 
 export interface ReportInput extends RunOutcome {
   bus: EventBus;
+  environment: RunEnvironment;
   /** The URL as the user typed it; redacted here. */
   url: string;
   options: RunOptions;
@@ -43,6 +44,7 @@ export function buildReport(input: ReportInput): Report {
       startedAt: iso(input.startedAt),
       finishedAt: iso(input.finishedAt),
       durationMs: input.finishedAt - input.startedAt,
+      environment: input.environment,
       profile: input.profile,
       plan: input.plan,
       agents,
@@ -51,6 +53,7 @@ export function buildReport(input: ReportInput): Report {
       privacy: { redactions: redactor.summary(), claudeUsed: options.claude },
       verdict: null,
       events: bus.log,
+      droppedEvents: bus.dropped,
     }),
   );
 }

@@ -89,7 +89,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 **Consolidation:** groups findings that share evidence (the same URL, selector or console entry) into incidents, so the judge does not count one root cause twice.
 
 **Managing skills** ([ADR-0012](adr/0012-lead-managed-skills.md)):
-- Each agent gets the skills its definition always loads, plus those whose condition matches the profile, such as `feature:search` or `page-type:product`.
+- Each agent gets the skills its definition always loads, plus those whose condition matches the profile, such as `feature:search` or `page-type:store`.
 - With Claude, the lead may give any agent another catalog skill, with a recorded reason, including in a directive before a retry.
 - With Claude, when a feature that matters has no skill, or the same help request repeats, the lead may draft a skill for another agent: instructions only, general knowledge, never page content. Code validates it, it is used only in that run, and the user decides whether to keep it. At most two drafts per run.
 - `privacy-guard` is never removed, and no skill can widen what an agent may do.

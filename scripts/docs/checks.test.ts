@@ -101,6 +101,18 @@ describe('checkAgents', () => {
     ]);
   });
 
+  it('accepts conditions a profile can meet and refuses the others', () => {
+    const when = (conditions: string) =>
+      agent({ skills: `\n  always: [privacy-guard]\n  when:${conditions}` });
+    const valid = '\n    page-type:store: [x]\n    language:not-en: [y]\n    tech:nextjs: [z]';
+    expect(checkAgents([when(valid)], ['privacy-guard', 'x', 'y', 'z'], catalog)).toEqual([]);
+    expect(
+      messages(checkAgents([when('\n    page-type:product: [x]')], ['privacy-guard', 'x'], catalog)),
+    ).toEqual([
+      'skill condition "page-type:product": page-type "product" is not one of store, article, app, docs, landing, form, error, unknown',
+    ]);
+  });
+
   it('requires privacy-guard and known skills and scenarios', () => {
     const a = agent({ skills: '\n  always: [made-up]', scenarios: '[visual.nope]' });
     expect(messages(checkAgents([a], ['privacy-guard'], catalog))).toEqual([

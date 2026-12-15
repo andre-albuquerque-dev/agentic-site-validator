@@ -77,7 +77,7 @@ sequenceDiagram
 ```
 
 1. **URL intake.** A full URL or a bare domain is normalized. Every resolved address must be public, and the check repeats on each redirect; local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md)).
-2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, consent banners, bot challenges and authentication walls, and builds the **site profile**: page type, technology and features, each with its evidence.
+2. **Reconnaissance.** One navigation by the lead agent records the HTTP status, redirect chain, consent banners, bot challenges and authentication walls, and builds the **site profile**: page type, rendering mode, languages, technology and features, each with its evidence.
 3. **Plan.** The lead selects the applicable scenarios from the [catalog](SCENARIOS.md), ranks them by risk, sets each agent's concurrency mode and dispatch order ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)), and writes a brief for each one: objective, scenarios, techniques, expected output schema, time budget per attempt and retry budget. The plan records why each scenario was chosen or skipped.
 4. **Specialists run.** Each agent runs its scenarios, adds follow-ups to scope findings, publishes observations to the board, reads the observations of others to correlate evidence, and records every step with its status, attempt number and duration.
 5. **Supervision.** When an agent asks for help, fails or times out, the lead answers with a directive: retry with an alternative strategy, skip a scenario, accept partial results, or mark the area `inconclusive` with the reason. A blocked page is never reported as a broken page.
@@ -85,13 +85,15 @@ sequenceDiagram
 7. **Judgment.** The judge agent scores each area, compares the results with public benchmarks and writes the verdict.
 8. **Persistence.** The report is saved locally and the UI receives the final event.
 
+**Live progress and stopping early.** A listener on the event bus receives every event as it is published, which is how the UI follows a run. The user can cancel a run, and every run stops at a 15-minute deadline: running agents stop at once, agents that have not started never start, and the report, with the status `cancelled`, keeps the profile, the plan and every result that came in.
+
 ## How agents communicate
 
 Agents never call each other ([ADR-0008](adr/0008-orchestrator-and-evidence-board.md)):
 
 - **Coordination is hub and spoke.** Only the lead sends briefs and directives; specialists report steps, requests for help and results back to it.
 - **Evidence is shared on the board.** Observations are typed and append-only. Any agent can publish them and read those of others, for example to link a broken image to the failed request for it.
-- **Every message is typed and logged** with the run ID, sender, sequence number and timestamp. The live UI and the report's timeline come from the same event log, after redaction.
+- **Every message is typed and logged** with the run ID, sender, sequence number and timestamp. The live UI and the report's timeline come from the same event log, after redaction. The log stays bounded: past 500 per sender, steps and observations still reach the live UI but are no longer logged, and the report counts them. Steps stay in each agent's result.
 
 | Message | From → to |
 |---|---|
@@ -143,7 +145,7 @@ interface Finding {
   description: string;
   evidence: Evidence[];          // selector, screenshot crop, request, console entry
   recommendation: string;
-  references: string[];          // WCAG, web.dev, MDN, ...
+  references: Reference[];       // { source: 'WCAG 2.2', clause: '1.4.10', url }, at most 5
   scenarioId?: string;
   devices?: DeviceId[];
 }
@@ -197,12 +199,13 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 | Consent | Optional cookies are never accepted; banners are rejected or hidden ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
-| User's machine | Bounded browser contexts, per-agent and global timeouts, a memory ceiling that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
+| User's machine | Bounded browser contexts, per-agent and global timeouts, new agents and browser contexts that wait while the machine has less than 1 GiB free (unless nothing else is running, so a run slows down but never stalls), a memory ceiling for this process that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
 | Network exposure | The server listens on `127.0.0.1` only. |
 
 ## Report
 
 - **Header:** URL, date, total duration, grade, whether Claude was used.
+- **Environment:** the engine, Node.js, operating system, Playwright and browser versions the run used, so a result can be reproduced and two runs compared fairly. Nothing that identifies the user.
 - **Site profile and plan:** what the lead detected, with evidence, and which scenarios ran or were skipped, and why.
 - **Timeline:** one bar per agent with duration and attempts, built from the event log.
 - **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics and coverage.

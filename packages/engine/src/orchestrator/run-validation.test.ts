@@ -3,6 +3,7 @@
  * criteria of stage 3 (docs/ROADMAP.md). No browser and no network: DNS and
  * reconnaissance are faked, and the clock is manual where time is not the point.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
@@ -23,6 +24,7 @@ const profile: SiteProfile = {
   redirects: [],
   pageType: 'store',
   rendering: 'server',
+  language: { declared: 'en', alternates: [] },
   technologies: [],
   features: ['carousel'],
   inventory: {
@@ -79,6 +81,8 @@ const deps = (overrides: Partial<EngineDependencies> = {}): EngineDependencies =
   runId: 'run-1',
   lookup,
   backoff: { baseDelayMs: 10, maxDelayMs: 10 },
+  // Plenty of free memory, so the machine running the tests does not decide whether agents wait.
+  memory: { free: () => 64 * 1024 ** 3 },
   ...overrides,
 });
 
@@ -107,6 +111,22 @@ describe('runValidation', () => {
       ['visual', 'own-context'],
       ['performance', 'exclusive'],
     ]);
+  });
+
+  it('records where the run happened, with the browsers it opened', async () => {
+    const browsers = { chromium: '141.0.7390.37', webkit: '26.0' };
+    const report = await runValidation({ url: 'shop.example' }, deps({ browserVersions: () => browsers }));
+    const manifest = (path: string): unknown =>
+      JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as unknown;
+
+    expect(report.environment).toEqual({
+      engine: (manifest('../../package.json') as { version: string }).version,
+      node: process.versions.node,
+      os: expect.stringMatching(/^\S+ \S+ \S+$/) as unknown,
+      playwright: (manifest('../../../../node_modules/playwright/package.json') as { version: string })
+        .version,
+      browsers,
+    });
   });
 
   it('builds a timeline that can be rebuilt from the event log alone', async () => {
@@ -346,6 +366,120 @@ describe('runValidation', () => {
     );
     const report = await runValidation({ url: 'shop.example' }, deps({ agents: [wordy] }));
     expect(agentResult(report, 'dom')?.status).toBe('failed');
+  });
+
+  it('streams every event to a listener as it is published', async () => {
+    const seen: BusEvent[] = [];
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        onEvent: (event) => {
+          seen.push(event);
+        },
+      }),
+    );
+    expect(seen).toEqual(report.events);
+    expect(seen.map((e) => e.type).at(0)).toBe('run.started');
+  });
+
+  it('cancels a run: running agents stop, and the report keeps what finished', async () => {
+    const controller = new AbortController();
+    const finished = new Set<string>();
+    let othersDone: () => void = () => undefined;
+    const waitForOthers = new Promise<void>((resolve) => (othersDone = resolve));
+    const report = await runValidation(
+      { url: 'shop.example', signal: controller.signal },
+      deps({
+        agents: ALL.map((id) =>
+          id === 'network'
+            ? stub(id, async () => {
+                await waitForOthers;
+                controller.abort();
+                return new Promise<never>(() => undefined);
+              })
+            : stub(id),
+        ),
+        onEvent: (event) => {
+          if (event.type === 'agent.result') finished.add(event.payload.result.agentId);
+          if (['console', 'dom', 'responsive', 'visual'].every((id) => finished.has(id))) othersDone();
+        },
+      }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run was cancelled' });
+    expect(report.agents.map((a) => [a.agentId, a.status])).toEqual([
+      ['console', 'passed'],
+      ['network', 'inconclusive'],
+      ['dom', 'passed'],
+      ['responsive', 'passed'],
+      ['visual', 'passed'],
+    ]);
+    expect(agentResult(report, 'network')?.reason).toBe('the run stopped before this agent finished');
+    // performance had not started: the plan lists it, and it has no result.
+    expect(report.plan?.agents.at(-1)?.agentId).toBe('performance');
+    expect(report.events.at(-1)).toMatchObject({ type: 'run.completed', payload: { status: 'cancelled' } });
+  });
+
+  it('stops agents at its deadline and keeps the results that came in', async () => {
+    const hang = stub('network', () => new Promise<never>(() => undefined));
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ agents: [stub('console'), hang], deadlineMs: 50 }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run reached its 50 ms deadline' });
+    expect(report.agents.map((a) => [a.agentId, a.status])).toEqual([
+      ['console', 'passed'],
+      ['network', 'inconclusive'],
+    ]);
+  });
+
+  it('stops at its deadline while reconnaissance hangs', async () => {
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ deadlineMs: 30, recon: () => new Promise<SiteProfile>(() => undefined) }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run reached its 30 ms deadline' });
+    expect(report.profile).toBeUndefined();
+  });
+
+  it('does not start a run cancelled before it begins', async () => {
+    let surveyed = 0;
+    const report = await runValidation(
+      { url: 'shop.example', signal: AbortSignal.abort() },
+      deps({
+        recon: () => {
+          surveyed++;
+          return Promise.resolve(profile);
+        },
+      }),
+    );
+    expect(report).toMatchObject({ status: 'cancelled', reason: 'the run was cancelled', agents: [] });
+    expect(surveyed).toBe(0);
+  });
+
+  it('makes agents take turns while the machine is short of free memory', async () => {
+    let running = 0;
+    let peak = 0;
+    const busy = (id: SpecialistId) =>
+      stub(id, async () => {
+        peak = Math.max(peak, ++running);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        running--;
+        return clean();
+      });
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({
+        agents: (['console', 'network', 'dom'] as const).map(busy),
+        clock: systemClock,
+        memory: { free: () => 0, pollMs: 1 },
+      }),
+    );
+    expect(report.agents.map((a) => a.status)).toEqual(['passed', 'passed', 'passed']);
+    expect(peak).toBe(1);
+    expect(agentResult(report, 'console')?.steps[0]).toMatchObject({
+      name: 'capacity.memory',
+      note: 'started with 0 MiB free, below the reserve (keeps 1024 MiB), because no other agent was running',
+    });
   });
 
   it('does not start an agent above the memory ceiling', async () => {

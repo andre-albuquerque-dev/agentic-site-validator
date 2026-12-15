@@ -15,7 +15,7 @@ Reconnaissance records each signal with the evidence that produced it.
 | Web app | Client-side rendering, an application shell, little server-rendered content |
 | Form-centric page | Forms as the main content |
 | Search | A field classified as search under [ADR-0011](adr/0011-typing-in-search-fields.md), and whether it shows suggestions as the user types |
-| Language | The `lang` attribute, the language of the visible text, `hreflang` links and a language switcher |
+| Language | The `lang` attribute; the language of the visible text, read from its common words in English, Portuguese, Spanish, French, German or Italian; `hreflang` links; a language switcher. The declared and the read language are kept apart, since a mismatch fails WCAG 2.2 SC 3.1.1 |
 | Framework | Framework globals and attributes, for example `__NEXT_DATA__`, `__NUXT__` and `ng-version`, and the `generator` meta tag |
 | Rendering mode | Text present in the server's HTML compared with the text after scripts run |
 | Features | Forms, menus, tabs, accordions, dialogs, carousels, lazy-loaded media, infinite scroll, video, iframes, a consent banner, the share of third-party requests |

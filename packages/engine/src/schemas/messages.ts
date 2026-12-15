@@ -40,6 +40,10 @@ export const RunPlan = z.strictObject({
 });
 export type RunPlan = z.infer<typeof RunPlan>;
 
+/** How a run ended. `cancelled`: the user stopped it, or it reached its deadline; what finished is kept. */
+export const RunStatus = z.enum(['completed', 'blocked', 'failed', 'cancelled']);
+export type RunStatus = z.infer<typeof RunStatus>;
+
 export const RunOptions = z.strictObject({
   allowLocal: z.boolean(),
   claude: z.boolean(),
@@ -57,7 +61,7 @@ const payloads = {
   'lead.directive': z.strictObject({ directive: Directive }),
   'agent.result': z.strictObject({ result: AgentResult }),
   'run.completed': z.strictObject({
-    status: z.enum(['completed', 'blocked', 'failed']),
+    status: RunStatus,
     reason: z.string().optional(),
   }),
 } as const;

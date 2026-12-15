@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { AgentId, AgentResult, ResultStatus, Severity, SiteProfile } from './contract.ts';
-import { BusEvent, RunPlan } from './messages.ts';
+import { BusEvent, RunPlan, RunStatus } from './messages.ts';
 
 export const REPORT_SCHEMA_VERSION = 1;
 
@@ -35,15 +35,29 @@ export const PrivacySummary = z.strictObject({
   claudeUsed: z.boolean(),
 });
 
+/** Where the run happened, so its results can be reproduced and compared (report/environment.ts). */
+export const RunEnvironment = z.strictObject({
+  /** This engine's version. */
+  engine: z.string().min(1),
+  node: z.string().min(1),
+  /** Operating system, release and CPU architecture, as Node reports them: `win32 10.0.26300 x64`. */
+  os: z.string().min(1),
+  playwright: z.string().min(1),
+  /** The version of each browser engine the run opened, such as `chromium`. */
+  browsers: z.record(z.string(), z.string().min(1)),
+});
+export type RunEnvironment = z.infer<typeof RunEnvironment>;
+
 export const Report = z.strictObject({
   schemaVersion: z.literal(REPORT_SCHEMA_VERSION),
   runId: z.string().min(1),
   url: z.string().min(1),
-  status: z.enum(['completed', 'blocked', 'failed']),
+  status: RunStatus,
   reason: z.string().optional(),
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime(),
   durationMs: z.int().nonnegative(),
+  environment: RunEnvironment,
   profile: SiteProfile.optional(),
   plan: RunPlan.optional(),
   agents: z.array(AgentResult),
@@ -53,5 +67,7 @@ export const Report = z.strictObject({
   /** The judge's verdict arrives in stage 10. */
   verdict: z.null(),
   events: z.array(BusEvent),
+  /** Steps and observations left out of `events` past their sender's limit; steps stay in each agent's result. */
+  droppedEvents: z.int().nonnegative(),
 });
 export type Report = z.infer<typeof Report>;

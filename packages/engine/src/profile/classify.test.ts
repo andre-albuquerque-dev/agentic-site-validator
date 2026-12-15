@@ -9,7 +9,8 @@ import {
   siteOf,
   type ProfileInput,
 } from './classify.ts';
-import { COUNTS, type CountName, type PageSignals } from './signals.ts';
+import { COUNTS, type CountName } from './probes.ts';
+import type { PageSignals } from './signals.ts';
 
 const noCounts = Object.fromEntries(Object.keys(COUNTS).map((k) => [k, 0])) as Record<CountName, number>;
 
@@ -25,6 +26,8 @@ function input(signals: Partial<PageSignals> = {}, rest: Partial<ProfileInput> =
     ...rest,
     signals: {
       title: 'Example',
+      lang: 'en',
+      hreflangs: [],
       generator: undefined,
       ogType: undefined,
       structuredTypes: [],
@@ -136,7 +139,15 @@ describe('rendering, technologies and sites', () => {
     ['static.news.co.uk', 'news.co.uk'],
     ['assets.example.de', 'example.de'],
     ['127.0.0.1', '127.0.0.1'],
+    ['[::1]', '[::1]'],
     ['localhost', 'localhost'],
+    ['LOJA.COM.BR.', 'loja.com.br'],
+    // Public suffixes that two or three labels cannot tell apart.
+    ['www.prefeitura.sp.gov.br', 'prefeitura.sp.gov.br'],
+    ['meu.blog.br', 'meu.blog.br'],
+    ['user.github.io', 'user.github.io'],
+    ['preview-123.vercel.app', 'preview-123.vercel.app'],
+    ['my_api.shop.example', 'shop.example'],
   ])('puts %s in the site %s', (host, site) => {
     expect(siteOf(host)).toBe(site);
   });
@@ -170,6 +181,11 @@ describe('buildProfile', () => {
       {
         subject: 'rendering:server',
         signal: 'the HTML holds 5000 characters of text; the rendered page shows 5000',
+      },
+      { subject: 'language:declared', signal: 'lang="en" on the html element' },
+      {
+        subject: 'language:text',
+        signal: 'the visible text is too short or too mixed to tell its language',
       },
       { subject: 'technology:jQuery', signal: 'window.jQuery' },
       { subject: 'technology:WordPress', signal: 'generator meta tag "WordPress 6.6"' },

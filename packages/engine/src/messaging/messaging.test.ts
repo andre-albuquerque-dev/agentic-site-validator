@@ -54,6 +54,37 @@ describe('EventBus', () => {
     expect(bus.log).toHaveLength(2);
   });
 
+  it('stops logging a sender’s steps and observations past its limit, keeps every other event, and counts the rest', () => {
+    const bus = new EventBus('run-1', { maxDetailEvents: 2 });
+    const heard: string[] = [];
+    bus.subscribe((e) => heard.push(`${String(e.seq)} ${e.sender} ${e.type}`));
+    const step = (name: string) => ({
+      name,
+      status: 'passed' as const,
+      attempt: 1,
+      startedAt: '2026-12-13T10:00:00.000Z',
+      durationMs: 1,
+    });
+    bus.publish('run.started', 'lead', { url: 'https://example.com/', options });
+    for (const name of ['a', 'b', 'c'])
+      bus.publish('agent.step', 'dom', { agentId: 'dom', step: step(name) });
+    bus.publish('agent.step', 'visual', { agentId: 'visual', step: step('a') });
+    const board = new EvidenceBoard(bus);
+    board.publish('dom', 'console.error', { text: 'x' });
+    bus.publish('run.completed', 'lead', { status: 'completed' });
+
+    expect(bus.log.map((e) => `${String(e.seq)} ${e.sender} ${e.type}`)).toEqual([
+      '0 lead run.started',
+      '1 dom agent.step',
+      '2 dom agent.step',
+      '4 visual agent.step',
+      '6 lead run.completed',
+    ]);
+    expect(bus.dropped).toBe(2);
+    expect(heard).toHaveLength(7);
+    expect(board.read('console.error')).toHaveLength(1); // the board keeps what the log left out
+  });
+
   it('freezes logged events, so history cannot be rewritten', () => {
     const bus = new EventBus('run-1');
     const event = bus.publish('run.completed', 'lead', { status: 'completed' });
