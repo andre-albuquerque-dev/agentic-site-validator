@@ -11,7 +11,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 1d | Model, effort and token budget per role | Done |
 | 2 | Tooling and CI | Done |
 | 3 | Engine core | Done |
-| 4 | Browser layer and fixture site | In progress: 4a and 4b done |
+| 4 | Browser layer and fixture site | In progress: 4a, 4b and 4c done |
 | 5 | `console` and `network` agents | Planned |
 | 6 | `visual` and `responsive` agents | Planned |
 | 7 | `dom` agent | Planned |
