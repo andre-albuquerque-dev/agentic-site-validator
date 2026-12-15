@@ -73,7 +73,8 @@ export async function waitForReady(
   const busy = `requests kept starting for ${formatDuration(o.networkMaxMs)}`;
   await rung(steps, 'readiness.network-quiet', () => session.quiet(o.quietMs, o.networkMaxMs), busy);
   const changing = `the DOM kept changing for ${formatDuration(o.domMaxMs)}`;
-  await rung(steps, 'readiness.dom-stable', () => domStable(page, o.stableMs, o.domMaxMs), changing);
+  const stable = () => afterRedirects(page, o.loadTimeoutMs, () => domStable(page, o.stableMs, o.domMaxMs));
+  await rung(steps, 'readiness.dom-stable', stable, changing);
   await session.endInitialLoad();
   const growing = `the page kept growing after ${o.maxScreens} screens`;
   await rung(steps, 'readiness.lazy-content', () => scrollThrough(session, o), growing);
@@ -101,6 +102,29 @@ function loaded(page: Page, timeout: number): Promise<boolean> {
 }
 
 /** Resolves true once the DOM goes `stableMs` without a mutation, or false at `maxMs`. Runs in the page. */
+/** Script redirects a page may make before its initial load ends; past them, the error stands. */
+export const MAX_SCRIPT_REDIRECTS = 2;
+
+const NAVIGATED = /Execution context was destroyed|navigation/i;
+
+/**
+ * Runs a wait inside the page, and again on the new document when a script
+ * redirects the page while it runs, as a locale or consent redirect does.
+ * The navigation guard only blocks navigations once the initial load ends.
+ */
+async function afterRedirects<T>(page: Page, loadTimeoutMs: number, settle: () => Promise<T>): Promise<T> {
+  for (let redirects = 0; ; redirects++) {
+    try {
+      return await settle();
+    } catch (error) {
+      if (redirects >= MAX_SCRIPT_REDIRECTS || !(error instanceof Error) || !NAVIGATED.test(error.message)) {
+        throw error;
+      }
+      await loaded(page, loadTimeoutMs);
+    }
+  }
+}
+
 function domStable(page: Page, stableMs: number, maxMs: number): Promise<boolean> {
   return page.evaluate(
     ({ stableMs, maxMs }) =>
