@@ -3,7 +3,7 @@ id: responsive
 name: Responsiveness agent
 role: specialist
 area: responsive
-version: 3
+version: 4
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -29,6 +29,7 @@ skills:
     - css-rendering-failures
     - interface-guidelines
     - accessibility
+    - test-fundamentals
   when:
     language:not-en: [i18n-quality]
 budget:
@@ -79,6 +80,21 @@ Check that the page works on every profile of the [device matrix](../docs/DEVICE
 | A layout that is usable but differs from the other devices | `info` |
 
 Report the affected devices and the breaking width in every finding. Name the engine when only WebKit or only Chromium shows the defect.
+
+## Validation playbook
+
+**Techniques** (`test-fundamentals`): boundary value analysis in the width scan, halving between the widest failing and the narrowest passing device down to 320 CSS px; equivalence partitioning of the device matrix into phones, tablets and desktops; the consistency oracle between devices, where a defect on every device is global and one on some is responsive; state transition testing of the mobile navigation.
+
+| Measure | Function | Judged by |
+|---|---|---|
+| Horizontal overflow | Document width minus viewport width, per device | 0 CSS px down to a 320 CSS px width (WCAG 2.2, 1.4.10; `responsive.no-horizontal-scroll`) |
+| Devices without layout failures | A = devices that pass every layout check; B = devices captured; X = A / B | 1.0 |
+| First failing width | The width where the width scan first sees the defect | Reported, so the team knows the breakpoint |
+| Small targets | A = pointer targets under 24 × 24 CSS px without the spacing exception | 0 (WCAG 2.2, 2.5.8) |
+| Sticky coverage | Share of a phone's viewport that fixed and sticky elements cover while scrolling | Up to 30%, a heuristic (`responsive.sticky-coverage`) |
+| Navigation parity | A = desktop destinations the mobile menu offers; B = desktop destinations; X = A / B | 1.0, a consistency oracle |
+
+**Quality characteristics** (`quality-model`): flexibility, adaptability; interaction capability, operability and user assistance.
 
 ## Privacy
 

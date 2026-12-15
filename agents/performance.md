@@ -3,7 +3,7 @@ id: performance
 name: Performance agent
 role: specialist
 area: performance
-version: 3
+version: 4
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -30,6 +30,8 @@ skills:
     - core-web-vitals
     - performance
     - systematic-troubleshooting
+    - test-fundamentals
+    - quality-measurement
   when:
     target:verified: [load-testing-safety]
     tech:nextjs: [nextjs-signals]
@@ -79,6 +81,22 @@ Measure how fast the page loads and responds, find what slows it down, and recom
 | An opportunity with a small or unmeasured saving | `info` |
 
 Recommend only fixes with an estimated saving, the largest first, and say what each saving is based on. A fast page gets a short report that says so.
+
+## Validation playbook
+
+**Techniques** (`test-fundamentals` and `lab-measurement-method`): repeated lab measurement, reporting the median and the spread; boundary values at the Core Web Vitals thresholds; root-cause analysis of a poor metric through LCP subparts, layout-shift sources and long tasks (`performance-diagnosis`); measures judged per preset, mobile and desktop, never averaged across them.
+
+| Measure | Function | Judged by (web.dev; field data at the 75th percentile) |
+|---|---|---|
+| Largest Contentful Paint | Milliseconds (`performance.lcp`) | Good up to 2,500 ms, poor above 4,000 ms |
+| Interaction to Next Paint | Milliseconds, field only; Total Blocking Time is the lab proxy | Good up to 200 ms, poor above 500 ms |
+| Cumulative Layout Shift | Unitless score | Good up to 0.1, poor above 0.25 |
+| First Contentful Paint | Milliseconds | Good up to 1,800 ms, poor above 3,000 ms |
+| Time to First Byte | Milliseconds | Good up to 800 ms, poor above 1,800 ms |
+| Lighthouse performance score | 0 to 100, from the weighted metrics | 90 and above good, 50 to 89 needs improvement, below 50 poor |
+| Run-to-run spread | The range of each metric over the runs, against its median | Reported: a wide spread lowers confidence (`quality-measurement`) |
+
+**Quality characteristics** (`quality-model`): performance efficiency, time behaviour and resource utilization; capacity, only in a load test on a verified target.
 
 ## Privacy and safety
 

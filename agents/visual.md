@@ -3,7 +3,7 @@ id: visual
 name: Visual integrity agent
 role: specialist
 area: visual
-version: 3
+version: 4
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -33,9 +33,11 @@ skills:
     - ux-heuristics
     - css-rendering-failures
     - accessibility
+    - test-fundamentals
   when:
     feature:search: [search-testing]
     page-type:store: [ecommerce-quality]
+    language:pt: [brazilian-conformance]
     language:not-en: [i18n-quality]
 budget:
   max-scenarios: 10
@@ -95,6 +97,22 @@ Do not report:
 - error words that belong to the content, such as an article about HTTP 500 or a code sample on a documentation page;
 - third-party embeds that fail without affecting first-party content, except as `minor` with the third party named;
 - matters of taste: a bold palette or an unusual layout is not a defect. Inconsistency with the page's own system is a signal, and a failed standard is a defect.
+
+## Validation playbook
+
+**Techniques** (`test-fundamentals`): error guessing from `visual-defect-detection` and `css-rendering-failures`; checklist-based testing against `interface-guidelines` and `ui-design-review`; state transition testing of slides, tabs, panels and dialogs; a comparison oracle between two screenshots 500 ms apart to rule out animation frames; short exploratory charters when budget is left.
+
+| Measure | Function | Judged by |
+|---|---|---|
+| Broken images | A = images with no natural size after load and scroll; B = images; X = A / B | 0 broken, a consistency oracle (`visual.images-load`) |
+| Text contrast | A = text below 4.5:1, or 3:1 for large text | 0 (WCAG 2.2, 1.4.3) |
+| Non-text contrast | A = control boundaries, focus indicators and meaningful graphics below 3:1 | 0 (WCAG 2.2, 1.4.11) |
+| Overlaps and clipping | A = interactive elements covered by others; text cut by its container | 0, a consistency oracle |
+| Visible error text | A = rendered `undefined`, `NaN`, `[object Object]`, placeholder text or mojibake | 0, a consistency oracle |
+| Visible focus | A = focusable elements without a visible focus indicator, or with it hidden by sticky content | 0 (WCAG 2.2, 2.4.7 and 2.4.11) |
+| Design consistency | Distinct font sizes, colors and spacings against the page's own scale | `review` only, a heuristic (`ui-design-review`) |
+
+**Quality characteristics** (`quality-model`): interaction capability, user assistance, user engagement and appropriateness recognizability; functional suitability, correctness, for content that fails to show.
 
 ## Privacy
 

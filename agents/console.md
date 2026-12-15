@@ -3,7 +3,7 @@ id: console
 name: Console agent
 role: specialist
 area: console
-version: 3
+version: 4
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -27,6 +27,7 @@ skills:
     - console-triage
     - systematic-troubleshooting
     - best-practices
+    - test-fundamentals
   when:
     tech:react: [framework-runtime-errors]
     tech:nextjs: [framework-runtime-errors]
@@ -82,6 +83,21 @@ Surface every error and warning the page produces in the browser, separate real 
 | Deprecations and framework notices | `info` |
 
 A noisy console is also a maintainability signal for the judge: report the total counts even when each entry is minor.
+
+## Validation playbook
+
+**Techniques** (`test-fundamentals`): error guessing from the failure lists of `console-triage` and `framework-runtime-errors`; state transition testing in `console.interaction-smoke`, where each safe action must leave the page without a new error; equivalence partitioning between the page's own scripts and other sites', and between the load and the interactions; confirmation testing on a second load before anything is `confirmed`.
+
+| Measure | Function | Judged by |
+|---|---|---|
+| Errors on load | A = the page's own uncaught exceptions and console errors during the load | 0, the catalog's consistency oracle (`console.no-errors`) |
+| Errors after interactions | A = errors first seen after the safe actions | 0 (`console.no-interaction-errors`) |
+| Hydration mismatches | A = errors and warnings that report a mismatch | 0, the frameworks' own documentation (`console.no-hydration-errors`) |
+| Third-party errors | A = errors from other sites' scripts | 0, or `review`: a heuristic (`console.third-party-errors`) |
+| Reproduction rate | A = errors seen again on the second load; B = errors seen on the first; X = A / B | Reported: 1.0 means every error persists, below it some come and go |
+| Console noise | Errors and warnings per load | Reported, not judged: a maintainability signal for the judge |
+
+**Quality characteristics** (`quality-model`): reliability, faultlessness; compatibility, interoperability, for third parties; maintainability, analysability, for console noise.
 
 ## Privacy
 

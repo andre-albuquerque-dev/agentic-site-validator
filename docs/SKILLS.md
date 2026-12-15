@@ -30,6 +30,18 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | [`defect-reporting`](../skills/defect-reporting/SKILL.md) | The anatomy of a finding, a severity scale with examples, severity versus confidence versus priority | Every agent |
 | [`exploratory-heuristics`](../skills/exploratory-heuristics/SKILL.md) | Product elements to cover, consistency oracles, usability heuristics, test design techniques and short charters | Lead and specialists |
 
+### Quality foundations
+
+What a professional tester and a quality engineer bring to every evaluation: the test discipline, the quality model and its measures, and the Brazilian norms.
+
+| Skill | What it gives agents | Used by |
+|---|---|---|
+| [`test-fundamentals`](../skills/test-fundamentals/SKILL.md) | The ISTQB Foundation Level v4.0.1 as working rules: the seven principles, error, defect and failure, the techniques each agent applies, risk as likelihood × impact, coverage with its denominator, exit criteria and reports | Every agent |
+| [`quality-model`](../skills/quality-model/SKILL.md) | The nine characteristics of ISO/IEC 25010:2023 with the signals a run observes and the agents that own them, what changed from the 2011 edition, what a run cannot assess, and quality in use per ISO/IEC 25019:2023 | Lead and judge |
+| [`quality-measurement`](../skills/quality-measurement/SKILL.md) | Measures as ISO/IEC 25023 defines them, scale types, goal-question-metric, the ISO/IEC 25040:2024 evaluation process mapped to a run, the report's measures and rating rules, lab versus field numbers | Lead, judge and `performance` |
+| [`brazilian-conformance`](../skills/brazilian-conformance/SKILL.md) | ABNT NBR 17225:2025 and its two conformance levels over WCAG 2.2, the Inclusion Law's article 63 and its accessibility symbol, and eMAG on government sites | Lead, judge, `dom` and `visual`, on pages in Portuguese |
+| [`passive-security-review`](../skills/passive-security-review/SKILL.md) | The OWASP Top 10:2025 categories with the signals a passive run can observe, the ones it cannot assess, and how to report each without probing | `network` |
+
 ### Lead
 
 | Skill | What it gives the lead |
@@ -83,6 +95,11 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `evidence-and-reproduction` | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
 | `defect-reporting` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `exploratory-heuristics` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| `test-fundamentals` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `quality-model` | ✓ | | | | | | | ✓ |
+| `quality-measurement` | ✓ | | | | | | ✓ | ✓ |
+| `brazilian-conformance` | ◐ | ◐ | | ◐ | | | | ◐ |
+| `passive-security-review` | | | | | | ✓ | | |
 | `qa-orchestration`, `skill-authoring` | ✓ | | | | | | | |
 | `systematic-troubleshooting` | ✓ | | | | ✓ | ✓ | ✓ | |
 | `visual-defect-detection` | | ✓ | | | | | | |
@@ -109,7 +126,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:pt`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|
@@ -170,7 +187,12 @@ These are adapted rather than loaded because they are written for a different se
 | [Heuristic Test Strategy Model](https://developsense.com/htsm) v6.0, James Bach. Cited by name; no text copied, since it carries no license | `exploratory-heuristics` |
 | [FEW HICCUPPS](https://developsense.com/blog/2012/07/few-hiccupps), Michael Bolton | `exploratory-heuristics`, `defect-reporting` |
 | [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), Jakob Nielsen | `exploratory-heuristics`, `interface-guidelines`, `ux-heuristics` |
-| [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | `defect-reporting`, `site-rating-rubric` |
+| [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | `defect-reporting`, `site-rating-rubric`, `quality-model` |
+| [ISTQB CTFL Syllabus v4.0.1](https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) (2024), offered in Brazil by BSTQB; ISO/IEC/IEEE 29119-3:2021 for test reports; Ståle Amland, "Risk-based testing", *Journal of Systems and Software* 53(3), 2000 | `test-fundamentals` |
+| [ISO/IEC 25019:2023](https://www.iso.org/standard/78177.html), quality in use; [ISO/IEC 25023:2016](https://www.iso.org/standard/35747.html), measures; [ISO/IEC 25040:2024](https://www.iso.org/standard/83467.html), the evaluation process | `quality-model`, `quality-measurement` |
+| Basili, Caldiera and Rombach, "The Goal Question Metric Approach" (1994); Fenton and Bieman, *Software Metrics*, 3rd edition (2014); S. S. Stevens, "On the Theory of Scales of Measurement" (1946) | `quality-measurement` |
+| ABNT NBR 17225:2025; [Lei 13.146/2015](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm), article 63; [eMAG](https://www.gov.br/governodigital/pt-br/legislacao/acessibilidade); the [authorized Brazilian Portuguese translation of WCAG 2.2](https://www.w3.org/Translations/WCAG22-pt-BR/) | `brazilian-conformance` |
+| [OWASP Top 10:2025](https://owasp.org/Top10/2025/) and [ASVS 5.0.0](https://owasp.org/www-project-application-security-verification-standard/) | `passive-security-review` |
 | [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) and the [ANPD cookie guide](https://www.gov.br/anpd/pt-br/documentos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf) | `privacy-guard`, `privacy-signals` |
 | Brazilian consumer law: [Lei 10.962/2004](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l10.962.htm), [Decreto 7.962/2013](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm) and the [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) | `ecommerce-quality` |
 | WCAG 2.2, WAI-ARIA APG, WHATWG HTML, MDN, web.dev, Playwright and Testing Library documentation | The specialist skills |
