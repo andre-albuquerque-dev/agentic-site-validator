@@ -44,6 +44,9 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 |---|---|---|
 | [`visual-defect-detection`](../skills/visual-defect-detection/SKILL.md) | `visual` | Broken media, rendering bugs, mojibake, error text in three languages, layout defects, contrast |
 | [`interface-guidelines`](../skills/interface-guidelines/SKILL.md) | `visual`, `responsive` | Interface rules observable on a rendered page |
+| [`ui-design-review`](../skills/ui-design-review/SKILL.md) | `visual` | Hierarchy, typography, non-text contrast, links told by color alone, focus indicators, alignment, image distortion, dark mode and forced colors, each with a signal and an oracle |
+| [`ux-heuristics`](../skills/ux-heuristics/SKILL.md) | `visual` | Nielsen's heuristics as page evidence, response-time limits, Jakob's, Fitts's and Hick's laws, loading, empty and error states, deceptive patterns; always `review` |
+| [`css-rendering-failures`](../skills/css-rendering-failures/SKILL.md) | `visual` | The CSS causes behind layout defects, with the computed-style signal and the fix for each |
 | [`responsive-audit`](../skills/responsive-audit/SKILL.md) | `responsive` | Per-device checks, the width scan and false positives |
 | [`testability-selectors`](../skills/testability-selectors/SKILL.md) | `dom` | Locator ranking, resilience tests and attribute suggestions |
 | [`forms-audit`](../skills/forms-audit/SKILL.md) | `dom`, when the page has forms | Labels, types, `autocomplete`, required fields and secure actions, without typing |
@@ -77,6 +80,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `systematic-troubleshooting` | ✓ | | | | ✓ | ✓ | ✓ | |
 | `visual-defect-detection` | | ✓ | | | | | | |
 | `interface-guidelines` | | ✓ | ✓ | | | | | |
+| `ui-design-review`, `ux-heuristics`, `css-rendering-failures` | | ✓ | | | | | | |
 | `responsive-audit` | | | ✓ | | | | | |
 | `testability-selectors` | | | | ✓ | | | | |
 | `forms-audit` | | | | ◐ | | | | |

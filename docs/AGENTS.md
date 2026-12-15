@@ -113,7 +113,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 
-**Skills:** `visual-defect-detection`, `interface-guidelines` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+**Skills:** `visual-defect-detection`, `interface-guidelines`, `ui-design-review`, `ux-heuristics`, `css-rendering-failures` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+
+**Design and frontend knowledge:** beyond what is broken, the agent measures what a designer would notice (hierarchy, line length and height, type scale, control boundaries under WCAG 2.2 SC 1.4.11, focus indicators, alignment, image proportions), names the usability heuristic behind a concern, and explains a layout defect by its CSS cause, such as a flex item kept wide by `min-width: auto` or a fixed overlay trapped by a transformed ancestor. Heuristic results are `review`, never `failed`.
 
 **References:** WCAG 2.2 SC 1.1.1, 1.4.3 and 1.4.10; MDN `HTMLImageElement.naturalWidth`.
 
