@@ -65,7 +65,15 @@ export const Capture = z.strictObject({
       }),
     )
     .max(CAPTURE_LIMITS.console),
-  pageErrors: z.array(z.strictObject({ message: Text })).max(CAPTURE_LIMITS.pageErrors),
+  pageErrors: z
+    .array(
+      z.strictObject({
+        message: Text,
+        /** The script the exception was thrown from: the first URL in its stack. */
+        source: z.string().optional(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.pageErrors),
   dom: z.strictObject({
     /** The DOM after readiness, without form values or inline script bodies. */
     html: z.string().max(CAPTURE_LIMITS.html),

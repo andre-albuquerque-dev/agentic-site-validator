@@ -50,7 +50,21 @@ describe('a capture', () => {
         expect.objectContaining({ level: 'warning', text: 'Deprecated API used' }),
       ]),
     );
-    expect(capture.pageErrors).toEqual([{ message: 'Uncaught widget failure' }]);
+    // Each exception keeps the script it was thrown from: the page's own, and the vendor's on another host.
+    expect(capture.pageErrors).toHaveLength(2);
+    expect(capture.pageErrors).toEqual(
+      expect.arrayContaining([
+        // The capture is redacted: the page's IP address is not kept.
+        {
+          message: 'Uncaught widget failure',
+          source: expect.stringMatching(/^http:\/\/\[REDACTED:ip\]:\d+\/defects\.html$/) as string,
+        },
+        {
+          message: 'Vendor widget crashed',
+          source: site.url('/assets/third-party.js').replace('127.0.0.1', 'localhost'),
+        },
+      ]),
+    );
     const status = (path: string) => capture.requests.find((r) => r.url.endsWith(path))?.status;
     expect([status('/assets/missing.png'), status('/api/missing'), status('/assets/pixel.svg')]).toEqual([
       404, 404, 200,

@@ -66,8 +66,10 @@ class PageRecording implements PageRecorder {
       this.#keep(this.#console, CAPTURE_LIMITS.console, 'console', entry);
     });
     page.on('pageerror', (error) => {
+      const source = scriptOf(error.stack);
       this.#keep(this.#pageErrors, CAPTURE_LIMITS.pageErrors, 'page-errors', {
         message: clip(error.message),
+        ...(source ? { source } : {}),
       });
     });
   }
@@ -144,6 +146,14 @@ class PageRecording implements PageRecorder {
     if (list.length < limit) list.push(item);
     else this.#caps.add(cap);
   }
+}
+
+/**
+ * The script an exception was thrown from: the first http(s) URL in its stack,
+ * as Chromium (`at f (url:1:2)`) and WebKit (`f@url:1:2`) write it.
+ */
+export function scriptOf(stack: string | undefined): string | undefined {
+  return /(https?:\/\/[^\s()]+?):\d+:\d+/.exec(stack ?? '')?.[1];
 }
 
 /** The entries whose value is defined, for optional properties. */

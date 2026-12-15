@@ -171,3 +171,25 @@ describe('the other console checks on stored captures', () => {
     });
   });
 });
+
+describe('uncaught exceptions by the script that threw them', () => {
+  const base = stored('clean-desktop');
+
+  it('leaves an exception thrown by a third-party script to console.third-party-errors', () => {
+    const capture: Capture = {
+      ...base,
+      pageErrors: [
+        { message: 'vendor crashed', source: 'https://cdn.vendor.example/w.js' },
+        { message: 'own crash', source: new URL('/app.js', base.finalUrl).href },
+        { message: 'no stack' },
+      ],
+    };
+    expect(analyzeThirdPartyErrors(capture).findings.map((f) => f.title)).toEqual([
+      'Uncaught exception from a third-party script: vendor crashed',
+    ]);
+    expect(analyzeConsoleErrors(capture, { thirdParty: true }).findings.map((f) => f.title)).toEqual([
+      'Uncaught exception while the page loads: own crash',
+      'Uncaught exception while the page loads: no stack',
+    ]);
+  });
+});

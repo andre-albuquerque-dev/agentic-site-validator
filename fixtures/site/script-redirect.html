@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Script redirect</title>
+  </head>
+  <body>
+    <!-- Keeps changing the DOM, then redirects by script while the readiness ladder waits for it to settle. -->
+    <p id="ticker">0</p>
+    <script>
+      let ticks = 0;
+      setInterval(() => {
+        document.getElementById('ticker').textContent = String(++ticks);
+      }, 50);
+      setTimeout(() => location.replace('/clean.html'), 800);
+    </script>
+  </body>
+</html>

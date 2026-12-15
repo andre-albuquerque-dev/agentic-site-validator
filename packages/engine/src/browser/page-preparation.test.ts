@@ -75,6 +75,22 @@ describe('readiness ladder', { timeout: 30_000 }, () => {
   });
 });
 
+describe('readiness ladder on a page that redirects by script', { timeout: 30_000 }, () => {
+  it('follows the redirect and settles on the new document instead of failing', async () => {
+    const steps = new StepRecorder();
+    await onPage('/script-redirect.html', async (session) => {
+      await waitForReady(session, steps);
+      expect(new URL(session.page.url()).pathname).toBe('/clean.html');
+    });
+    expect(steps.steps.map((s) => s.name)).toEqual([
+      'readiness.load',
+      'readiness.network-quiet',
+      'readiness.dom-stable',
+      'readiness.lazy-content',
+    ]);
+  });
+});
+
 describe('consent banners', { timeout: 30_000 }, () => {
   it.each([
     ['Reject all', true],
