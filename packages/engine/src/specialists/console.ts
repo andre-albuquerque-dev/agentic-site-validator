@@ -82,13 +82,6 @@ export const consoleAgent: SpecialistAgent = {
     const scenarios = ctx.brief.scenarios;
     const byScenario = plans(new Set(scenarios.map((s) => s.id)));
     const findings: Finding[] = [];
-    // One follow-up per load taken to confirm, however many checks read it.
-    const followUps = new Map<string, boolean>();
-    const followUp = (plan: Plan) => (what: string) => {
-      const granted = followUps.get(plan.againId) ?? ctx.followUp(`${what} (capture ${plan.againId})`);
-      followUps.set(plan.againId, granted);
-      return granted;
-    };
     const scenariosRun: string[] = [];
     const scenariosSkipped: ScenarioRef[] = [];
     for (const { id } of scenarios) {
@@ -98,7 +91,7 @@ export const consoleAgent: SpecialistAgent = {
         continue;
       }
       ctx.signal.throwIfAborted();
-      findings.push(...(await runScenario(ctx, plan, followUp(plan))));
+      findings.push(...(await runScenario(ctx, plan)));
       scenariosRun.push(id);
     }
     return {
@@ -110,11 +103,7 @@ export const consoleAgent: SpecialistAgent = {
   },
 };
 
-async function runScenario(
-  ctx: AgentContext,
-  plan: Plan,
-  followUp: (what: string) => boolean,
-): Promise<Finding[]> {
+async function runScenario(ctx: AgentContext, plan: Plan): Promise<Finding[]> {
   const outcome = await plan.first(ctx);
   if (!('capture' in outcome)) {
     const reason = unavailableReason(outcome) ?? 'no capture';
@@ -123,7 +112,8 @@ async function runScenario(
   }
   const analysis = await confirmByReproduction(plan.analyze(outcome.capture), plan.analyze, {
     reproduce: () => plan.again(ctx),
-    followUp,
+    // One follow-up per load taken to confirm, however many checks read it.
+    followUp: (what) => ctx.followUp(what, plan.againId),
   });
   ctx.check(analysis.report);
   return analysis.findings;

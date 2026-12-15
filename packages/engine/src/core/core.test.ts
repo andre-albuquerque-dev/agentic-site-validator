@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { abortable } from './abortable.ts';
 import { escalate, formatDuration } from './capacity.ts';
 import { Semaphore } from './semaphore.ts';
+import { clip } from './text.ts';
 
 describe('capacity escalation (ADR-0017)', () => {
   it('raises a limit by 30% per escalation, compounding', () => {
@@ -52,5 +53,23 @@ describe('Semaphore', () => {
     );
     await holder;
     expect(slots.active).toBe(0);
+  });
+});
+
+describe('clip', () => {
+  it('returns text that fits as it is', () => {
+    expect(clip('short title', 20)).toBe('short title');
+  });
+
+  it('cuts at the last word that fits, with an ellipsis, within the limit', () => {
+    const cut = clip('Hydration failed because the initial UI does not match', 30);
+    expect(cut).toBe('Hydration failed because the…');
+    expect(cut.length).toBeLessThanOrEqual(30);
+  });
+
+  it('cuts inside a word longer than half the limit', () => {
+    expect(clip('Uncaught https://cdn.example/a/very/long/path/to/a/script.js', 24)).toBe(
+      'Uncaught https://cdn.ex…',
+    );
   });
 });

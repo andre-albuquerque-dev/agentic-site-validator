@@ -66,10 +66,13 @@ export interface AgentContext {
   askHelp(reason: string, about?: HelpAbout): Promise<Directive>;
   /**
    * Spends one follow-up of the budget (`maxFollowUps`), such as reloading the
-   * page to confirm a candidate defect, and records it as a step. False when
-   * none is left: then report what you have, with the confidence it supports.
+   * page to confirm a candidate defect, and records it as a step. A follow-up
+   * that takes a load names it in `load`, such as `B`: confirming several
+   * checks on the same load spends one follow-up, since captures are taken
+   * once (ADR-0018). False when none is left: then report what you have, with
+   * the confidence it supports.
    */
-  followUp(what: string): boolean;
+  followUp(what: string, load?: string): boolean;
   /**
    * Reports one check's result on one device as soon as it concludes
    * (ADR-0019): validated against the catalog, fingerprinted from `evidence`
@@ -159,6 +162,8 @@ class AgentRun {
   #directive: Directive | undefined;
   /** Follow-ups spent so far, across attempts: the budget is the agent's, not the attempt's. */
   #followUps = 0;
+  /** The follow-ups decided per load, granted or not, so one load costs one follow-up. */
+  readonly #followUpLoads = new Map<string, boolean>();
   /** The latest result per check and device, across attempts. */
   readonly #checks = new Map<string, CheckResult>();
 
@@ -237,7 +242,7 @@ class AgentRun {
       escalation: this.#escalation,
       directive: this.#directive,
       askHelp: (reason, about) => Promise.resolve(this.#askHelp(reason, attempt, about)),
-      followUp: (what) => this.#followUp(what),
+      followUp: (what, load) => this.#followUp(what, load),
       check: (report) => this.#check(report),
     };
     const startedAt = this.#run.clock.now();
@@ -288,14 +293,18 @@ class AgentRun {
     return this.#directive;
   }
 
-  #followUp(what: string): boolean {
+  #followUp(what: string, load?: string): boolean {
+    const decided = load === undefined ? undefined : this.#followUpLoads.get(load);
+    if (decided !== undefined) return decided;
+    const granted = this.#spendFollowUp(load === undefined ? what : `${what} (capture ${load})`);
+    if (load !== undefined) this.#followUpLoads.set(load, granted);
+    return granted;
+  }
+
+  #spendFollowUp(what: string): boolean {
     const limit = this.#budget.maxFollowUps;
     if (this.#followUps >= limit) {
-      this.#steps.record(
-        'follow-up',
-        'skipped',
-        `${what}: the ${String(limit)} follow-ups of the budget are spent`,
-      );
+      this.#steps.record('follow-up', 'skipped', `${what}: no follow-up left (budget: ${String(limit)})`);
       return false;
     }
     this.#followUps++;

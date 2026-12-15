@@ -10,11 +10,12 @@
  * - with `separate.thirdParty`, errors from other sites' scripts go to
  *   `console.third-party-errors`, and `console.no-errors` keeps the page's own.
  *
- * An uncaught exception carries no source in a capture: it counts as the page's own.
+ * An uncaught exception whose stack names no script counts as the page's own.
  *
  * Errors seen in one capture are `possible`; the agent confirms them against
  * another load before calling them confirmed (analyzers/confirm.ts).
  */
+import { clip } from '../core/text.ts';
 import { requireCheck, type CheckDefinition } from '../checks/catalog.ts';
 import { judgeCheck } from '../checks/judge.ts';
 import type { CheckReport } from '../orchestrator/agent-runner.ts';
@@ -69,9 +70,12 @@ export function consoleErrors(capture: CaptureData, from = { console: 0, pageErr
     return host !== undefined && siteOf(host) !== site;
   };
   return [
-    ...capture.pageErrors
-      .slice(from.pageErrors)
-      .map((e) => ({ text: e.message, source: undefined, uncaught: true, thirdParty: false })),
+    ...capture.pageErrors.slice(from.pageErrors).map((e) => ({
+      text: e.message,
+      source: e.source,
+      uncaught: true,
+      thirdParty: isThirdParty(e.source),
+    })),
     ...capture.console
       .slice(from.console)
       .filter((c) => c.level === 'error' && !RESOURCE_FAILURE.test(c.text))
@@ -178,9 +182,9 @@ function analyze(
       scenarioId: check.scenarioId,
       severity: check.severity,
       confidence: 'possible',
-      title: `${kind} ${when}: ${error.text}`.slice(0, TEXT_LIMITS.title),
-      description: `The page logged this error ${when} (capture ${capture.id}, ${device}).`.slice(
-        0,
+      title: clip(`${kind} ${when}: ${error.text}`, TEXT_LIMITS.title),
+      description: clip(
+        `The page logged this error ${when} (capture ${capture.id}, ${device}).`,
         TEXT_LIMITS.description,
       ),
       evidence: [
