@@ -107,6 +107,16 @@ Reconnaissance records each signal with the evidence that produced it.
 | Landing page | `performance.core`, `visual.core`, `responsive.core`, `dom.seo` |
 | Form-centric page | `dom.forms`, `responsive.core`, `network.privacy-signals` |
 
+## How the plan ranks scenarios
+
+The planner ([`scenarios/planner.ts`](../packages/engine/src/scenarios/planner.ts)) gives each applicable scenario a risk: impact times likelihood.
+
+- **Impact:** 3 for the page type's priorities above, a little less for each later one; 2 for core scenarios; 1 for the rest.
+- **Likelihood:** 1 when the profile shows the signal; 0.5 when reconnaissance cannot see it, such as a sticky header, which only computed styles reveal. The agent then confirms the scenario applies, or skips it with the reason.
+- A media-heavy page has a video or at least 15 images, the tool's threshold.
+
+Each agent runs at most 10 scenarios, highest risk first. The plan records why each one was chosen or skipped, not applicable or out of budget, and every brief carries its reasons.
+
 ## Follow-ups
 
 Agents add follow-ups on their own to scope a finding, within their budget (three per finding by default).
@@ -122,6 +132,6 @@ Agents add follow-ups on their own to scope a finding, within their budget (thre
 
 ## Adding a scenario
 
-1. Define it in the catalog module with its applicability rule, safety class, steps and budget.
+1. Define it in the catalog module ([`scenarios/catalog.ts`](../packages/engine/src/scenarios/catalog.ts)) with its applicability rule and safety class. A test keeps the module and this page in step.
 2. Add a fixture page where it must run and one where it must not.
 3. Document it in this page in the same pull request.

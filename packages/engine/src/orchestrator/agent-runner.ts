@@ -22,10 +22,12 @@ import {
   type Budget,
   type Directive,
   type ResultStatus,
+  type ScenarioRef,
   type SiteProfile,
   type SpecialistId,
 } from '../schemas/contract.ts';
 import { briefFor, budgetFor } from './plan.ts';
+import type { RunPlan } from '../schemas/messages.ts';
 import type { Supervisor } from './supervisor.ts';
 
 /** What an agent can use while it works. */
@@ -66,6 +68,8 @@ export interface RunContext {
   readonly supervisor: Supervisor;
   readonly clock: Clock;
   readonly profile: SiteProfile;
+  /** The run plan; each agent's brief takes its scenarios from it. */
+  readonly plan?: RunPlan;
   /** Aborted when the run is cancelled or reaches its deadline: every agent stops. */
   readonly signal?: AbortSignal;
   readonly budgets?: Partial<Record<SpecialistId, Budget>>;
@@ -118,10 +122,14 @@ class AgentRun {
     );
   }
 
+  #plannedScenarios(): ScenarioRef[] {
+    return this.#run.plan?.agents.find((a) => a.agentId === this.#agent.id)?.scenarios ?? [];
+  }
+
   async execute(): Promise<AgentResult> {
     const { bus, guard, profile, clock } = this.#run;
     const brief = bus.publish('agent.brief', 'lead', {
-      brief: briefFor(this.#agent.id, this.#budget, profile),
+      brief: briefFor(this.#agent.id, this.#budget, profile, this.#plannedScenarios()),
     }).payload.brief;
 
     const admittedAt = clock.now();

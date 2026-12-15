@@ -99,6 +99,7 @@ export const Step = z.strictObject({
 export type Step = z.infer<typeof Step>;
 
 export const ScenarioRef = z.strictObject({ id: NonEmpty, reason: NonEmpty });
+export type ScenarioRef = z.infer<typeof ScenarioRef>;
 
 export const Coverage = z.strictObject({
   scenariosRun: z.array(z.string()),
