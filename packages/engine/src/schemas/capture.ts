@@ -20,7 +20,26 @@ export const CAPTURE_LIMITS = {
   text: 500,
   screenshotBytes: 6 * 1024 ** 2,
   interactions: 40,
+  /** Chromium stops following redirects after 20. */
+  redirects: 20,
 } as const;
+
+/**
+ * The response headers a capture keeps for every request: how it was
+ * delivered, for the network agent's compression and cache checks. Never
+ * cookies or credentials.
+ */
+export const DELIVERY_HEADERS = [
+  'content-type',
+  'content-encoding',
+  'content-length',
+  'cache-control',
+  'expires',
+  'etag',
+  'last-modified',
+  'vary',
+  'age',
+] as const;
 
 const Text = z.string().max(CAPTURE_LIMITS.text);
 
@@ -35,6 +54,10 @@ export const CapturedRequest = z.strictObject({
   durationMs: z.number().nonnegative().optional(),
   /** The response body's size on the wire, when the browser reports it. */
   bodyBytes: z.int().nonnegative().optional(),
+  /** The response's DELIVERY_HEADERS, as sent. */
+  headers: z.record(z.string(), Text).optional(),
+  /** Why the egress proxy refused the request's host, when it did (ADR-0016). */
+  refusal: Text.optional(),
 });
 export type CapturedRequest = z.infer<typeof CapturedRequest>;
 
@@ -51,6 +74,22 @@ export const Capture = z.strictObject({
   retryAfter: z.string().optional(),
   /** The main document's response headers, without cookies. */
   headers: z.record(z.string(), z.string()),
+  /** The redirects before the main document, oldest first. */
+  redirects: z
+    .array(
+      z.strictObject({
+        url: z.string(),
+        status: z.int().optional(),
+        /** Made by the browser itself, such as an upgrade to HTTPS for an HSTS host: no round trip. */
+        internal: z.literal(true).optional(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.redirects),
+  /**
+   * Whether the browser treats the page as a secure context (W3C Secure
+   * Contexts): HTTPS, or a loopback origin such as `http://127.0.0.1`.
+   */
+  secureContext: z.boolean().optional(),
   takenAt: z.iso.datetime(),
   durationMs: z.number().nonnegative(),
   /** An obstacle the capture met (ADR-0018, section 4): its checks become inconclusive. */
@@ -100,6 +139,8 @@ export const Capture = z.strictObject({
       .max(CAPTURE_LIMITS.interactive),
   }),
   timing: z.strictObject({
+    /** From the start of the navigation, redirects included, to the first byte of the page (web.dev, TTFB). */
+    timeToFirstByteMs: z.number().optional(),
     domContentLoadedMs: z.number().optional(),
     loadMs: z.number().optional(),
     firstContentfulPaintMs: z.number().optional(),

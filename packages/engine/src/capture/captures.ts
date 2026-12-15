@@ -140,10 +140,17 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
         });
         await waitForReady(session, new StepRecorder(), readiness);
         await handleConsent(session.page).catch(() => undefined);
-        if (id !== 'I' && id !== 'R') return recorder.finish(session, { id, url, response });
+        const refusals = pool.refusals;
+        if (id !== 'I' && id !== 'R') return recorder.finish(session, { id, url, response, refusals });
         const mark = recorder.mark();
         const actions = await interact(session);
-        return recorder.finish(session, { id, url, response, interactions: { actions, ...mark } });
+        return recorder.finish(session, {
+          id,
+          url,
+          response,
+          refusals,
+          interactions: { actions, ...mark },
+        });
       },
       signal,
     );

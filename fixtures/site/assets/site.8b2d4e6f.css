@@ -1,0 +1,20 @@
+/* A content-hashed stylesheet, served compressed and cached for a year (fixture site, network-clean.html). */
+/* line 01: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 02: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 03: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 04: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 05: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 06: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 07: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 08: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 09: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 10: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 11: padding that keeps this file over 1 KB, so the compression check applies to it. */
+/* line 12: padding that keeps this file over 1 KB, so the compression check applies to it. */
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem;
+}
+main {
+  max-width: 40rem;
+}

@@ -67,6 +67,7 @@ export function readLayout(limits: { images: number; interactive: number; text: 
 }
 
 export interface PageTiming {
+  timeToFirstByteMs?: number;
   domContentLoadedMs?: number;
   loadMs?: number;
   firstContentfulPaintMs?: number;
@@ -79,6 +80,7 @@ export async function readTiming(): Promise<PageTiming> {
   const timing: PageTiming = {};
   const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
   if (navigation) {
+    if (navigation.responseStart > 0) timing.timeToFirstByteMs = navigation.responseStart;
     if (navigation.domContentLoadedEventEnd > 0)
       timing.domContentLoadedMs = navigation.domContentLoadedEventEnd;
     if (navigation.loadEventEnd > 0) timing.loadMs = navigation.loadEventEnd;

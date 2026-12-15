@@ -10,7 +10,7 @@ import { iso, systemClock } from '../core/clock.ts';
 import { errorMessage } from '../core/errors.ts';
 import { obstacleOf } from '../profile/classify.ts';
 import { readSignals, type PageSignals } from '../profile/signals.ts';
-import { CAPTURE_LIMITS, type Capture, type CapturedRequest } from '../schemas/capture.ts';
+import { CAPTURE_LIMITS, DELIVERY_HEADERS, type Capture, type CapturedRequest } from '../schemas/capture.ts';
 import { readLayout, readTiming, serializeDom } from './in-page.ts';
 
 export interface FinishArgs {
@@ -23,6 +23,8 @@ export interface FinishArgs {
   signals?: PageSignals;
   /** The safe actions taken after the page settled, with where the recording stood before them. */
   interactions?: Capture['interactions'];
+  /** The hosts the egress proxy refused so far (BrowserPool.refusals), to say why a request to one failed. */
+  refusals?: readonly { host: string; reason: string }[];
 }
 
 /** Where a recording stands: the console, page errors and requests recorded so far. */
@@ -84,16 +86,19 @@ class PageRecording implements PageRecorder {
 
   async finish(
     session: BrowserSession,
-    { id, url, response, signals, interactions }: FinishArgs,
+    { id, url, response, signals, interactions, refusals = [] }: FinishArgs,
   ): Promise<Capture> {
     const page = this.#page;
     const headers = await mainHeaders(response);
     const status = response?.status();
+    const redirects = await redirectHops(response, this.#caps);
     const blocked = obstacleOf({
       status,
-      redirects: redirectsOf(response),
+      redirects: redirects.map((hop) => hop.url),
       signals: signals ?? (await readSignals(page)),
     });
+    const secureContext = await page.evaluate(() => isSecureContext).catch(() => undefined);
+    const refused = new Map(refusals.map((r) => [r.host, r.reason]));
     const [layout, dom, screenshot] = [
       await this.#layout(),
       await this.#dom(),
@@ -106,9 +111,11 @@ class PageRecording implements PageRecorder {
       finalUrl: page.url(),
       ...optional({ status, retryAfter: headers['retry-after'], blocked }),
       headers,
+      redirects,
+      ...optional({ secureContext }),
       takenAt: iso(this.#startedAt),
       durationMs: systemClock.now() - this.#startedAt,
-      requests: await Promise.all(this.#requests.map(describeRequest)),
+      requests: await Promise.all(this.#requests.map((request) => describeRequest(request, refused))),
       console: this.#console,
       pageErrors: this.#pageErrors,
       dom,
@@ -183,21 +190,51 @@ async function within<T>(promise: Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-async function describeRequest(request: Request): Promise<CapturedRequest> {
+async function describeRequest(
+  request: Request,
+  refused: ReadonlyMap<string, string>,
+): Promise<CapturedRequest> {
   const failed = request.failure()?.errorText;
-  const response = failed === undefined ? await within(request.response(), null) : null;
   const { responseEnd } = request.timing();
-  const sizes = response ? await within(request.sizes(), undefined) : undefined;
+  const refusal = failed === undefined ? undefined : refused.get(hostOf(request.url()));
   return {
     method: request.method(),
     url: request.url(),
     resourceType: request.resourceType(),
-    ...(response ? { status: response.status() } : {}),
-    ...(failed === undefined ? {} : { failure: clip(failed) }),
+    ...(failed === undefined ? await responseFacts(request) : { failure: clip(failed) }),
+    ...(refusal === undefined ? {} : { refusal: clip(refusal) }),
     ...(responseEnd >= 0 ? { durationMs: responseEnd } : {}),
+  };
+}
+
+/** What a request that did not fail received: its status, size and delivery headers, once they arrive. */
+async function responseFacts(request: Request): Promise<Partial<CapturedRequest>> {
+  const response = await within(request.response(), null);
+  if (!response) return {};
+  const sizes = await within(request.sizes(), undefined);
+  return {
+    status: response.status(),
     // The browser reports -1 when it does not know the size.
     ...(sizes && sizes.responseBodySize >= 0 ? { bodyBytes: sizes.responseBodySize } : {}),
+    ...optional({ headers: deliveryHeaders(response.headers()) }),
   };
+}
+
+/** The response's DELIVERY_HEADERS; `headers()` leaves cookies out and costs no round trip to the browser. */
+function deliveryHeaders(all: Record<string, string>): Record<string, string> | undefined {
+  const kept = DELIVERY_HEADERS.flatMap((name) => {
+    const value = all[name];
+    return value === undefined ? [] : [[name, clip(value)] as const];
+  });
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
 }
 
 async function mainHeaders(response: Response | null): Promise<Record<string, string>> {
@@ -205,12 +242,21 @@ async function mainHeaders(response: Response | null): Promise<Record<string, st
   return Object.fromEntries(Object.entries(all).filter(([name]) => !PRIVATE_HEADERS.has(name.toLowerCase())));
 }
 
-function redirectsOf(response: Response | null): string[] {
-  const chain: string[] = [];
+/** The redirects before the main document, oldest first, with each one's status. */
+async function redirectHops(response: Response | null, caps: Set<string>): Promise<Capture['redirects']> {
+  const hops: Capture['redirects'] = [];
   for (let request = response?.request().redirectedFrom(); request; request = request.redirectedFrom()) {
-    chain.unshift(request.url());
+    const redirect = await within(request.response(), null);
+    // Chromium marks the redirects it makes itself, such as an HSTS upgrade, with this header.
+    const headers = redirect ? await within(redirect.allHeaders(), {}) : {};
+    hops.unshift({
+      url: request.url(),
+      ...(redirect ? { status: redirect.status() } : {}),
+      ...('non-authoritative-reason' in headers ? { internal: true as const } : {}),
+    });
   }
-  return chain;
+  if (hops.length > CAPTURE_LIMITS.redirects) caps.add('redirects');
+  return hops.slice(-CAPTURE_LIMITS.redirects);
 }
 
 async function screenshotOf(page: Page, caps: Set<string>): Promise<Capture['screenshot']> {

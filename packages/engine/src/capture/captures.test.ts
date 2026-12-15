@@ -121,6 +121,45 @@ describe('a capture', () => {
   });
 });
 
+describe('how a capture records delivery', () => {
+  it("keeps each response's delivery headers but never its cookies, the redirects before the page and its time to first byte", async () => {
+    const capture = captured(await storeFor('/go?to=%2Fapi%2Fcookie%3Fdelay%3D300').reproduction());
+    expect(capture.redirects).toEqual([{ url: expect.stringMatching(/\/go\?to=/) as string, status: 302 }]);
+    const document = capture.requests.find((r) => r.url.includes('/api/cookie'));
+    expect(document?.headers).toEqual({
+      'content-type': 'application/json',
+      'cache-control': 'private, max-age=60',
+      etag: '"v1"',
+    });
+    expect(capture.headers['set-cookie']).toBeUndefined();
+    // The page answered 300 ms late, after a redirect: both count in the time to first byte.
+    expect(capture.timing.timeToFirstByteMs).toBeGreaterThanOrEqual(300);
+    // A loopback origin is a secure context, though it is plain HTTP (W3C Secure Contexts).
+    expect(capture.secureContext).toBe(true);
+  });
+
+  it('records a failed connection as a failure, never as a status, and says why the proxy refused a host', async () => {
+    const capture = captured(await storeFor('/network-defects.html').reproduction());
+    const request = (part: string) => capture.requests.find((r) => r.url.includes(part));
+    expect(request('cdn.nowhere.invalid')).toMatchObject({
+      failure: expect.any(String) as string,
+      refusal: expect.stringContaining('could not be resolved') as string,
+    });
+    expect(request('cdn.nowhere.invalid')?.status).toBeUndefined();
+    // Nothing listens on port 1: the proxy fails the connection instead of answering 502.
+    expect(request(':1/offline.js')).toMatchObject({ failure: expect.any(String) as string });
+    expect(request(':1/offline.js')?.status).toBeUndefined();
+    expect(request(':1/offline.js')?.refusal).toBeUndefined();
+    expect(request('/assets/vendor.5c7d9e1a.js')?.headers).toMatchObject({
+      'content-encoding': 'gzip',
+      'cache-control': 'no-store',
+    });
+    expect(request('/assets/legacy.js')?.headers?.['content-encoding']).toBeUndefined();
+    expect(request('/assets/legacy.js')?.bodyBytes).toBeGreaterThan(1024);
+    expect(request('/assets/missing-photo.png')?.status).toBe(404);
+  });
+});
+
 describe('a whole run', () => {
   const clean = (): AgentOutput => ({
     status: 'passed',

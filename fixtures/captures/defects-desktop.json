@@ -12,6 +12,7 @@
     "content-type": "text/html; charset=utf-8",
     "date": "Tue, 15 Dec 2026 12:52:30 GMT"
   },
+  "redirects": [],
   "takenAt": "2026-12-15T12:00:00.000Z",
   "durationMs": 1500,
   "requests": [
