@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fingerprint } from '../checks/fingerprint.ts';
 import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
 import type { AgentOutput, Finding, SiteProfile, SpecialistId } from '../schemas/contract.ts';
@@ -620,5 +621,122 @@ describe('runValidation', () => {
     expect(report.url).toBe('https://shop.example/?email=[REDACTED:url-param]');
     expect(report.privacy.redactions).toMatchObject({ email: 1, cpf: 1 });
     expect(report.privacy.redactions['url-param']).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('check results (ADR-0019)', () => {
+  const run = (agent: SpecialistAgent) => {
+    const seen: BusEvent[] = [];
+    const report = runValidation(
+      { url: 'shop.example' },
+      deps({ agents: [agent], onEvent: (e) => seen.push(e) }),
+    );
+    return { report, seen };
+  };
+
+  it("publishes each result as it concludes, keeps the latest per device and derives the agent's status", async () => {
+    const network = stub('network', (ctx) => {
+      ctx.check({ checkId: 'network.no-failed-requests', status: 'passed', device: 'desktop-24' });
+      ctx.check({
+        checkId: 'network.no-failed-requests',
+        status: 'failed',
+        device: 'desktop-24',
+        findingIds: ['n1'],
+        measurements: [{ name: 'failed first-party requests', value: 1, unit: 'count', capture: 'A' }],
+        evidence: ['https://shop.example/hero.png?v=2'],
+      });
+      // The agent says it passed; its failed check says otherwise.
+      return Promise.resolve({
+        ...clean(),
+        findings: [finding('network', 'n1', { checkId: 'network.no-failed-requests' })],
+      });
+    });
+    const { report, seen } = run(network);
+    const result = agentResult(await report, 'network');
+    expect(result?.status).toBe('issues');
+    expect(result?.checks).toEqual([
+      expect.objectContaining({
+        status: 'failed',
+        findingIds: ['n1'],
+        fingerprint: fingerprint('network.no-failed-requests', 'desktop-24', [
+          'https://shop.example/hero.png',
+        ]),
+      }),
+    ]);
+    const types = seen.map((e) => e.type);
+    expect(types.filter((t) => t === 'check.result')).toHaveLength(2);
+    expect(types.lastIndexOf('check.result')).toBeLessThan(types.indexOf('agent.result'));
+  });
+
+  it('makes the agent inconclusive when every applicable check was', async () => {
+    const console = stub('console', (ctx) => {
+      ctx.check({
+        checkId: 'console.no-errors',
+        status: 'inconclusive',
+        reason: 'the capture met a bot challenge',
+      });
+      return Promise.resolve(clean());
+    });
+    expect(agentResult(await run(console).report, 'console')).toMatchObject({
+      status: 'inconclusive',
+      reason: 'every applicable check was inconclusive: the capture met a bot challenge',
+    });
+  });
+
+  it.each([
+    [
+      'an unknown check',
+      'responsive',
+      { checkId: 'responsive.nothing', status: 'passed' },
+      'check responsive.nothing is not in the catalog',
+    ],
+    [
+      "another agent's check",
+      'responsive',
+      { checkId: 'performance.lcp', status: 'passed' },
+      'check performance.lcp belongs to performance',
+    ],
+    [
+      'a heuristic check reported as failed',
+      'responsive',
+      { checkId: 'responsive.sticky-coverage', status: 'failed', findingIds: ['r1'] },
+      'check responsive.sticky-coverage has a heuristic oracle: report review, not failed',
+    ],
+    [
+      'a failed check that cites a finding the output lacks',
+      'responsive',
+      { checkId: 'responsive.no-horizontal-scroll', status: 'failed', findingIds: ['r9'] },
+      'check responsive.no-horizontal-scroll cites finding r9, which the output does not contain',
+    ],
+  ] as const)('fails the agent for %s, without retrying', async (_, id, check, reason) => {
+    let attempts = 0;
+    const agent = stub(id, (ctx) => {
+      attempts++;
+      ctx.check({ ...check, findingIds: [...('findingIds' in check ? check.findingIds : [])] });
+      return Promise.resolve(clean());
+    });
+    expect(agentResult(await run(agent).report, id)).toMatchObject({ status: 'failed', reason });
+    expect(attempts).toBe(1);
+  });
+
+  it('fails the agent for a finding that names a check not in the catalog', async () => {
+    const dom = stub('dom', () =>
+      Promise.resolve({
+        ...clean(),
+        status: 'issues',
+        findings: [finding('dom', 'd1', { checkId: 'dom.nothing' })],
+      }),
+    );
+    expect(agentResult(await run(dom).report, 'dom')).toMatchObject({
+      status: 'failed',
+      reason: 'finding d1 names check dom.nothing, which is not in the catalog',
+    });
+  });
+
+  it('keeps the status an agent without checks reports, with an empty checklist', async () => {
+    expect(agentResult(await run(stub('visual')).report, 'visual')).toMatchObject({
+      status: 'passed',
+      checks: [],
+    });
   });
 });

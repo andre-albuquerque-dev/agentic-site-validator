@@ -1,0 +1,78 @@
+# Check catalog
+
+A check is one verifiable rule: what is verified, against which oracle, and how the result is judged. A [scenario](SCENARIOS.md) says how an agent exercises the page; its checks say what that exercise verifies. The decision behind this design is [ADR-0019](adr/0019-check-catalog-and-results-model.md).
+
+The catalog lives in `packages/engine/src/checks/catalog.ts`. A test keeps this page and the code in sync, so a check that is added, removed or changed in one place fails the build until the other matches. Each agent's stage (5 to 8) adds its checks, each with a fixture page that passes it and one that fails it.
+
+## Oracles
+
+| Kind | Decides by | Can fail a check |
+|---|---|---|
+| `standard` | A published rule, cited at its source, such as a WCAG success criterion, an RFC section or the Core Web Vitals thresholds | Yes |
+| `consistency` | The page against itself, its own claims or what comparable sites do | Yes |
+| `heuristic` | A named rule of thumb | No: a heuristic can be wrong, so its checks report `review`, never `failed` |
+
+## Statuses
+
+| Status | Meaning | Counts as |
+|---|---|---|
+| `passed` | The oracle was applied, and the page met it | Passed |
+| `failed` | The page broke a `standard` or `consistency` oracle; the result cites the findings that explain it | Failed |
+| `review` | A measurement in the band between pass and fail, or a heuristic flag: a person decides | Neither |
+| `inconclusive` | The check could not be applied: a blocked capture, a budget that ran out, a limit of emulation. Always with the reason | Excluded |
+| `not-applicable` | The profile shows the check does not apply. Always with the reason | Excluded, but listed |
+
+An agent's status derives from its checks: a `failed` or `review` check, or any finding, means `issues`; when every applicable check is `inconclusive`, the agent is `inconclusive`; otherwise it `passed`.
+
+## Thresholds
+
+A measured check states its limits. `≤ 2500 ms; review ≤ 4000 ms` means a value up to 2500 ms passes, up to 4000 ms goes to review, and above it fails. A check without a review band passes or fails.
+
+## Results
+
+Each check yields one result per device it runs on, published as `check.result` while the run goes. A result carries:
+
+- the status, and the reason for `inconclusive` and `not-applicable`;
+- the measurements, with their units and the device and capture each came from;
+- the IDs of the findings that explain a `failed` or `review` result;
+- the confidence, which follows reproduction;
+- a fingerprint: a stable hash of the check, the device and the normalized evidence (URLs without their query, selectors), so a later run can tell what is new, what was fixed and what still fails.
+
+Groups below follow the agents. Quality names the ISO/IEC 25010:2023 characteristic and subcharacteristic the check informs.
+
+## Visual
+
+| Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
+|---|---|---|---|---|---|---|---|
+| `visual.images-load` | Every image the page shows loads and decodes | consistency | Reliability: faultlessness | none | major | all | `visual.core` |
+
+## Responsive
+
+| Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
+|---|---|---|---|---|---|---|---|
+| `responsive.no-horizontal-scroll` | The page does not scroll sideways at the device width | standard: [WCAG 2.2 1.4.10](https://www.w3.org/TR/WCAG22/#reflow) | Flexibility: adaptability | horizontal overflow ≤ 0 px | major | all | `responsive.core` |
+| `responsive.sticky-coverage` | Fixed and sticky elements leave most of a phone's viewport to the content | heuristic | Interaction capability: operability | viewport covered ≤ 30 % | minor | mobile | `responsive.sticky-coverage` |
+
+## DOM
+
+| Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
+|---|---|---|---|---|---|---|---|
+| `dom.page-language` | The document declares its language with a valid tag | standard: [WCAG 2.2 3.1.1](https://www.w3.org/TR/WCAG22/#language-of-page) | Interaction capability: user assistance | none | major | desktop | `dom.seo` |
+
+## Console
+
+| Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
+|---|---|---|---|---|---|---|---|
+| `console.no-errors` | The page loads without uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.core` |
+
+## Network
+
+| Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
+|---|---|---|---|---|---|---|---|
+| `network.no-failed-requests` | The page's own requests do not end in a client or server error | standard: [RFC 9110 15](https://www.rfc-editor.org/rfc/rfc9110#section-15) | Reliability: faultlessness | failed first-party requests ≤ 0 count | major | desktop | `network.core` |
+
+## Performance
+
+| Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
+|---|---|---|---|---|---|---|---|
+| `performance.lcp` | The largest content element renders quickly | standard: [Core Web Vitals LCP](https://web.dev/articles/lcp) | Performance efficiency: time behaviour | LCP ≤ 2500 ms; review ≤ 4000 ms | major | all | `performance.core` |

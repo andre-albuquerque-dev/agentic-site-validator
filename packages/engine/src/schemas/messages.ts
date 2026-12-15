@@ -8,6 +8,7 @@ import {
   AgentBrief,
   AgentId,
   AgentResult,
+  CheckResult,
   Directive,
   HelpRequest,
   Observation,
@@ -64,6 +65,7 @@ const payloads = {
   'board.observation': z.strictObject({ observation: Observation }),
   'agent.help': z.strictObject({ help: HelpRequest }),
   'lead.directive': z.strictObject({ directive: Directive }),
+  'check.result': z.strictObject({ result: CheckResult }),
   'agent.result': z.strictObject({ result: AgentResult }),
   'run.completed': z.strictObject({
     status: RunStatus,
@@ -95,6 +97,7 @@ export const BusEvent = z.discriminatedUnion('type', [
   event('board.observation'),
   event('agent.help'),
   event('lead.directive'),
+  event('check.result'),
   event('agent.result'),
   event('run.completed'),
 ]);

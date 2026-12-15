@@ -4,6 +4,9 @@
  * requests for help, and its result. Whatever happens, the agent ends with a
  * result that says why, so one agent never breaks the run.
  */
+import { checkById } from '../checks/catalog.ts';
+import { fingerprint } from '../checks/fingerprint.ts';
+import { statusFromChecks } from '../checks/status.ts';
 import { abortable } from '../core/abortable.ts';
 import { escalate, formatDuration } from '../core/capacity.ts';
 import type { Clock } from '../core/clock.ts';
@@ -17,6 +20,7 @@ import { StepRecorder } from '../resilience/step-recorder.ts';
 import type { ResourceGuard } from '../safety/resource-guard.ts';
 import {
   AgentOutput,
+  CheckResult,
   type AgentBrief,
   type AgentResult,
   type Budget,
@@ -53,7 +57,23 @@ export interface AgentContext {
    * return an inconclusive output with the directive's reason.
    */
   askHelp(reason: string): Promise<Directive>;
+  /**
+   * Reports one check's result on one device as soon as it concludes
+   * (ADR-0019): validated against the catalog, fingerprinted from `evidence`
+   * (URLs, selectors) and published as `check.result` for the live view. A
+   * later report for the same check and device replaces the earlier one. A
+   * check of another agent, an unknown check, or a heuristic check reported
+   * as failed breaks the contract.
+   */
+  check(report: CheckReport): CheckResult;
 }
+
+/** What an agent reports for a check; the runner adds its ID and the fingerprint. */
+export type CheckReport = Omit<CheckResult, 'agentId' | 'fingerprint' | 'measurements' | 'findingIds'> &
+  Partial<Pick<CheckResult, 'measurements' | 'findingIds'>> & {
+    /** What the result points at, such as URLs and selectors, for the fingerprint. */
+    evidence?: readonly string[];
+  };
 
 export interface SpecialistAgent {
   readonly id: SpecialistId;
@@ -110,6 +130,8 @@ class AgentRun {
   #escalation = 0;
   readonly #timeBudgets: number[] = [];
   #directive: Directive | undefined;
+  /** The latest result per check and device, across attempts. */
+  readonly #checks = new Map<string, CheckResult>();
 
   constructor(agent: SpecialistAgent, run: RunContext) {
     this.#agent = agent;
@@ -185,6 +207,7 @@ class AgentRun {
       escalation: this.#escalation,
       directive: this.#directive,
       askHelp: (reason) => Promise.resolve(this.#askHelp(reason, attempt)),
+      check: (report) => this.#check(report),
     };
     const startedAt = this.#run.clock.now();
     const timeUp = () =>
@@ -192,7 +215,9 @@ class AgentRun {
         ? new Error(RUN_STOPPED)
         : new TimeBudgetError(`time budget of ${formatDuration(timeMs)} exhausted`);
     try {
-      return checkOutput(await abortable(this.#agent.run(context), signal, timeUp), this.#agent.id);
+      const output = checkOutput(await abortable(this.#agent.run(context), signal, timeUp), this.#agent.id);
+      checkCitations(output, [...this.#checks.values()]);
+      return output;
     } catch (error) {
       if (error instanceof TimeBudgetError) this.#escalateAfterTimeout(attempt, timeMs, startedAt);
       throw error;
@@ -225,13 +250,41 @@ class AgentRun {
     return this.#directive;
   }
 
-  /** Publishes the agent's result. The report uses the published copy, which is redacted. */
+  /** Validates, fingerprints and publishes one check result; the published copy is redacted. */
+  #check({ evidence = [], measurements = [], findingIds = [], ...report }: CheckReport): CheckResult {
+    const agentId = this.#agent.id;
+    const check = checkById(report.checkId);
+    if (!check) throw new ContractError(`check ${report.checkId} is not in the catalog`);
+    if (check.agentId !== agentId) throw new ContractError(`check ${check.id} belongs to ${check.agentId}`);
+    if (check.oracle.kind === 'heuristic' && report.status === 'failed') {
+      throw new ContractError(`check ${check.id} has a heuristic oracle: report review, not failed`);
+    }
+    const parsed = CheckResult.safeParse({
+      ...report,
+      agentId,
+      measurements,
+      findingIds,
+      fingerprint: fingerprint(check.id, report.device, evidence),
+    });
+    if (!parsed.success) throw new ContractError(`check ${check.id}: ${parsed.error.message}`);
+    const result = this.#run.bus.publish('check.result', agentId, { result: parsed.data }).payload.result;
+    this.#checks.set(`${result.checkId}|${result.device ?? ''}`, result);
+    return result;
+  }
+
+  /**
+   * Publishes the agent's result. The report uses the published copy, which is
+   * redacted. When the agent reported checks, its status derives from them.
+   */
   #conclude(outcome: Outcome): AgentResult {
     const { bus, clock } = this.#run;
+    const checks = [...this.#checks.values()];
+    const own = outcome.status === 'passed' || outcome.status === 'issues';
+    const derived = own && checks.length > 0 ? statusFromChecks(checks, outcome.findings ?? []) : outcome;
     const result: AgentResult = compact({
       agentId: this.#agent.id,
-      status: outcome.status,
-      reason: outcome.reason,
+      status: derived.status,
+      reason: derived.reason,
       startedAt: iso(this.#startedAt),
       durationMs: clock.now() - this.#startedAt,
       attempts: Math.max(1, this.#attempts),
@@ -240,6 +293,7 @@ class AgentRun {
       metrics: outcome.metrics ?? {},
       coverage: outcome.coverage ?? NO_COVERAGE,
       llm: outcome.llm,
+      checks,
     });
     return bus.publish('agent.result', this.#agent.id, { result }).payload.result;
   }
@@ -254,6 +308,26 @@ function checkOutput(output: unknown, agentId: SpecialistId): AgentOutput {
   const foreign = parsed.data.findings.find((f) => f.agentId !== agentId);
   if (foreign) throw new ContractError(`finding ${foreign.id} claims to come from ${foreign.agentId}`);
   return parsed.data;
+}
+
+/**
+ * Checks that findings and check results cite each other correctly: a finding
+ * names a known check, and a check result cites findings the output contains.
+ */
+function checkCitations(output: AgentOutput, checks: readonly CheckResult[]): void {
+  const unknown = output.findings.find((f) => f.checkId !== undefined && !checkById(f.checkId));
+  if (unknown)
+    throw new ContractError(
+      `finding ${unknown.id} names check ${unknown.checkId ?? ''}, which is not in the catalog`,
+    );
+  const ids = new Set(output.findings.map((f) => f.id));
+  for (const check of checks) {
+    const missing = check.findingIds.find((id) => !ids.has(id));
+    if (missing)
+      throw new ContractError(
+        `check ${check.checkId} cites finding ${missing}, which the output does not contain`,
+      );
+  }
 }
 
 /** Maps the error that ended an agent's attempts to its status and the reason the report shows. */

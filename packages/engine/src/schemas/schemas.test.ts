@@ -26,6 +26,7 @@ const result = {
   findings: [finding],
   metrics: { images: 12 },
   coverage: { scenariosRun: ['visual.core'], scenariosSkipped: [], capsReached: [] },
+  checks: [],
 };
 
 describe('agent contract', () => {
