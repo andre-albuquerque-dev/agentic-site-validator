@@ -230,6 +230,7 @@ The tool is built to comply with Brazil's data protection law (LGPD) by design (
 | [Architecture](docs/ARCHITECTURE.md) | Components, life of a run, messages, agent contract, safety and privacy |
 | [Agents](docs/AGENTS.md) | What each agent checks, its scenarios, what it shares on the board and which skills it uses |
 | [Scenario catalog](docs/SCENARIOS.md) | Site profile signals, scenarios per agent, priorities by page type and follow-ups |
+| [Check catalog](docs/CHECKS.md) | What each agent verifies, the oracle and threshold that judge it, and the five result statuses |
 | [Agent definitions](agents/) | Each agent's configuration and prompt, and the shared rules |
 | [Skills and tooling](docs/SKILLS.md) | Every skill at a high level, which agent loads it, and every library, with source, license and adoption |
 | [Privacy](docs/PRIVACY.md) | What a run collects and never collects, consent banners, retention and your role under the LGPD |

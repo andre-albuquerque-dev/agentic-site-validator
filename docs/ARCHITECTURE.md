@@ -38,6 +38,7 @@ flowchart LR
 | `engine/bus` | Typed messages, the run's event log, and the feed for live progress. |
 | `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
 | `engine/profile` | Reconnaissance and the site profiler: status, redirect chain, obstacles, page type, rendering mode, technologies, features and the element inventory, each conclusion with its evidence. Markers are data tables matched in the page by one function. |
+| `engine/checks` | The check catalog with each check's oracle, thresholds and quality characteristic, the judging of a measurement into a status, result fingerprints and the agent status derived from checks ([ADR-0019](adr/0019-check-catalog-and-results-model.md), [CHECKS.md](CHECKS.md)). |
 | `engine/scenarios` | The scenario catalog, the risk-based planner, the click and search field classifiers, and the executor of the safe action vocabulary, the only path by which an agent acts on a page. |
 | `engine/browser` | Playwright session pool, device profiles, readiness ladder, consent banners, masked screenshots, obstacle handling and in-page probes. The shared page load uses the `desktop-24` profile, the most used desktop resolution. |
 | `engine/llm` | Optional Claude client, prompt assembly from agent definitions and skills, structured outputs, token accounting. |
@@ -100,7 +101,7 @@ Agents never call each other ([ADR-0008](adr/0008-orchestrator-and-evidence-boar
 | `run.started`, `plan.created`, `run.completed` | lead → bus |
 | `recon.completed` | lead → board |
 | `agent.brief`, `lead.directive` | lead → specialist |
-| `agent.step` | specialist → bus |
+| `agent.step`, `check.result` | specialist → bus |
 | `board.observation` | any agent → board |
 | `agent.help`, `agent.result` | specialist → lead |
 | `judge.verdict` | judge → lead |
@@ -133,6 +134,7 @@ interface AgentResult {
   findings: Finding[];
   metrics: Record<string, number>;
   coverage: Coverage;            // scenarios run, skipped and why, caps reached
+  checks: CheckResult[];         // one per check and device; the status derives from them (CHECKS.md)
   llm?: { inputTokens: number; outputTokens: number };
 }
 
@@ -147,6 +149,7 @@ interface Finding {
   recommendation: string;
   references: Reference[];       // { source: 'WCAG 2.2', clause: '1.4.10', url }, at most 5
   scenarioId?: string;
+  checkId?: string;              // the check it explains; absent for exploration
   devices?: DeviceId[];
 }
 

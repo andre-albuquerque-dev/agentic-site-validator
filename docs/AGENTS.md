@@ -1,6 +1,6 @@
 # Agents
 
-Eight agents validate a page: one lead, six specialists and one judge. This document specifies how agents are configured, what each one does, which scenarios it can choose, what it shares with the other agents, how it troubleshoots and which [skills](SKILLS.md) it uses. The runtime contract (briefs, results, findings) is in [ARCHITECTURE.md](ARCHITECTURE.md#agent-contract), and the scenario catalog in [SCENARIOS.md](SCENARIOS.md).
+Eight agents validate a page: one lead, six specialists and one judge. This document specifies how agents are configured, what each one does, which scenarios it can choose, what it shares with the other agents, how it troubleshoots and which [skills](SKILLS.md) it uses. The runtime contract (briefs, results, findings) is in [ARCHITECTURE.md](ARCHITECTURE.md#agent-contract), the scenario catalog in [SCENARIOS.md](SCENARIOS.md), and the checks each scenario verifies in [CHECKS.md](CHECKS.md).
 
 ## Rules every agent follows
 
