@@ -70,7 +70,7 @@ Groups below follow the agents. Quality names the ISO/IEC 25010:2023 characteris
 
 ## Network
 
-A loopback target such as `http://127.0.0.1` is a secure context, so `network.https` does not apply to it; HSTS and mixed content are judged on HTTPS pages only. A request the safety policy blocked, or the page cancelled itself, is never a failure.
+A loopback target such as `http://127.0.0.1` is a secure context, so `network.https` does not apply to it; HSTS and mixed content are judged on HTTPS pages only. A request the safety policy blocked, or the page cancelled itself, is never a failure. The privacy checks are heuristics: signals for review against the ANPD's cookie guide, never a legal assessment. Third parties are named and classified with the [Third Party Web](https://github.com/patrickhulce/third-party-web) dataset, the one Lighthouse uses.
 
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
@@ -84,6 +84,16 @@ A loopback target such as `http://127.0.0.1` is a secure context, so `network.ht
 | `network.security-headers` | The page sends the recommended security headers with sound values | standard: [OWASP Secure Headers Project headers to add](https://github.com/OWASP/secure-headers-project/blob/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci/headers_add.json) | Security: integrity | missing or weak headers ≤ 0 count | minor | desktop | `network.security-headers` |
 | `network.no-version-disclosure` | No response header reveals a software version | standard: [OWASP Secure Headers Project headers to remove](https://github.com/OWASP/secure-headers-project/blob/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci/headers_remove.json) | Security: confidentiality | headers revealing a version ≤ 0 count | minor | desktop | `network.security-headers` |
 | `network.redirect-chain` | The page is reached in at most two redirects, never through plain HTTP after HTTPS | heuristic | Performance efficiency: time behaviour | redirects ≤ 2 count | minor | desktop | `network.redirects` |
+| `network.api-errors` | The page's API calls succeed: no error status, no GraphQL errors and no JSON that does not parse | standard: [RFC 9110 section 15](https://www.rfc-editor.org/rfc/rfc9110#section-15) | Reliability: faultlessness | failing endpoints ≤ 0 count | major | desktop | `network.api-health` |
+| `network.api-latency` | The page's API calls answer within a second | heuristic | Performance efficiency: time behaviour | slowest call ≤ 1000 ms | minor | desktop | `network.api-health` |
+| `network.consent-reject-option` | The consent banner offers a way to reject non-necessary cookies on its first level | heuristic | Security: confidentiality | none | minor | desktop | `network.privacy-signals` |
+| `network.no-tracking-before-consent` | No third-party cookie is set, and no advertising, analytics or social media service is contacted, before any consent choice | heuristic | Security: confidentiality | tracking signals before the choice ≤ 0 count | minor | desktop | `network.privacy-signals` |
+| `network.rejection-honored` | After the visitor rejects cookies, no new third-party cookie is set and no advertising, analytics or social media service is contacted | heuristic | Security: confidentiality | tracking signals after the rejection ≤ 0 count | major | desktop | `network.privacy-signals` |
+| `network.search-requests` | The requests the search makes while the visitor types succeed | consistency | Reliability: faultlessness | failed search requests ≤ 0 count | major | desktop | `network.search` |
+| `network.search-debounce` | The search waits for a pause in typing before asking the server | heuristic | Performance efficiency: resource utilization | requests per character typed ≤ 0.5 ratio | minor | desktop | `network.search` |
+| `network.search-latency` | Search suggestions answer within a second | heuristic | Performance efficiency: time behaviour | slowest search request ≤ 1000 ms | minor | desktop | `network.search` |
+| `network.lazy-requests` | What the page loads as the visitor scrolls arrives | consistency | Reliability: faultlessness | failed requests while scrolling ≤ 0 count | major | desktop | `network.lazy-requests` |
+| `network.third-party-main-thread` | No third-party script holds the main thread for 50 ms or more at once | heuristic | Performance efficiency: time behaviour | third-party scripts with a long run ≤ 0 count | minor | desktop | `network.third-party-budget` |
 
 ## Performance
 

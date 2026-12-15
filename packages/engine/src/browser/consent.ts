@@ -50,6 +50,9 @@ const NECESSARY_ONLY =
 /** A control that also accepts everything is never chosen, whatever else it says. */
 const ACCEPTS_ALL = /\b(accept|allow|aceitar|permitir|aceptar)\b.*\b(all|todos|todas|tudo|todo)\b/i;
 
+/** Why a banner was hidden when it offers nothing to reject with. */
+export const NO_REJECT_CONTROL = 'the banner offers no reject or necessary-only control';
+
 export function isRejectName(name: string): boolean {
   return (REFUSE.test(name) || NECESSARY_ONLY.test(name)) && !ACCEPTS_ALL.test(name);
 }
@@ -137,12 +140,7 @@ export async function handleConsent(page: Page): Promise<ConsentOutcome> {
     const control = choice === -1 ? null : await elementAt(found, choice + 1);
     const offered = summary.names.filter(Boolean);
     if (!control) {
-      return await hide(
-        banner,
-        summary.banner,
-        'the banner offers no reject or necessary-only control',
-        offered,
-      );
+      return await hide(banner, summary.banner, NO_REJECT_CONTROL, offered);
     }
     const name = summary.names[choice] ?? '';
     const closed = await control
