@@ -1,0 +1,84 @@
+{
+  "id": "A",
+  "device": "desktop-24",
+  "url": "https://shop.example/clean.html",
+  "finalUrl": "https://shop.example/clean.html",
+  "status": 200,
+  "headers": {
+    "connection": "keep-alive",
+    "keep-alive": "timeout=5",
+    "transfer-encoding": "chunked",
+    "cache-control": "no-store",
+    "content-type": "text/html; charset=utf-8",
+    "date": "Tue, 15 Dec 2026 12:52:14 GMT"
+  },
+  "takenAt": "2026-12-15T12:00:00.000Z",
+  "durationMs": 1500,
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://shop.example/clean.html",
+      "resourceType": "document",
+      "status": 200,
+      "durationMs": 16,
+      "bodyBytes": 520
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/assets/pixel.svg",
+      "resourceType": "image",
+      "status": 200,
+      "durationMs": 10,
+      "bodyBytes": 126
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/assets/pixel.svg",
+      "resourceType": "image",
+      "status": 200,
+      "durationMs": 18,
+      "bodyBytes": 126
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "dom": {
+    "html": "<!DOCTYPE html><html lang=\"en\"><head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>Clean page</title>\n  </head>\n  <body>\n    <header>\n      <nav aria-label=\"Main\"><a href=\"/\">Home</a></nav>\n    </header>\n    <main>\n      <h1>A clean page</h1>\n      <p>No defects: valid markup, no console errors, no failing requests.</p>\n      <img src=\"/assets/pixel.svg\" alt=\"A green square\" width=\"40\" height=\"40\">\n    </main>\n  \n\n</body></html>",
+    "aria": "- banner:\n  - navigation \"Main\":\n    - link \"Home\":\n      - /url: /\n- main:\n  - heading \"A clean page\" [level=1]\n  - paragraph: \"No defects: valid markup, no console errors, no failing requests.\"\n  - img \"A green square\""
+  },
+  "layout": {
+    "viewportWidth": 1920,
+    "documentWidth": 1920,
+    "documentHeight": 1080,
+    "images": [
+      {
+        "src": "https://shop.example/assets/pixel.svg",
+        "complete": true,
+        "naturalWidth": 40,
+        "naturalHeight": 40,
+        "x": 8,
+        "y": 139.875,
+        "width": 40,
+        "height": 40
+      }
+    ],
+    "interactive": [
+      {
+        "tag": "a",
+        "name": "Home",
+        "x": 8,
+        "y": 8,
+        "width": 39.109375,
+        "height": 17
+      }
+    ]
+  },
+  "timing": {
+    "domContentLoadedMs": 25.3,
+    "loadMs": 40.8,
+    "firstContentfulPaintMs": 44,
+    "largestContentfulPaintMs": 44,
+    "cumulativeLayoutShift": 0
+  },
+  "capsReached": []
+}

@@ -1,0 +1,160 @@
+{
+  "id": "A",
+  "device": "desktop-24",
+  "url": "https://shop.example/defects.html",
+  "finalUrl": "https://shop.example/defects.html",
+  "status": 200,
+  "headers": {
+    "connection": "keep-alive",
+    "keep-alive": "timeout=5",
+    "transfer-encoding": "chunked",
+    "cache-control": "no-store",
+    "content-type": "text/html; charset=utf-8",
+    "date": "Tue, 15 Dec 2026 12:52:30 GMT"
+  },
+  "takenAt": "2026-12-15T12:00:00.000Z",
+  "durationMs": 1500,
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://shop.example/defects.html",
+      "resourceType": "document",
+      "status": 200,
+      "durationMs": 25,
+      "bodyBytes": 1604
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/assets/missing.png",
+      "resourceType": "image",
+      "status": 404,
+      "durationMs": 28
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/assets/pixel.svg",
+      "resourceType": "image",
+      "status": 200,
+      "durationMs": 21,
+      "bodyBytes": 126
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/api/missing",
+      "resourceType": "fetch",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/assets/missing.png",
+      "resourceType": "image",
+      "status": 404,
+      "durationMs": 32
+    },
+    {
+      "method": "GET",
+      "url": "https://shop.example/assets/pixel.svg",
+      "resourceType": "image",
+      "status": 200,
+      "durationMs": 33,
+      "bodyBytes": 126
+    }
+  ],
+  "console": [
+    {
+      "level": "error",
+      "text": "Failed to render widget: missing config",
+      "source": "https://shop.example/defects.html"
+    },
+    {
+      "level": "warning",
+      "text": "Deprecated API used",
+      "source": "https://shop.example/defects.html"
+    },
+    {
+      "level": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "source": "https://shop.example/assets/missing.png"
+    },
+    {
+      "level": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "source": "https://shop.example/api/missing"
+    },
+    {
+      "level": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "source": "https://shop.example/assets/missing.png"
+    }
+  ],
+  "pageErrors": [
+    {
+      "message": "Uncaught widget failure"
+    }
+  ],
+  "dom": {
+    "html": "<!DOCTYPE html><html lang=\"en\"><head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>Page with known defects</title>\n    <script type=\"application/ld+json\">\n      { \"@context\": \"https://schema.org\", \"@type\": \"WebPage\", \"name\": \"Defects\" }\n    </script>\n  </head>\n  <body>\n    <!-- Known defects for capture and analyzer tests: each is named where it is. -->\n    <main>\n      <h1>A page with known defects</h1>\n      <!-- A broken image: the file does not exist. -->\n      <img id=\"broken\" src=\"/assets/missing.png\" alt=\"Missing picture\" width=\"80\" height=\"60\">\n      <img id=\"fine\" src=\"/assets/pixel.svg\" alt=\"A green square\" width=\"40\" height=\"40\">\n      <!-- Wider than any phone: overflow at narrow widths. -->\n      <div id=\"wide\" style=\"width: 1400px; height: 10px; background: #eee\"></div>\n      <!-- A prefilled field: its value must never reach a capture. -->\n      <form action=\"/subscribe\">\n        <label for=\"email\">E-mail</label>\n        <input id=\"email\" name=\"email\" type=\"email\">\n        <textarea name=\"note\"></textarea>\n        <button type=\"button\">Subscribe</button>\n      </form>\n    </main>\n    <script></script>\n  \n\n</body></html>",
+    "aria": "- main:\n  - heading \"A page with known defects\" [level=1]\n  - img \"Missing picture\"\n  - img \"A green square\"\n  - text: E-mail\n  - textbox \"E-mail\": maria.silva@example.com\n  - textbox: private note\n  - button \"Subscribe\""
+  },
+  "layout": {
+    "viewportWidth": 1920,
+    "documentWidth": 1920,
+    "documentHeight": 1080,
+    "images": [
+      {
+        "src": "https://shop.example/assets/missing.png",
+        "complete": true,
+        "naturalWidth": 0,
+        "naturalHeight": 0,
+        "x": 8,
+        "y": 105.875,
+        "width": 116,
+        "height": 18
+      },
+      {
+        "src": "https://shop.example/assets/pixel.svg",
+        "complete": true,
+        "naturalWidth": 40,
+        "naturalHeight": 40,
+        "x": 128,
+        "y": 79.875,
+        "width": 40,
+        "height": 40
+      }
+    ],
+    "interactive": [
+      {
+        "tag": "input",
+        "name": "",
+        "x": 55.546875,
+        "y": 154.875,
+        "width": 177,
+        "height": 21
+      },
+      {
+        "tag": "textarea",
+        "name": "",
+        "x": 236.546875,
+        "y": 133.875,
+        "width": 168,
+        "height": 36
+      },
+      {
+        "tag": "button",
+        "name": "Subscribe",
+        "x": 408.546875,
+        "y": 154.875,
+        "width": 75.28125,
+        "height": 21
+      }
+    ]
+  },
+  "timing": {
+    "domContentLoadedMs": 36.1,
+    "loadMs": 63.8,
+    "firstContentfulPaintMs": 68,
+    "largestContentfulPaintMs": 68,
+    "cumulativeLayoutShift": 0.001
+  },
+  "capsReached": []
+}
