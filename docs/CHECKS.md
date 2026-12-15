@@ -63,7 +63,10 @@ Groups below follow the agents. Quality names the ISO/IEC 25010:2023 characteris
 
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
-| `console.no-errors` | The page loads without uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.core` |
+| `console.no-errors` | The page loads without first-party uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.core` |
+| `console.no-interaction-errors` | Using the page controls raises no new uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.interaction-smoke` |
+| `console.no-hydration-errors` | The page hydrates without mismatches between the server HTML and the client render | consistency | Reliability: faultlessness | hydration errors ≤ 0 count | major | desktop | `console.hydration` |
+| `console.third-party-errors` | Third-party scripts load without logging errors | heuristic | Compatibility: interoperability | third-party errors ≤ 0 count | minor | desktop | `console.third-party` |
 
 ## Network
 
