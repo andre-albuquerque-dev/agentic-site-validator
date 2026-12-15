@@ -65,6 +65,12 @@ export interface AgentContext {
    */
   askHelp(reason: string, about?: HelpAbout): Promise<Directive>;
   /**
+   * Spends one follow-up of the budget (`maxFollowUps`), such as reloading the
+   * page to confirm a candidate defect, and records it as a step. False when
+   * none is left: then report what you have, with the confidence it supports.
+   */
+  followUp(what: string): boolean;
+  /**
    * Reports one check's result on one device as soon as it concludes
    * (ADR-0019): validated against the catalog, fingerprinted from `evidence`
    * (URLs, selectors) and published as `check.result` for the live view. A
@@ -149,6 +155,8 @@ class AgentRun {
   #escalation = 0;
   readonly #timeBudgets: number[] = [];
   #directive: Directive | undefined;
+  /** Follow-ups spent so far, across attempts: the budget is the agent's, not the attempt's. */
+  #followUps = 0;
   /** The latest result per check and device, across attempts. */
   readonly #checks = new Map<string, CheckResult>();
 
@@ -227,6 +235,7 @@ class AgentRun {
       escalation: this.#escalation,
       directive: this.#directive,
       askHelp: (reason, about) => Promise.resolve(this.#askHelp(reason, attempt, about)),
+      followUp: (what) => this.#followUp(what),
       check: (report) => this.#check(report),
     };
     const startedAt = this.#run.clock.now();
@@ -275,6 +284,25 @@ class AgentRun {
       directive: supervisor.decide(help),
     }).payload.directive;
     return this.#directive;
+  }
+
+  #followUp(what: string): boolean {
+    const limit = this.#budget.maxFollowUps;
+    if (this.#followUps >= limit) {
+      this.#steps.record(
+        'follow-up',
+        'skipped',
+        `${what}: the ${String(limit)} follow-ups of the budget are spent`,
+      );
+      return false;
+    }
+    this.#followUps++;
+    this.#steps.record(
+      'follow-up',
+      'passed',
+      `${what} (follow-up ${String(this.#followUps)} of ${String(limit)})`,
+    );
+    return true;
   }
 
   /** Validates, fingerprints and publishes one check result; the published copy is redacted. */
