@@ -154,7 +154,7 @@ flowchart LR
 
 ### Skills: what the agents know
 
-Each agent's expertise comes from skills in the open [Agent Skills format](https://agentskills.io/specification): 22 written for this project, plus six vendored from `addyosmani/web-quality-skills`. [docs/SKILLS.md](docs/SKILLS.md) describes each one and where its knowledge comes from.
+Each agent's expertise comes from skills in the open [Agent Skills format](https://agentskills.io/specification): 32 written for this project, plus six vendored from `addyosmani/web-quality-skills`. [docs/SKILLS.md](docs/SKILLS.md) describes each one and where its knowledge comes from.
 
 | Group | Skills |
 |---|---|

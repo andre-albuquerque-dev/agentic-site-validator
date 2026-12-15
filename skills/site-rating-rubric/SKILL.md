@@ -4,7 +4,7 @@ description: The judge's scoring rubric - area scores from incidents and Lightho
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Site rating rubric
@@ -46,7 +46,22 @@ DOM size and depth, the testability score, the share of semantic HTML, the numbe
 
 ## Quality characteristics
 
-Relate the areas to ISO/IEC 25010:2023 when explaining the verdict: performance to performance efficiency; visual and responsive to interaction capability and compatibility; console and network to reliability; security headers to security; DOM and testability to maintainability, of which testability is part.
+Name each incident's ISO/IEC 25010:2023 characteristic and sub-characteristic, so readers can map the report onto their own quality model ([ADR-0019](../../docs/adr/0019-check-catalog-and-results-model.md)). Classify by the effect on visitors, not by the agent that found it: a failing API is functional correctness when it empties the product list, and faultlessness when nothing visible breaks.
+
+| Effect on visitors | Characteristic: sub-characteristic |
+|---|---|
+| A feature does not work or gives a wrong result: content an API failed to fill, a wrong price, a dead control | Functional suitability: functional correctness |
+| A defect that does not stop the page yet: uncaught exceptions, intermittent failures, a failing third party | Reliability: faultlessness |
+| Slow loading or interaction; heavy or wasted resources | Performance efficiency: time behaviour, resource utilization |
+| A layout or feature that breaks on some devices or engines | Flexibility: adaptability |
+| Barriers for people with disabilities, such as WCAG failures | Interaction capability: user assistance, the 2023 name for accessibility |
+| Barriers for visitors of another language or culture: untranslated text, foreign date or currency formats | Interaction capability: inclusivity |
+| Hard to operate: unclear or tiny controls, no feedback, traps | Interaction capability: operability |
+| A careless look, or a deceptive pattern | Interaction capability: user engagement |
+| Missing protections: security headers, cookie flags, mixed content; cookies set before consent | Security: confidentiality and integrity |
+| Hard to test or diagnose: no stable locators, a noisy console | Maintainability: testability, analysability |
+
+The completion report lists the characteristics a run cannot assess, such as safety, as not assessed rather than passed.
 
 ## The verdict
 

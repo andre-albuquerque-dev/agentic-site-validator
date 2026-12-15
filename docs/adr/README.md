@@ -24,3 +24,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0018](0018-capture-once-analyze-many.md) | Capture each page state once, and let every agent analyze it | Accepted |
 | [0019](0019-check-catalog-and-results-model.md) | A catalog of checks, each with an oracle and one of five statuses | Accepted |
 | [0020](0020-resource-aware-admission.md) | New work starts only when the machine can take it | Accepted |
+| [0021](0021-niche-knowledge-as-skills.md) | Each agent gets niche knowledge as skills of measurable signals | Accepted |
