@@ -54,6 +54,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | [`forms-audit`](../skills/forms-audit/SKILL.md) | `dom`, when the page has forms | Labels, types, `autocomplete`, required fields and secure actions, without typing |
 | [`search-testing`](../skills/search-testing/SKILL.md) | `visual`, `dom`, `network`, when the page has search | Suggestions, empty states, the combobox pattern and requests per keystroke |
 | [`console-triage`](../skills/console-triage/SKILL.md) | `console` | What console entries mean, how to confirm and explain them |
+| [`framework-runtime-errors`](../skills/framework-runtime-errors/SKILL.md) | `console`, when the profile names a framework or jQuery | Minified React codes, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks lost in a deploy, development builds in production, jQuery load order and Migrate |
 | [`network-triage`](../skills/network-triage/SKILL.md) | `network` | Failure classes, what is not a failure, API health, weight and speed |
 | [`security-headers`](../skills/security-headers/SKILL.md) | `network` | OWASP header recommendations, disclosure headers and cookie flags |
 | [`privacy-signals`](../skills/privacy-signals/SKILL.md) | `network` | Cookies and third parties before and after a consent choice, compared with the ANPD guide |
@@ -89,6 +90,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `forms-audit` | | | | ◐ | | | | |
 | `search-testing` | | ◐ | | ◐ | | ◐ | | |
 | `console-triage` | | | | | ✓ | | | |
+| `framework-runtime-errors` | | | | | ◐ | | | |
 | `network-triage`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
 | `performance-diagnosis` | | | | | | | ✓ | |
 | `load-testing-safety` | | | | | | | ◐ | |
@@ -102,7 +104,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en` and `target:verified`. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks and jQuery. A skill listed under several conditions of one agent loads once, when any of them is met. The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|

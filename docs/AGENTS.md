@@ -181,7 +181,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** a second load separates persistent errors from intermittent ones; the interaction smoke test surfaces errors that appear only after interaction; an error caused by an interaction is confirmed by replaying it in a fresh context.
 
-**Skills:** `console-triage`, `systematic-troubleshooting` and the shared QA skills (project), `best-practices` (addyosmani).
+**Skills:** `console-triage`, `systematic-troubleshooting` and the shared QA skills (project), `best-practices` (addyosmani); `framework-runtime-errors` when the profile names a front-end framework or jQuery.
+
+**Framework knowledge:** production builds shorten errors to codes and bare links, so the agent decodes them at their official pages: React's minified codes, Vue's single hydration message, Angular's `NG` codes and Svelte's links. It tells a development build in production by the warnings only development builds print, and a deploy that removed chunks a cached page still loads by the failed chunk request.
 
 **References:** MDN JavaScript error reference; Chrome DevTools Issues panel.
 

@@ -113,6 +113,20 @@ describe('checkAgents', () => {
     ]);
   });
 
+  it('lets a skill load under several conditions, never twice in one list', () => {
+    const skills = (lists: string) => agent({ skills: `\n  always: [privacy-guard]${lists}` });
+    const known = ['privacy-guard', 'x'];
+    const either = '\n  when:\n    tech:react: [x]\n    tech:vue: [x]';
+    expect(checkAgents([skills(either)], known, catalog)).toEqual([]);
+    const twice = '\n  when:\n    tech:react: [x, x]\n    feature:forms: [privacy-guard]';
+    expect(messages(checkAgents([skills(twice)], known, catalog))).toEqual([
+      'skill condition "tech:react" lists a skill twice',
+      'skill "privacy-guard" is always loaded and also under a condition',
+    ]);
+    const always = agent({ skills: '\n  always: [privacy-guard, x, x]' });
+    expect(messages(checkAgents([always], known, catalog))).toEqual(['a skill is listed twice in always']);
+  });
+
   it('requires privacy-guard and known skills and scenarios', () => {
     const a = agent({ skills: '\n  always: [made-up]', scenarios: '[visual.nope]' });
     expect(messages(checkAgents([a], ['privacy-guard'], catalog))).toEqual([
