@@ -5,7 +5,8 @@
  * obstacle makes the check inconclusive, never a finding.
  *
  * One defect is reported once:
- * - the browser's own "Failed to load resource" belongs to the network agent;
+ * - the browser's own "Failed to load resource" and "Mixed Content" messages
+ *   belong to the network agent;
  * - with `separate.hydration`, hydration errors go to `console.no-hydration-errors`;
  * - with `separate.thirdParty`, errors from other sites' scripts go to
  *   `console.third-party-errors`, and `console.no-errors` keeps the page's own.
@@ -19,6 +20,7 @@ import { clip } from '../core/text.ts';
 import { requireCheck, type CheckDefinition } from '../checks/catalog.ts';
 import { judgeCheck } from '../checks/judge.ts';
 import type { CheckReport } from '../orchestrator/agent-runner.ts';
+import { hostOf } from '../core/urls.ts';
 import { siteOf } from '../profile/classify.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import { TEXT_LIMITS, type Finding } from '../schemas/contract.ts';
@@ -27,8 +29,11 @@ export const CHECK_ID = 'console.no-errors';
 /** Distinct errors turned into findings per check; the measurement still counts them all. */
 export const MAX_ERROR_FINDINGS = 5;
 
-/** The browser's own message for a failed request: the request belongs to `network.no-failed-requests`. */
-const RESOURCE_FAILURE = /^Failed to load resource\b/;
+/**
+ * The browser's own messages about requests: a failed one belongs to the
+ * network agent's request checks, an insecure one to `network.no-mixed-content`.
+ */
+const NETWORK_MESSAGE = /^(?:Failed to load resource\b|Mixed Content:)/;
 
 /**
  * Hydration mismatches as React, Vue, Nuxt, Svelte and Angular report them, in
@@ -78,7 +83,7 @@ export function consoleErrors(capture: CaptureData, from = { console: 0, pageErr
     })),
     ...capture.console
       .slice(from.console)
-      .filter((c) => c.level === 'error' && !RESOURCE_FAILURE.test(c.text))
+      .filter((c) => c.level === 'error' && !NETWORK_MESSAGE.test(c.text))
       .map((c) => ({ text: c.text, source: c.source, uncaught: false, thirdParty: isThirdParty(c.source) })),
   ];
 }
@@ -210,11 +215,3 @@ const RECOMMENDATIONS: Readonly<Record<string, string>> = {
   'console.third-party-errors':
     'Update or reconfigure the third-party integration that logs this error, or ask its vendor.',
 };
-
-function hostOf(url: string): string | undefined {
-  try {
-    return new URL(url).hostname || undefined;
-  } catch {
-    return undefined;
-  }
-}
