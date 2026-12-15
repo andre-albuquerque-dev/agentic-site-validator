@@ -23,6 +23,7 @@ This page describes how the software behaves. It is not legal advice.
 |---|---|---|
 | Findings and evidence | Selectors, short text snippets and request details, after redaction | Your local report folder |
 | Cookies and web storage | Names, domains, flags and expiry, never values | Your local report folder |
+| API responses | What the body showed (JSON that does not parse, a count of GraphQL errors) and, for a failed call only, its first 300 characters after redaction; never the body | Your local report folder |
 | Screenshots | Images with inputs and personal-data fields masked | Your local report folder |
 | Search terms | The terms the agents typed and why the field counted as search | Your local report folder |
 | Event log | Every step, message and timing of the run, after redaction | Your local report folder |

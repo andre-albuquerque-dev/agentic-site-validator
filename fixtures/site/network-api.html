@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard</title>
+  </head>
+  <body>
+    <main>
+      <h1>Dashboard</h1>
+      <p id="status">Loading your data.</p>
+    </main>
+    <script>
+      // The page's API calls: two products under one endpoint, a cart that fails,
+      // recommendations served as HTML under a JSON type, slow stock, a signed-out
+      // profile and a GraphQL query that answers 200 with errors.
+      const get = (path) => fetch(path).then((response) => response.text());
+      get('/api/products/42');
+      get('/api/products/7');
+      get('/api/cart?status=500');
+      get('/api/recommendations?html=1');
+      get('/api/stock?ms=1100');
+      get('/api/me?status=401');
+      fetch('/graphql?errors=1', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ operationName: 'CartSummary', query: '{ cart { total } }' }),
+      }).then((response) => response.text());
+    </script>
+  </body>
+</html>

@@ -2,14 +2,16 @@
  * Consent banners (ADR-0013, section 3): never accepted. When the banner
  * offers "reject all" or "necessary only", that control is chosen; otherwise
  * the banner is hidden with CSS for screenshots, without interacting, and the
- * outcome says which, for the report's privacy section.
+ * outcome says which, for the report's privacy section, with the controls the
+ * banner offers by name: what `network.privacy-signals` compares with the
+ * ANPD guide.
  */
 import type { ElementHandle, JSHandle, Page } from 'playwright';
 
 export type ConsentOutcome =
   | { action: 'none' }
-  | { action: 'rejected'; banner: string; control: string }
-  | { action: 'hidden'; banner: string; reason: string };
+  | { action: 'rejected'; banner: string; control: string; offered: string[] }
+  | { action: 'hidden'; banner: string; reason: string; offered: string[] };
 
 /**
  * Consent platforms with known markup. Selectors as in DuckDuckGo's
@@ -133,8 +135,14 @@ export async function handleConsent(page: Page): Promise<ConsentOutcome> {
     if (!summary || !banner) return { action: 'none' };
     const choice = summary.names.findIndex((name, i) => (summary.known && i === 0) || isRejectName(name));
     const control = choice === -1 ? null : await elementAt(found, choice + 1);
+    const offered = summary.names.filter(Boolean);
     if (!control) {
-      return await hide(banner, summary.banner, 'the banner offers no reject or necessary-only control');
+      return await hide(
+        banner,
+        summary.banner,
+        'the banner offers no reject or necessary-only control',
+        offered,
+      );
     }
     const name = summary.names[choice] ?? '';
     const closed = await control
@@ -144,8 +152,8 @@ export async function handleConsent(page: Page): Promise<ConsentOutcome> {
         () => true,
         () => false,
       );
-    if (closed) return { action: 'rejected', banner: summary.banner, control: name };
-    return await hide(banner, summary.banner, `"${name}" did not close the banner`);
+    if (closed) return { action: 'rejected', banner: summary.banner, control: name, offered };
+    return await hide(banner, summary.banner, `"${name}" did not close the banner`, offered);
   } finally {
     await found.dispose().catch(() => undefined);
   }
@@ -155,9 +163,14 @@ async function elementAt(found: JSHandle<Found | null>, index: number): Promise<
   return (await found.evaluateHandle((f, i) => f?.elements[i], index)).asElement();
 }
 
-async function hide(banner: ElementHandle, name: string, reason: string): Promise<ConsentOutcome> {
+async function hide(
+  banner: ElementHandle,
+  name: string,
+  reason: string,
+  offered: string[],
+): Promise<ConsentOutcome> {
   await banner.evaluate((element) => {
     if (element instanceof HTMLElement) element.style.setProperty('display', 'none', 'important');
   });
-  return { action: 'hidden', banner: name, reason };
+  return { action: 'hidden', banner: name, reason, offered };
 }

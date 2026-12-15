@@ -24,8 +24,14 @@ const CONTROLS = [
 ].join(', ');
 const SEARCH = 'input[type="search"], [role="searchbox"], input[role="combobox"]';
 
-/** Clicks the page's first visible controls, then types one term into its search field. */
-export async function interact(session: BrowserSession): Promise<ActionRecord[]> {
+/**
+ * Clicks the page's first visible controls, then types one term into its
+ * search field; `beforeSearch` lets a recording mark where the typing began.
+ */
+export async function interact(
+  session: BrowserSession,
+  { beforeSearch }: { beforeSearch?: () => void } = {},
+): Promise<ActionRecord[]> {
   const { page } = session;
   const executor = new SafeActionExecutor(session);
   const controls = page.locator(CONTROLS).filter({ visible: true });
@@ -39,6 +45,7 @@ export async function interact(session: BrowserSession): Promise<ActionRecord[]>
   }
   const search = page.locator(SEARCH).filter({ visible: true }).first();
   if ((await search.count()) > 0) {
+    beforeSearch?.();
     await executor.typeSearch(search, await page.evaluate(pickTerm));
     await executor.wait(SETTLE_MS);
   }

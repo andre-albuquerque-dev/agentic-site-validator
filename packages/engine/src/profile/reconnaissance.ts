@@ -60,9 +60,13 @@ async function survey(
     pool,
     timeout: readiness.loadTimeoutMs,
   });
-  await waitForReady(session, context.steps, readiness);
+  await waitForReady(session, context.steps, readiness, {
+    beforeScroll: () => {
+      recorder?.markPhase('scroll');
+    },
+  });
   const consent = await context.steps
-    .run('recon.consent', () => handleConsent(page))
+    .run('recon.consent', () => (recorder ? recorder.chooseConsent() : handleConsent(page)))
     .catch((): ConsentOutcome => ({ action: 'none' }));
   const signals = await readSignals(page);
   if (recorder && context.capture) {

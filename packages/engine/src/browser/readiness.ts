@@ -60,12 +60,13 @@ export function escalateReadiness(
 /**
  * Climbs the ladder on a freshly navigated session. The initial load ends
  * before the scroll: scrolling is the tool's own action, so the guards apply
- * to whatever it triggers.
+ * to whatever it triggers, and `beforeScroll` lets a recording mark it.
  */
 export async function waitForReady(
   session: BrowserSession,
   steps: StepRecorder,
   options: Partial<ReadinessOptions> = {},
+  { beforeScroll }: { beforeScroll?: () => void } = {},
 ): Promise<void> {
   const o = { ...DEFAULT_READINESS, ...options };
   const { page } = session;
@@ -76,6 +77,7 @@ export async function waitForReady(
   const stable = () => afterRedirects(page, o.loadTimeoutMs, () => domStable(page, o.stableMs, o.domMaxMs));
   await rung(steps, 'readiness.dom-stable', stable, changing);
   await session.endInitialLoad();
+  beforeScroll?.();
   const growing = `the page kept growing after ${o.maxScreens} screens`;
   await rung(steps, 'readiness.lazy-content', () => scrollThrough(session, o), growing);
 }

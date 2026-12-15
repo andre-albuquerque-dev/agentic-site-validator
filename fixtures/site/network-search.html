@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Busca</title>
+  </head>
+  <body>
+    <header>
+      <nav><a href="#produtos">Produtos</a></nav>
+      <search>
+        <input id="q" type="search" aria-label="Buscar produtos" autocomplete="off" />
+        <ul id="suggestions" role="listbox"></ul>
+      </search>
+    </header>
+    <main><h1>Loja</h1></main>
+    <script>
+      // Suggestions as the visitor types. `?debounce=ms` waits for a pause in
+      // typing; without it, every keystroke asks the server, and the server
+      // fails the fourth and is slow on the sixth.
+      const wait = Number(new URLSearchParams(location.search).get('debounce') ?? 0);
+      const input = globalThis.document.getElementById('q');
+      let timer;
+      const suggest = (term) => {
+        if (term === '') return;
+        fetch(`/api/suggest?q=${encodeURIComponent(term)}${wait ? '&steady=1' : ''}`).then((r) => r.text());
+      };
+      input.addEventListener('input', () => {
+        clearTimeout(timer);
+        if (wait) timer = setTimeout(() => suggest(input.value), wait);
+        else suggest(input.value);
+      });
+    </script>
+  </body>
+</html>

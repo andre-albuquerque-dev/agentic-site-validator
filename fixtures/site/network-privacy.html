@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacidade</title>
+  </head>
+  <body>
+    <main><h1>Revista de exemplo</h1></main>
+    <div
+      id="banner"
+      class="cookie-banner"
+      style="position: fixed; bottom: 0; left: 0; right: 0; padding: 16px; background: #eee"
+    >
+      <p>Usamos cookies para melhorar a sua experiência. Saiba mais na política de privacidade.</p>
+      <button type="button" onclick="choose('accepted')">Aceitar todos</button>
+      <button type="button" onclick="choose('rejected')">Rejeitar todos</button>
+    </div>
+    <script>
+      // A third party (the same server under another host name) sets its cookie
+      // before any choice, and again after the visitor rejects cookies.
+      const track = (name) => {
+        new Image().src = `http://localhost:${location.port}/track?name=${name}`;
+      };
+      track('ad_id');
+      const choose = (choice) => {
+        globalThis.document.cookie = `consent=${choice}; path=/`;
+        globalThis.document.getElementById('banner').remove();
+        if (choice === 'rejected') track('ad_after_reject');
+      };
+    </script>
+  </body>
+</html>

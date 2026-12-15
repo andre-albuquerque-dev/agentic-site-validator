@@ -121,6 +121,7 @@ describe('consent banners', { timeout: 30_000 }, () => {
         action: 'rejected',
         banner: 'generic',
         control: 'Rejeitar todos',
+        offered: ['Aceitar todos', 'Rejeitar todos'],
       });
       expect(await cookie(session)).toBe('rejected');
     });
@@ -132,6 +133,7 @@ describe('consent banners', { timeout: 30_000 }, () => {
         action: 'rejected',
         banner: 'OneTrust',
         control: 'Reject All',
+        offered: ['Reject All', 'Accept All Cookies'],
       });
       expect(await cookie(session)).toBe('rejected');
     });
@@ -143,6 +145,7 @@ describe('consent banners', { timeout: 30_000 }, () => {
         action: 'hidden',
         banner: 'generic',
         reason: 'the banner offers no reject or necessary-only control',
+        offered: ['Accept', 'Got it'],
       });
       expect(await session.page.isVisible('#banner')).toBe(false);
       expect(await cookie(session)).toBeUndefined();

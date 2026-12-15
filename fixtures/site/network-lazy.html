@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Long read</title>
+  </head>
+  <body>
+    <main>
+      <h1>A long read</h1>
+      <div style="height: 10000px">The story goes on.</div>
+      <div id="more">Loading more stories.</div>
+    </main>
+    <script>
+      // Content far down the page loads only when the visitor scrolls to it.
+      // Browsers fetch lazy images up to a few thousand pixels ahead, so the
+      // photo sits 10,000 pixels down. `?clean` serves it; otherwise the next
+      // page of stories fails and the lazy photo is missing.
+      const clean = new URLSearchParams(location.search).has('clean');
+      const more = globalThis.document.getElementById('more');
+      const photo = Object.assign(globalThis.document.createElement('img'), {
+        loading: 'lazy',
+        alt: 'Story photo',
+        width: 40,
+        height: 40,
+        src: clean ? '/assets/pixel.svg?lazy-photo' : '/assets/missing-lazy-photo.png',
+      });
+      more.before(photo);
+      new IntersectionObserver((entries, observer) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        fetch(clean ? '/api/stories?page=2' : '/api/stories?page=2&status=500').then((r) => r.text());
+      }).observe(more);
+    </script>
+  </body>
+</html>
