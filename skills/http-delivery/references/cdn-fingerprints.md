@@ -20,7 +20,7 @@ Name the provider in a finding only when its headers say so. None of these heade
 | `cf-mitigated: challenge` | Cloudflare served a challenge instead of the response: an obstacle, as reconnaissance reports it |
 | A `403` with `server: AkamaiGHost` | Akamai, or its firewall, refused the request |
 | A `403` with `x-cache: Error from cloudfront` | CloudFront, or its firewall, refused the request |
-| A `429` or `503` with `Retry-After` | A rate limit: follow the politeness rules of [ADR-0018](../../../docs/adr/0018-capture-once-analyze-many.md), never retry sooner |
+| A `429`, or a `503` with `Retry-After` | A rate limit, or an origin asking for time: follow the politeness rules of [ADR-0018](../../../docs/adr/0018-capture-once-analyze-many.md), never retry sooner |
 
 An edge block on a subresource may also hit real visitors, but a run cannot tell: report it as blocked for the tool, name the provider, and keep the visitor impact `possible`.
 

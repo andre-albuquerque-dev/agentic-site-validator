@@ -25,7 +25,7 @@ In order, the first source that yields text wins (Accessible Name and Descriptio
 |---|---|---|
 | A control with no name: an icon-only button, an empty link, an image link without `alt` | WCAG 2.2 SC 4.1.2 | `failed` |
 | The visible label is not part of the accessible name, as with a "Buy" button named "Add item 123" by `aria-label` | SC 2.5.3 Label in Name | `failed`: speech users say what they see |
-| `aria-label` on a `div` or `span` with no role | ARIA 1.2 prohibits naming the generic role; assistive technology ignores it | `review`: the name the author meant is lost |
+| `aria-label` on a `div` or `span` with no role | ARIA 1.2 prohibits naming the generic role; assistive technology may ignore it | `review`: the name the author meant is lost |
 | `aria-labelledby` pointing to an ID that does not exist | Consistency with the page itself | `failed` |
 
 ## Rules of ARIA use
@@ -33,7 +33,7 @@ In order, the first source that yields text wins (Accessible Name and Descriptio
 | Rule | Signal | Result |
 |---|---|---|
 | Prefer native elements | `role="button"` on a `div` or `span` | `review`, recommending `button`; `failed` under SC 2.1.1 when it is not focusable (no `tabindex`) |
-| Never hide what can be focused | `aria-hidden="true"` on a focusable element or an ancestor of one | `failed` under SC 4.1.2 (axe-core `aria-hidden-focus`) |
+| Never hide what can be focused | `aria-hidden="true"` on an element in the tab order, or an ancestor of one | `failed` under SC 4.1.2 (axe-core `aria-hidden-focus`) |
 | States must match the screen | After opening a classified control: `aria-expanded="false"` while its panel is visible, or `"true"` while hidden | `failed` under SC 4.1.2 |
 | Roles need their structure | A `tablist` without `tab` children; `li` outside `ul` or `ol`; `option` outside a `listbox` | `failed` under SC 1.3.1 (axe-core `aria-required-children`, `aria-required-parent`, `listitem`) |
 | Roles promise behavior | `role="menu"` or `menubar` on site navigation: the role promises arrow-key navigation over `menuitem` children, which site navigation rarely implements | `review`: the ARIA Authoring Practices use the disclosure pattern for site navigation |

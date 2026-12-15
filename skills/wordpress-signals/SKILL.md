@@ -13,7 +13,7 @@ Observe only what the page loads by itself. Never request `wp-login.php`, `xmlrp
 
 ## Version disclosure
 
-`<meta name="generator" content="WordPress X.Y">` and `?ver=X.Y` on core scripts and styles name the version, since WordPress appends its own version to every asset enqueued without one. Report it as `info`, never higher: keeping WordPress updated matters more than hiding the number.
+`<meta name="generator" content="WordPress X.Y">` and `?ver=X.Y` on core scripts and styles name the version, since WordPress appends its own version to every asset enqueued without one. Rate it as `security-headers` rates a version in a disclosure header, `minor`, in one finding for the tag and every `?ver=`. Recommend keeping WordPress updated, which matters more than hiding the number.
 
 ## Weight by plugin and theme
 

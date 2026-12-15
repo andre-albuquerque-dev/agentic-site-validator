@@ -22,7 +22,7 @@ Production builds shorten framework errors to codes or bare links and drop most 
 
 | Class | Console signal | Usually means | Severity |
 |---|---|---|---|
-| Hydration mismatch | React `#418`; Vue "Hydration completed but contains mismatches."; Angular `NG0500` to `NG0507`; Svelte a bare link to `svelte.dev/e/hydration_mismatch` | The server's HTML and the first client render differ, so the framework renders part of the page, or all of it, again | `major` |
+| Hydration mismatch | React `#418`; Vue "Hydration completed but contains mismatches."; Angular `NG0500` to `NG0502`; Svelte a bare link to `svelte.dev/e/hydration_mismatch` | The server's HTML and the first client render differ, so the framework renders part of the page, or all of it, again | `major` |
 | Chunk load failure | `ChunkLoadError`; "Failed to fetch dynamically imported module" in Chromium; "Importing a module script failed." in WebKit | A script split from the main bundle did not load, often because a deploy removed files that a cached page still references | `major`: the feature behind the chunk does not work |
 | Development build in production | React's missing `key` warning; any `[Vue warn]`; Angular `NG0100`; Svelte messages in their long form, `[svelte] <code>` and a text | These frameworks print them only from development builds, so a development build is deployed: larger, slower and noisier | `minor`, naming the cost |
 

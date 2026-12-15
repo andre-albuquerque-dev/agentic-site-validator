@@ -11,7 +11,7 @@ metadata:
 
 Add-to-cart, buy, checkout, wishlist and subscribe controls are audited (name, role, size, test ID, visible state) and never clicked.
 
-When the store sells in Brazil (prices in R$, a page in Portuguese, or a `.br` domain), also read [Brazilian consumer rules](references/brazil-consumer-rules.md): the cash price next to the product image, payment-method discounts, credit terms, seller identification, a service channel and the right of withdrawal.
+When the store sells in Brazil (prices in reais or a `.br` domain), also read [Brazilian consumer rules](references/brazil-consumer-rules.md): the cash price next to the product image, payment-method discounts, credit terms, seller identification, a service channel and the right of withdrawal.
 
 ## Prices
 

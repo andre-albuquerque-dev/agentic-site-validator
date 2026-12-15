@@ -13,7 +13,7 @@ metadata:
 
 ## Cache policy
 
-A content-hashed file name carries a segment of 8 or more hexadecimal or base64url characters that bundlers emit, such as `app.3f9a1c7e.js`. The thresholds below are the tool's, labeled as such in each result.
+A content-hashed file name carries a segment that bundlers emit: 8 or more letters and digits, with at least one of each, such as `app.3f9a1c7e.js` or `index-B9Ok3Ar4.js`. A plain word such as `bootstrap` or `MainMenu` is not a hash; a hash without digits is missed, which costs less than a false finding. The thresholds below are the tool's, labeled as such in each result.
 
 | Response | Good policy | Report |
 |---|---|---|

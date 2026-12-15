@@ -54,7 +54,8 @@ Name each incident's ISO/IEC 25010:2023 characteristic and sub-characteristic, s
 | A defect that does not stop the page yet: uncaught exceptions, intermittent failures, a failing third party | Reliability: faultlessness |
 | Slow loading or interaction; heavy or wasted resources | Performance efficiency: time behaviour, resource utilization |
 | A layout or feature that breaks on some devices or engines | Flexibility: adaptability |
-| Barriers for people with disabilities, such as WCAG failures | Interaction capability: inclusivity |
+| Barriers for people with disabilities, such as WCAG failures | Interaction capability: user assistance, the 2023 name for accessibility |
+| Barriers for visitors of another language or culture: untranslated text, foreign date or currency formats | Interaction capability: inclusivity |
 | Hard to operate: unclear or tiny controls, no feedback, traps | Interaction capability: operability |
 | A careless look, or a deceptive pattern | Interaction capability: user engagement |
 | Missing protections: security headers, cookie flags, mixed content; cookies set before consent | Security: confidentiality and integrity |

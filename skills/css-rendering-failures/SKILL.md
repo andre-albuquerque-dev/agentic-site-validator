@@ -27,7 +27,7 @@ A finding is worth more with its cause: "the price overflows because the flex it
 | Failure | Signal | Fix |
 |---|---|---|
 | `z-index` has no effect | The covered element has the higher `z-index`, but an ancestor creates a stacking context: `transform`, `filter`, `opacity` below 1, `isolation: isolate`, `will-change` of those, `contain: paint`, or a positioned element with a `z-index` | Raise the ancestor's stacking order, or move the element out of it |
-| A fixed overlay scrolls with the page or does not cover it | An ancestor with `transform`, `perspective`, `filter`, `contain: paint` or `will-change: transform` becomes the containing block of `position: fixed` descendants | Render the overlay as a child of `body` |
+| A fixed overlay scrolls with the page or does not cover it | An ancestor with `transform`, `translate`, `rotate`, `scale`, `perspective`, `filter`, `backdrop-filter`, `contain: layout` or `paint`, `content-visibility: auto`, or a `will-change` naming one of them, becomes the containing block of `position: fixed` descendants. A header blurred with `backdrop-filter` that holds a full-screen menu is a common case | Render the overlay as a child of `body` |
 | A sticky element does not stick | An ancestor between it and the scroller has `overflow` other than `visible` or `clip`; or no `top` (or other inset) is set; or its parent is no taller than it | Remove the overflow, set the inset, or move the element |
 
 ## Fonts
@@ -53,7 +53,7 @@ A finding is worth more with its cause: "the price overflows because the flex it
 | Bottom content hidden behind mobile toolbars | An element sized `100vh` on phone profiles with content at its bottom edge. On mobile browsers `vh` matches the largest viewport, with toolbars retracted. Emulation shows no toolbars, so this is `review` | `100svh` to fit the smallest viewport, or `100dvh` to follow toolbars |
 | Scrollbar jumps on long pages | `content-visibility: auto` without `contain-intrinsic-size`: skipped sections count as zero height until rendered | `contain-intrinsic-size: auto 500px`, or a size near the real one |
 | Light controls on a dark page | A dark page background while `color-scheme` computes to `normal`: native inputs, selects and scrollbars render light | `color-scheme: dark`, or `light dark` with styles for both |
-| Elements vanish in forced colors | Icons drawn as background images, focus rings drawn as `box-shadow` | SVG with `currentColor`; `outline` for focus, transparent when needed |
+| Elements vanish in forced colors | Browsers drop `box-shadow` and gradients and replace author colors, backgrounds included: focus rings drawn as shadows and icons drawn with `mask-image` vanish; icons from `url()` background images keep their colors and can vanish against the forced background | SVG with `currentColor`; `outline` for focus, transparent when needed |
 
 ## How to use it
 

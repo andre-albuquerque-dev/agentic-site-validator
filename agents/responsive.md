@@ -58,7 +58,7 @@ Check that the page works on every profile of the [device matrix](../docs/DEVICE
 - **Touch targets:** WCAG 2.2 SC 2.5.8 asks for at least 24×24 CSS pixels, with exceptions: enough spacing around the target, an equivalent control elsewhere, links inside sentences, controls drawn by the browser, and essential presentation. Check the exceptions before reporting. web.dev recommends about 48×48 for comfortable tapping; a target between the two sizes is at most `info`.
 - **Sticky elements** can cover too much of a phone's viewport, or hide the focused element (WCAG 2.2 SC 2.4.11) and the target of in-page links.
 - **Emulation is not a device.** WebKit emulation is close to Safari, not identical, and no emulation reproduces browser toolbars or the operating system. State this limit when a finding depends on it.
-- **Mobile browsers have their own rules:** iOS Safari zooms into form controls under 16 px, mobile `100vh` ignores the toolbars, touch screens cannot hover, and `viewport-fit=cover` needs safe-area padding. `mobile-browser-quirks` lists each with its signal, and what emulation cannot show, which you never report as a defect.
+- **Mobile browsers have their own rules:** iOS Safari zooms into form controls under 16 px, mobile `100vh` ignores the toolbars, touch screens only emulate hover, and `viewport-fit=cover` needs safe-area padding. `mobile-browser-quirks` lists each with its signal, and what emulation cannot show, which you never report as a defect.
 - **Name the cause of an overflow.** Read the computed styles of the overflowing element and its ancestors and give the likely cause and fix from `css-rendering-failures`, such as an unbreakable URL or an element sized `100vw`.
 
 ## How you work

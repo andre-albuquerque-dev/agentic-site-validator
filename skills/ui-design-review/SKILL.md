@@ -41,11 +41,13 @@ Text contrast (SC 1.4.3) is in `visual-defect-detection`. This skill covers what
 | Links told by color alone | Links inside running text with no underline, no other style difference, and under 3:1 contrast with the surrounding text | SC 1.4.1, failure technique F73 | `failed` |
 | Palette sprawl | Distinct text and background colors; pairs that differ by at most 4 in every RGB channel, such as `#333333` and `#353535` | Consistency with the page's own components: near-duplicates usually mean drift from a design token | `review` with the pairs and where each is used |
 
+SC 1.4.11 exempts disabled controls, and controls the browser draws without author styles: never fail them.
+
 ## Focus
 
 | Signal | How to measure | Oracle | Result |
 |---|---|---|---|
-| Focus visible | For each focusable control, compare computed `outline`, `box-shadow`, `border` and `background` with focus and without it. Move focus only the way the scenario allows; never type | WCAG 2.2 SC 2.4.7 (AA) | `failed` when nothing changes |
+| Focus visible | For each control the scenario focuses, compare a screenshot of its box, padded by 8 px, with focus and without it; the computed `outline`, `box-shadow`, `border`, `background`, `color` and `text-decoration` explain the change. Move focus only the way the scenario allows; never type | WCAG 2.2 SC 2.4.7 (AA) | `failed` when nothing changes while the control matches `:focus-visible`. When it does not match, as after a click such as the consent banner's, the browser withheld the page's `:focus-visible` styles: `inconclusive` |
 | Focus indicator strength | Area and contrast of the change | SC 2.4.13 (AAA): a 2 px perimeter at 3:1 | `review` |
 | Focus drawn only with `box-shadow` | `outline-style: none` with a `box-shadow` focus ring | Forced colors mode removes box shadows, so the indicator disappears for those users | `review`; the fix is a transparent outline, which forced colors make visible |
 
@@ -61,7 +63,7 @@ Text contrast (SC 1.4.3) is in `visual-defect-detection`. This skill covers what
 
 | Signal | How to measure | Oracle | Result |
 |---|---|---|---|
-| Distortion | Rendered aspect ratio against the natural one, with `object-fit: fill` | Consistency with the image's own proportions | `failed` above 3% difference on a visible content image |
+| Distortion | Rendered aspect ratio against the natural one, with `object-fit: fill`, on raster images. An SVG with a `viewBox` keeps its proportions unless it sets `preserveAspectRatio="none"` | Consistency with the image's own proportions | `failed` above 3% difference, the tool's tolerance, on a visible content image |
 | Blur from upscaling | Rendered width times the device pixel ratio, against the natural width of `currentSrc` | Heuristic: upscaling beyond 1.5 times looks soft | `review` |
 
 ## Dark mode and forced colors
@@ -69,7 +71,7 @@ Text contrast (SC 1.4.3) is in `visual-defect-detection`. This skill covers what
 When the scenario emulates them (Playwright's `colorScheme` and `forcedColors` options):
 
 - **Dark mode:** text contrast must still pass SC 1.4.3. A page with a dark background whose `color-scheme` stays `normal` renders native controls and scrollbars light: `review`.
-- **Forced colors:** icons drawn as CSS background images and focus rings drawn as box shadows disappear. Report what vanished as `review`, and the fix: SVG icons with `currentColor`, outlines instead of shadows.
+- **Forced colors:** browsers drop box shadows and gradients and replace author colors, backgrounds included. Focus rings drawn as box shadows vanish, and so do icons drawn with `mask-image` over a background color; icons from `url()` background images keep their own colors and can vanish against the forced background. Report what vanished as `review`, and the fix: SVG icons with `currentColor`, outlines instead of shadows.
 
 ## How to write it
 

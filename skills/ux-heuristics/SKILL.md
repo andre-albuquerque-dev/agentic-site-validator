@@ -59,7 +59,7 @@ Report them as `review` with `major` severity when they can mislead a visitor in
 | Pattern | Evidence the run can collect |
 |---|---|
 | Fake urgency | A countdown that restarts at the same value on the second load (capture B) |
-| Fake scarcity | "Only 2 left" that changes between the two loads with no purchase in between |
+| Fake scarcity | A low-stock count, such as "Only 2 left", that differs between the two loads seconds apart, above all one that rises |
 | Preselection | A marketing or newsletter checkbox checked by default; under the LGPD, consent must be a free and unambiguous act (`privacy-signals`) |
 | Confirmshaming | A decline option worded to shame, such as "No, I prefer to pay more" |
 | Visual interference | The decline or reject option styled far weaker than accept, such as under 3:1 contrast or a text link beside a filled button |
