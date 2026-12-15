@@ -11,6 +11,7 @@ import {
   Directive,
   HelpRequest,
   Observation,
+  ScenarioRef,
   SiteProfile,
   SpecialistId,
   Step,
@@ -28,6 +29,10 @@ export const PlannedAgent = z.strictObject({
   agentId: SpecialistId,
   concurrency: Concurrency,
   reason: z.string().min(1),
+  /** The scenarios it runs, highest risk first, each with why (ADR-0009, section 3). */
+  scenarios: z.array(ScenarioRef),
+  /** The scenarios it skips, each with why: not applicable or out of budget. */
+  skippedScenarios: z.array(ScenarioRef),
 });
 export type PlannedAgent = z.infer<typeof PlannedAgent>;
 

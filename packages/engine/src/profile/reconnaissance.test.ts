@@ -5,8 +5,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
 import { runValidation } from '../orchestrator/run-validation.ts';
+import { PRIORITIES } from '../scenarios/catalog.ts';
+import { planScenarios } from '../scenarios/planner.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
-import type { SiteProfile } from '../schemas/contract.ts';
+import type { SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { createReconnaissance, type Reconnaissance } from './reconnaissance.ts';
 
@@ -57,6 +59,14 @@ describe('reconnaissance on each page type', { timeout: 30_000 }, () => {
     expect(profile.features).toEqual(expect.arrayContaining(features) as unknown);
     expect(profile.blocked).toBeUndefined();
     expect(profile.evidence.find((e) => e.subject === `page-type:${profile.pageType}`)?.signal).toBeTruthy();
+    // Every priority of the page type that applies is planned, and says why it ranks first.
+    const priorities = (PRIORITIES[profile.pageType] ?? []).flatMap((id) => {
+      const agent = id.slice(0, id.indexOf('.')) as SpecialistId;
+      return planScenarios(agent, { profile, targetVerified: false }).scenarios.filter((s) => s.id === id);
+    });
+    if (PRIORITIES[profile.pageType]) expect(priorities.length).toBeGreaterThan(0);
+    for (const { reason } of priorities)
+      expect(reason).toContain(`ranked first for ${profile.pageType} pages`);
   });
 
   it('records the redirect chain and the final URL', async () => {

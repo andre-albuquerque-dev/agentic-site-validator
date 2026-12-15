@@ -1,17 +1,22 @@
 /**
  * The run plan (docs/AGENTS.md, lead agent): which agents run, in which order,
- * how each one shares the machine, and why (ADR-0015). Scenario selection by
- * risk arrives with the scenario planner; this stage orders the agents.
+ * how each one shares the machine, and why (ADR-0015), and the scenarios each
+ * one runs, ranked by risk (scenarios/planner.ts).
  */
-import type { AgentBrief, Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
+import type { ConditionFacts } from '../profile/conditions.ts';
+import { planScenarios } from '../scenarios/planner.ts';
+import type { AgentBrief, Budget, ScenarioRef, SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import type { PlannedAgent, RunPlan } from '../schemas/messages.ts';
+
+/** An agent's place in the dispatch order, before its scenarios are planned. */
+type Dispatch = Omit<PlannedAgent, 'scenarios' | 'skippedScenarios'>;
 
 /**
  * Dispatch order. Shared-load agents come first so that, within the default
  * limit of three, they start together on the same page load; `responsive`, the
  * longest of the rest, starts before `visual`.
  */
-export const DISPATCH: readonly PlannedAgent[] = [
+export const DISPATCH: readonly Dispatch[] = [
   {
     agentId: 'console',
     concurrency: 'shared-load',
@@ -62,12 +67,17 @@ export function budgetFor(
   return overrides[agentId] ?? DEFAULT_BUDGETS[agentId] ?? DEFAULT_BUDGET;
 }
 
-/** The brief an agent receives. Scenarios, techniques and skills arrive with the scenario planner. */
-export function briefFor(agentId: SpecialistId, budget: Budget, profile: SiteProfile): AgentBrief {
+/** The brief an agent receives: its planned scenarios. Techniques and skills arrive with stage 9. */
+export function briefFor(
+  agentId: SpecialistId,
+  budget: Budget,
+  profile: SiteProfile,
+  scenarios: ScenarioRef[] = [],
+): AgentBrief {
   return {
     agentId,
     objective: OBJECTIVES[agentId],
-    scenarios: [],
+    scenarios,
     techniques: [],
     skills: [],
     expectedOutput: 'agent-result@1',
@@ -76,7 +86,13 @@ export function briefFor(agentId: SpecialistId, budget: Budget, profile: SitePro
   };
 }
 
-export function createPlan(available: readonly SpecialistId[], profile: SiteProfile): RunPlan {
+const refs = (list: readonly ScenarioRef[]): ScenarioRef[] => list.map(({ id, reason }) => ({ id, reason }));
+
+export function createPlan(
+  available: readonly SpecialistId[],
+  profile: SiteProfile,
+  { targetVerified = false }: Partial<Pick<ConditionFacts, 'targetVerified'>> = {},
+): RunPlan {
   const plan: RunPlan = { agents: [], skipped: [] };
   for (const planned of DISPATCH) {
     const { agentId } = planned;
@@ -88,7 +104,8 @@ export function createPlan(available: readonly SpecialistId[], profile: SiteProf
     } else if (!available.includes(agentId)) {
       plan.skipped.push({ agentId, reason: 'this agent is not available in this build' });
     } else {
-      plan.agents.push(planned);
+      const { scenarios, skipped } = planScenarios(agentId, { profile, targetVerified });
+      plan.agents.push({ ...planned, scenarios: refs(scenarios), skippedScenarios: refs(skipped) });
     }
   }
   return plan;

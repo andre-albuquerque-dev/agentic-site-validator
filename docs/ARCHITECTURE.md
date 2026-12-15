@@ -38,11 +38,11 @@ flowchart LR
 | `engine/bus` | Typed messages, the run's event log, and the feed for live progress. |
 | `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
 | `engine/profile` | Reconnaissance and the site profiler: status, redirect chain, obstacles, page type, rendering mode, technologies, features and the element inventory, each conclusion with its evidence. Markers are data tables matched in the page by one function. |
-| `engine/scenarios` | The scenario catalog, the risk-based planner and the executor of the safe action vocabulary. |
+| `engine/scenarios` | The scenario catalog, the risk-based planner, the click and search field classifiers, and the executor of the safe action vocabulary, the only path by which an agent acts on a page. |
 | `engine/browser` | Playwright session pool, device profiles, readiness ladder, consent banners, masked screenshots, obstacle handling and in-page probes. The shared page load uses the `desktop-24` profile, the most used desktop resolution. |
 | `engine/llm` | Optional Claude client, prompt assembly from agent definitions and skills, structured outputs, token accounting. |
 | `engine/skills` | Skill registry (project, vendored and local skills), assignment rules, and validation and quarantine of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md)). |
-| `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), click classifier, search field classifier, network and navigation guards, ownership verification for load tests, redaction, resource guard. |
+| `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards, ownership verification for load tests, redaction, resource guard. |
 | `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
 | `engine/report` | Report schema, scoring and exporters (JSON and standalone HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |

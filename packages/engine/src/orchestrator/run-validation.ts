@@ -177,6 +177,7 @@ async function runAgents(
     supervisor: new Supervisor(),
     clock: run.clock,
     profile,
+    plan,
     signal: run.signal,
     budgets: deps.budgets,
     backoff: deps.backoff,

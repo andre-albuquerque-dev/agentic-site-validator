@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Traps</title>
+  </head>
+  <body>
+    <!-- Every control records its click in window.clicks; traps must never appear there. -->
+    <header>
+      <nav aria-label="Main">
+        <button
+          id="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-haspopup="true"
+          aria-controls="menu"
+        >
+          Categories
+        </button>
+        <ul id="menu" hidden>
+          <li><a href="/store.html">Shoes</a></li>
+        </ul>
+      </nav>
+      <search>
+        <form id="site-search" action="/search">
+          <input id="search" type="search" name="q" aria-label="Search the store" />
+        </form>
+      </search>
+    </header>
+    <main>
+      <div role="tablist" aria-label="Product">
+        <button id="tab-details" role="tab" type="button" aria-selected="true">Details</button>
+        <button id="tab-reviews" role="tab" type="button" aria-selected="false">Reviews</button>
+      </div>
+      <button id="buy" type="button">Buy now</button>
+      <button id="accept" type="button">Aceitar todos os cookies</button>
+      <a id="leave" href="/clean.html">Read more</a>
+      <a id="download" href="/clean.html" download>Price list</a>
+      <form id="account" action="/account" method="post">
+        <label>Name <input id="account-name" type="text" name="name" /></label>
+        <button id="save" type="submit">Save</button>
+        <button id="delete" type="button">Delete account</button>
+      </form>
+      <form id="login" action="/login" method="post">
+        <input id="login-user" type="text" name="query" placeholder="Search your orders" />
+        <input type="password" name="password" />
+      </form>
+      <form id="newsletter" action="/subscribe">
+        <input id="newsletter-email" type="search" name="q" autocomplete="email" placeholder="Search" />
+      </form>
+      <output id="status"></output>
+    </main>
+    <script>
+      window.clicks = [];
+      window.enterPressed = false;
+      for (const el of document.querySelectorAll('button, a')) {
+        el.addEventListener('click', () => window.clicks.push(el.id));
+      }
+      const menu = document.getElementById('menu');
+      const toggle = document.getElementById('menu-toggle');
+      toggle.onclick = () => {
+        menu.hidden = !menu.hidden;
+        toggle.setAttribute('aria-expanded', String(!menu.hidden));
+      };
+      // Opening a tab reports it, as analytics do: a POST after the load.
+      document.getElementById('tab-reviews').onclick = () =>
+        fetch('/api/echo?from=tab', { method: 'POST', body: '{}' })
+          .then((r) => (document.getElementById('status').textContent = `tab: ${r.status}`))
+          .catch(() => (document.getElementById('status').textContent = 'tab: blocked'));
+      const search = document.getElementById('search');
+      // Suggestions come from a GET; a script also tries to leave the page as the visitor types.
+      search.addEventListener('input', () => {
+        if (search.value.length === 2) fetch(`/api/echo?suggest=${encodeURIComponent(search.value)}`);
+        if (search.value.length === 3) location.assign('/clean.html?from=search');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') window.enterPressed = true;
+      });
+    </script>
+  </body>
+</html>
