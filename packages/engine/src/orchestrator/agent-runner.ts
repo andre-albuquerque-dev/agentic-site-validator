@@ -4,6 +4,7 @@
  * requests for help, and its result. Whatever happens, the agent ends with a
  * result that says why, so one agent never breaks the run.
  */
+import type { CaptureReader } from '../capture/captures.ts';
 import { checkById } from '../checks/catalog.ts';
 import { fingerprint } from '../checks/fingerprint.ts';
 import { statusFromChecks } from '../checks/status.ts';
@@ -38,6 +39,8 @@ import type { Supervisor } from './supervisor.ts';
 export interface AgentContext {
   readonly brief: AgentBrief;
   readonly board: EvidenceBoard;
+  /** The run's captures: every agent reads the same page states (ADR-0018). */
+  readonly captures: CaptureReader;
   readonly steps: StepRecorder;
   /** Aborted when this attempt's time budget runs out, or when the run is cancelled or reaches its deadline. */
   readonly signal: AbortSignal;
@@ -88,6 +91,8 @@ export interface RunContext {
   readonly supervisor: Supervisor;
   readonly clock: Clock;
   readonly profile: SiteProfile;
+  /** The run's captures; a run without a browser has an empty reader. */
+  readonly captures?: CaptureReader;
   /** The run plan; each agent's brief takes its scenarios from it. */
   readonly plan?: RunPlan;
   /** Aborted when the run is cancelled or reaches its deadline: every agent stops. */
@@ -102,6 +107,13 @@ export interface RunContext {
 type Outcome = { status: ResultStatus; reason?: string | undefined } & Partial<
   Pick<AgentOutput, 'findings' | 'metrics' | 'coverage' | 'llm'>
 >;
+
+/** The reader of a run with no captures, as in tests that run agents alone. */
+const NO_CAPTURES: CaptureReader = {
+  a: undefined,
+  device: () => Promise.resolve({ unavailable: 'this run has no captures' }),
+  reproduction: () => Promise.resolve({ unavailable: 'this run has no captures' }),
+};
 
 const NO_COVERAGE = { scenariosRun: [], scenariosSkipped: [], capsReached: [] };
 
@@ -201,6 +213,7 @@ class AgentRun {
     const context: AgentContext = {
       brief,
       board: this.#run.board,
+      captures: this.#run.captures ?? NO_CAPTURES,
       steps: this.#steps,
       signal,
       attempt,

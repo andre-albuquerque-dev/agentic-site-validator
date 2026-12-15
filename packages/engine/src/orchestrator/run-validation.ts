@@ -17,6 +17,9 @@ import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
+import { Captures, type TakeCapture } from '../capture/captures.ts';
+import { TargetLoads } from '../capture/politeness.ts';
+import type { Capture } from '../schemas/capture.ts';
 import { ResourceGuard, type ResourceLimits, type ResourceProbes } from '../safety/resource-guard.ts';
 import {
   ensurePublicHost,
@@ -53,6 +56,8 @@ export interface EngineDependencies {
   onEvent?: Listener;
   /** The run's deadline; injectable for tests. */
   deadlineMs?: number;
+  /** Takes the run's captures with a browser (createCapturer); without it, agents get none past capture A. */
+  capture?: TakeCapture;
   /** The version of each browser engine the run opened, for the report's environment (BrowserPool.versions). */
   browserVersions?: () => Readonly<Record<string, string>>;
 }
@@ -137,7 +142,12 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
 
   // 2. Reconnaissance.
   const timeoutMs = deps.reconTimeoutMs ?? RECON_TIMEOUT_MS;
-  const recon = await reconnoiter(deps.recon, target, bus, { timeoutMs, stop: signal });
+  let captureA: Capture | undefined;
+  const recon = await reconnoiter(deps.recon, target, bus, {
+    timeoutMs,
+    stop: signal,
+    capture: (capture) => (captureA = capture),
+  });
   if ('reason' in recon) return { status: 'failed', reason: recon.reason };
   const { profile } = bus.publish('recon.completed', 'lead', recon).payload;
   reached.profile = profile;
@@ -154,8 +164,17 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
     return { status: 'blocked', reason, profile, plan };
   }
 
-  // 4. Dispatch.
-  const agents = await runAgents(run, deps, plan, profile);
+  // 4. Dispatch. Agents read the run's captures (ADR-0018), taken once each and politely.
+  const captures = new Captures({
+    // The URL reconnaissance reached, before redaction: the published profile may hide parts of it.
+    url: recon.profile.finalUrl,
+    loads: new TargetLoads(),
+    redactor: bus.redactor,
+    take: deps.capture,
+    signal,
+  });
+  if (captureA) captures.setA(captureA);
+  const agents = await runAgents(run, deps, { plan, profile, captures });
   return signal.aborted ? run.stopped(agents) : { status: 'completed', profile, plan, agents };
 }
 
@@ -165,8 +184,7 @@ const runStopped = () => new Error('the run stopped');
 async function runAgents(
   run: RunState,
   deps: EngineDependencies,
-  plan: RunPlan,
-  profile: SiteProfile,
+  { plan, profile, captures }: { plan: RunPlan; profile: SiteProfile; captures: Captures },
 ): Promise<AgentResult[]> {
   const agents = new Map(deps.agents.map((a) => [a.id, a]));
   const guard = new ResourceGuard(deps.limits, deps.machine);
@@ -178,6 +196,7 @@ async function runAgents(
     clock: run.clock,
     profile,
     plan,
+    captures,
     signal: run.signal,
     budgets: deps.budgets,
     backoff: deps.backoff,
@@ -227,7 +246,7 @@ async function reconnoiter(
   recon: Reconnaissance,
   { url, fallback }: Target,
   bus: EventBus,
-  { timeoutMs, stop }: { timeoutMs: number; stop: AbortSignal },
+  { timeoutMs, stop, capture }: { timeoutMs: number; stop: AbortSignal; capture: (capture: Capture) => void },
 ): Promise<{ profile: SiteProfile } | { reason: string }> {
   const steps = new StepRecorder(
     (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
@@ -241,7 +260,7 @@ async function reconnoiter(
     const timeUp = () => new Error(`ran out of its ${formatDuration(limit)} time budget`);
     steps.attempt = attempt;
     try {
-      const context = { signal, escalation: attempt - 1, steps, fallback };
+      const context = { signal, escalation: attempt - 1, steps, fallback, capture };
       return { profile: await abortable(recon(url, context), signal, timeUp) };
     } catch (error) {
       // A stopped run is not reconnaissance's failure: the caller reports it.

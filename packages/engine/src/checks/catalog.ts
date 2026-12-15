@@ -172,3 +172,10 @@ const BY_ID = new Map(CHECKS.map((c) => [c.id, c]));
 export function checkById(id: string): CheckDefinition | undefined {
   return BY_ID.get(id);
 }
+
+/** A check the code depends on; a missing one is a bug in the catalog, so it throws. */
+export function requireCheck(id: string): CheckDefinition {
+  const check = BY_ID.get(id);
+  if (!check) throw new Error(`check ${id} is not in the catalog`);
+  return check;
+}

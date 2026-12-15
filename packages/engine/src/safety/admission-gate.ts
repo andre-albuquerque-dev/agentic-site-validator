@@ -16,6 +16,7 @@
  * take turns on a machine with memory to spare.
  */
 import { freemem } from 'node:os';
+import { abortableSleep } from '../core/abortable.ts';
 import { formatDuration } from '../core/capacity.ts';
 import { machineLoad } from './machine-load.ts';
 
@@ -158,7 +159,7 @@ export class AdmissionGate {
         return { waitedMs, readings, waitedFor: [...waitedFor], over, release: this.#releaser() };
       }
       for (const id of over) waitedFor.add(id);
-      await sleep(this.#pollMs, signal);
+      await abortableSleep(this.#pollMs, signal);
     }
   }
 
@@ -204,20 +205,4 @@ export class AdmissionGate {
       }
     };
   }
-}
-
-function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(
-        signal?.reason instanceof Error ? signal.reason : new Error('aborted while waiting for the machine'),
-      );
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
 }

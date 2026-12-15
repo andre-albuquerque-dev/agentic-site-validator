@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page with known defects</title>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "WebPage", "name": "Defects" }
+    </script>
+  </head>
+  <body>
+    <!-- Known defects for capture and analyzer tests: each is named where it is. -->
+    <main>
+      <h1>A page with known defects</h1>
+      <!-- A broken image: the file does not exist. -->
+      <img id="broken" src="/assets/missing.png" alt="Missing picture" width="80" height="60" />
+      <img id="fine" src="/assets/pixel.svg" alt="A green square" width="40" height="40" />
+      <!-- Wider than any phone: overflow at narrow widths. -->
+      <div id="wide" style="width: 1400px; height: 10px; background: #eee"></div>
+      <!-- A prefilled field: its value must never reach a capture. -->
+      <form action="/subscribe">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" value="maria.silva@example.com" />
+        <textarea name="note">private note</textarea>
+        <button type="button">Subscribe</button>
+      </form>
+    </main>
+    <script>
+      window.secretState = { token: 'inline-script-secret' };
+      console.error('Failed to render widget: missing config');
+      console.warn('Deprecated API used');
+      fetch('/api/missing').catch(() => undefined);
+      setTimeout(() => {
+        throw new Error('Uncaught widget failure');
+      }, 0);
+    </script>
+  </body>
+</html>
