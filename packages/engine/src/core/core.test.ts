@@ -3,6 +3,24 @@ import { abortable } from './abortable.ts';
 import { escalate, formatDuration } from './capacity.ts';
 import { Semaphore } from './semaphore.ts';
 import { clip } from './text.ts';
+import { hostOf, schemeOf, withoutQuery } from './urls.ts';
+
+describe('URL parts', () => {
+  it.each([
+    ['https://user:pw@Cdn.Example.com:8443/a?b#c', 'https', 'cdn.example.com'],
+    ['http://[REDACTED:ip]:5173/page', 'http', '[redacted:ip]'],
+    ['http://[REDACTED:ip]/page', 'http', '[redacted:ip]'],
+    ['http://[::1]:8080/', 'http', '[::1]'],
+    ['data:image/png;base64,AAAA', 'data', undefined],
+    ['not a url', undefined, undefined],
+  ])('%s has scheme %s and host %s, also when redaction made it unparseable', (url, scheme, host) => {
+    expect([schemeOf(url), hostOf(url)]).toEqual([scheme, host]);
+  });
+
+  it('drops the query and the fragment', () => {
+    expect(withoutQuery('https://a.example/x.js?v=2#top')).toBe('https://a.example/x.js');
+  });
+});
 
 describe('capacity escalation (ADR-0017)', () => {
   it('raises a limit by 30% per escalation, compounding', () => {

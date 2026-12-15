@@ -69,7 +69,15 @@ async function survey(
     const keep = context.capture;
     await context.steps
       .run('recon.capture', async () => {
-        keep(await recorder.finish(session, { id: 'A', url: url.href, response, signals }));
+        keep(
+          await recorder.finish(session, {
+            id: 'A',
+            url: url.href,
+            response,
+            signals,
+            refusals: pool.refusals,
+          }),
+        );
       })
       .catch(() => undefined);
   }

@@ -70,9 +70,20 @@ Groups below follow the agents. Quality names the ISO/IEC 25010:2023 characteris
 
 ## Network
 
+A loopback target such as `http://127.0.0.1` is a secure context, so `network.https` does not apply to it; HSTS and mixed content are judged on HTTPS pages only. A request the safety policy blocked, or the page cancelled itself, is never a failure.
+
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
 | `network.no-failed-requests` | The page's own requests do not end in a client or server error | standard: [RFC 9110 15](https://www.rfc-editor.org/rfc/rfc9110#section-15) | Reliability: faultlessness | failed first-party requests ≤ 0 count | major | desktop | `network.core` |
+| `network.requests-complete` | Every request the page makes reaches a server and gets an answer | consistency | Reliability: availability | failed connections ≤ 0 count | major | desktop | `network.core` |
+| `network.no-mixed-content` | An HTTPS page loads nothing over plain HTTP | standard: [W3C Mixed Content 3](https://www.w3.org/TR/mixed-content/#categories) | Security: integrity | insecure subresources ≤ 0 count | major | desktop | `network.core` |
+| `network.text-compression` | Text responses over 1 KB travel compressed | heuristic | Performance efficiency: resource utilization | uncompressed text responses ≤ 0 count | minor | desktop | `network.core` |
+| `network.cache-policy` | Content-hashed files are cached for at least a day, and the HTML document is revalidated | heuristic | Performance efficiency: resource utilization | weak cache policies ≤ 0 count | minor | desktop | `network.core` |
+| `network.ttfb` | The server starts answering the page quickly | heuristic | Performance efficiency: time behaviour | TTFB ≤ 800 ms | minor | desktop | `network.core` |
+| `network.https` | The page is served over HTTPS | standard: [OWASP ASVS 5.0 12.2.1](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/en/0x21-V12-Secure-Communication.md) | Security: confidentiality | none | major | desktop | `network.security-headers` |
+| `network.security-headers` | The page sends the recommended security headers with sound values | standard: [OWASP Secure Headers Project headers to add](https://github.com/OWASP/secure-headers-project/blob/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci/headers_add.json) | Security: integrity | missing or weak headers ≤ 0 count | minor | desktop | `network.security-headers` |
+| `network.no-version-disclosure` | No response header reveals a software version | standard: [OWASP Secure Headers Project headers to remove](https://github.com/OWASP/secure-headers-project/blob/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci/headers_remove.json) | Security: confidentiality | headers revealing a version ≤ 0 count | minor | desktop | `network.security-headers` |
+| `network.redirect-chain` | The page is reached in at most two redirects, never through plain HTTP after HTTPS | heuristic | Performance efficiency: time behaviour | redirects ≤ 2 count | minor | desktop | `network.redirects` |
 
 ## Performance
 

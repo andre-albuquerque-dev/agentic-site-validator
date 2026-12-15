@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Network: delivered badly</title>
+    <!-- Over 1 KB, uncompressed. -->
+    <script src="/assets/legacy.js"></script>
+    <!-- Hashed, never cached. -->
+    <script src="/assets/vendor.5c7d9e1a.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Delivered badly</h1>
+      <p>Its server names its version and sends no security headers.</p>
+      <!-- Not there. -->
+      <img src="/assets/missing-photo.png" alt="A missing photo" width="40" height="40" />
+      <!-- The server closes the connection. -->
+      <script src="/drop/widget.js" async></script>
+      <!-- A port browsers refuse (Fetch, bad ports). -->
+      <script src="http://127.0.0.1:1/offline.js" async></script>
+      <!-- A domain that does not exist. -->
+      <img src="http://cdn.nowhere.invalid/pixel.png" alt="" width="1" height="1" />
+    </main>
+  </body>
+</html>

@@ -105,4 +105,4 @@ Console messages often carry URLs, user IDs or tokens. Quote messages after reda
 
 ## What you return
 
-`agent-result@1`, with the metrics `errors`, `warnings`, `uncaughtExceptions`, `unhandledRejections`, `cspViolations`, `firstPartyErrors` and `thirdPartyErrors`.
+`agent-result@1`, with the metrics `console.errors` (the page's errors and uncaught exceptions, network failures excluded because `network` reports them), `console.third-party-errors` (the share of those from other sites), `console.warnings` and `console.uncaught-exceptions`.

@@ -119,12 +119,13 @@ From stage 5 on, each agent is written as analyzers over captures plus drivers f
 
 ## 5. `console` and `network` agents
 
-Delivered in two pull requests:
+Delivered in three pull requests:
 
 | Part | Delivers |
 |---|---|
 | 5a | The `console` agent: errors on load, after the safe interactions (capture `I`, replayed as `R`), hydration mismatches and third-party errors, each confirmed on a second load |
-| 5b | The `network` agent |
+| 5b | The `network` agent over the page load: failed and unanswered requests, mixed content, compression, cache policy and time to first byte (`network.core`); HTTPS, security headers and version disclosure (`network.security-headers`); redirect chains (`network.redirects`) |
+| 5c | The rest of the `network` agent: API health from response bodies (`network.api-health`), cookies and trackers before consent (`network.privacy-signals`), search requests (`network.search`), requests made while scrolling (`network.lazy-requests`) and the third-party budget (`network.third-party-budget`) |
 
 **Accepted when:** each finds every seeded defect in its area, reports nothing on the clean page, and marks a defect `confirmed` only after it reproduces on a second load. Each runs the scenarios its brief selects and reports the skipped ones with the reason, and `console.interaction-smoke` catches an error that appears only after a click.
 

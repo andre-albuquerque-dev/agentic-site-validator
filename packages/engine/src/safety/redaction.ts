@@ -53,7 +53,13 @@ const DIGIT_RUN = /\b\d(?:[ -]?\d){10,18}\b/g;
 /** Phone numbers with some formatting: a country code, an area code in parentheses, or separators. */
 const PHONE = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,3}\)\s?|\b\d{2,3}[\s.-])\d{4,5}[\s.-]\d{4}\b/g;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
-const IPV6_CANDIDATE = /[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?::\d{1,3}(?:\.\d{1,3}){3})?/g;
+/**
+ * Not inside a word: `::E` in `net::ERR_ABORTED` and `d::c` in `std::cout`
+ * are valid addresses on their own, and masking them would garble the
+ * browser's error codes and the page's messages.
+ */
+const IPV6_CANDIDATE =
+  /(?<![0-9A-Za-z:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?::\d{1,3}(?:\.\d{1,3}){3})?(?![0-9A-Za-z:])/g;
 const URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>`]+/g;
 
 const list = (words: string): string[] => words.trim().split(/\s+/);
