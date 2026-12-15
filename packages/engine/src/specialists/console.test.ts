@@ -103,6 +103,7 @@ describe('the console agent', { timeout: 120_000 }, () => {
       expect.stringMatching(
         /^console\.no-hydration-errors: confirmed: Console error while the page hydrates: Hydration failed/,
       ),
+      'console.third-party-errors: confirmed: Uncaught exception from a third-party script: Vendor widget crashed',
       'console.third-party-errors: confirmed: Console error from a third-party script: Vendor widget: invalid API key',
     ]);
     expect(result.checks.every((c) => c.status === 'passed' || c.confidence === 'confirmed')).toBe(true);
@@ -132,12 +133,8 @@ describe('the console agent', { timeout: 120_000 }, () => {
       maxFollowUps: 0,
     });
 
-    expect(result.findings.map((f) => f.confidence)).toEqual([
-      'possible',
-      'possible',
-      'possible',
-      'possible',
-    ]);
+    // Without the third-party scenario, the vendor's errors stay in console.no-errors.
+    expect(result.findings.map((f) => f.confidence)).toEqual(Array(5).fill('possible'));
     expect(result.coverage).toMatchObject({
       scenariosRun: ['console.core'],
       scenariosSkipped: [{ id: 'dom.seo', reason: 'this version of the console agent does not run it' }],
