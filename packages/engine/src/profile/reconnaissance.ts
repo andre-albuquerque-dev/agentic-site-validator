@@ -118,7 +118,10 @@ async function navigate(
     const { fallback } = context;
     if (!fallback) throw unreachable(url, error, pool);
     // Chromium replaces a failed navigation with its error page, which would interrupt the next one: let it land.
-    await page.waitForEvent('framenavigated', { timeout: 1_000 }).catch(() => undefined);
+    // On a busy machine it can take seconds; the wait ends as soon as it has, or at once if it already did.
+    await page
+      .waitForURL((u) => u.protocol === 'chrome-error:', { waitUntil: 'commit', timeout: ERROR_PAGE_WAIT_MS })
+      .catch(() => undefined);
     const response = await go(fallback).catch((fallbackError: unknown) => {
       throw unreachable(fallback, fallbackError, pool);
     });
@@ -126,6 +129,9 @@ async function navigate(
     return { response, observed: [observedFeature('no-https', signal)] };
   }
 }
+
+/** How long the fallback waits for Chromium's error page to land: a load failed seconds ago, so it is near. */
+const ERROR_PAGE_WAIT_MS = 5_000;
 
 /** Says why the page could not load, with the egress proxy's reason when it refused the host. */
 function unreachable(url: URL, error: unknown, pool: BrowserPool): Error {
