@@ -13,7 +13,7 @@
  * and reads its layout as a capture would. It is a load of its own, under the
  * same politeness, and what it returns is redacted too.
  */
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import type { BrowserPool, ContextHolder } from '../browser/browser-pool.ts';
 import { handleConsent } from '../browser/consent.ts';
 import { DESKTOP, DEVICES, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
@@ -24,7 +24,9 @@ import { readSignals } from '../profile/signals.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import type { Redactor } from '../safety/redaction.ts';
 import type { Capture } from '../schemas/capture.ts';
-import { SafeActionExecutor } from '../scenarios/executor.ts';
+import { SafeActionExecutor, type TermCounter } from '../scenarios/executor.ts';
+import { runProbeWith } from './in-page-layout.ts';
+import { VISUAL_HELPERS, type VisualHelpers } from './in-page-visual.ts';
 import { interact } from './interact.ts';
 import { measureLayout } from './layout.ts';
 import { LoadsStoppedError, type LoadOutcome, type TargetLoads } from './politeness.ts';
@@ -38,10 +40,19 @@ export interface LiveView {
   readonly device: DeviceProfile;
   /** The only way to act on the page (ADR-0009): resize, scroll, click and type, within its limits. */
   readonly executor: SafeActionExecutor;
+  /** A fresh executor for one scenario: its own interactions, sharing the load's and the run's search terms. */
+  scenario(): SafeActionExecutor;
+  /** The first visible element a selector matches, for the executor to act on: locating never acts. */
+  locate(selector: string): Locator;
+  /** Reads the page with a probe that gets the capture's helpers (in-page-visual.ts); a probe never acts. */
+  read<A, R>(probe: (arg: A, h: VisualHelpers) => R | Promise<R>, arg: A): Promise<R>;
   /** The page's layout now, read as a capture reads it; `sweep` scrolls through it to measure sticky coverage. */
   layout(options?: { sweep?: boolean }): Promise<Capture['layout']>;
-  /** What the page shows now, read as a capture reads it (capture/visual.ts). */
-  visual(): Promise<NonNullable<Capture['visual']>>;
+  /**
+   * What the page shows now, read as a capture reads it (capture/visual.ts);
+   * without `cover`, it does not scroll, for a state that scrolling would close.
+   */
+  visual(options?: { cover?: boolean }): Promise<NonNullable<Capture['visual']>>;
 }
 
 export type LiveOutcome<T> = { value: T } | { unavailable: string };
@@ -74,6 +85,8 @@ export interface TakeRequest {
   device: DeviceProfile;
   url: string;
   signal: AbortSignal | undefined;
+  /** Search terms typed so far in the run (ADR-0011: four), shared by every load that types. */
+  terms?: TermCounter | undefined;
 }
 
 /** Takes one capture with a browser: injected, so a run without a browser has none. */
@@ -108,6 +121,8 @@ export interface CapturesOptions {
 export class Captures implements CaptureReader {
   readonly #options: CapturesOptions;
   readonly #taken = new Map<string, Promise<CaptureOutcome>>();
+  /** Every load of the run types from the same four terms. */
+  readonly #terms: TermCounter = { used: 0 };
   #a: Capture | undefined;
 
   constructor(options: CapturesOptions) {
@@ -149,7 +164,8 @@ export class Captures implements CaptureReader {
     const { drive, loads, url, redactor } = this.#options;
     if (!drive) return { unavailable: 'this run has no browser for live sessions' };
     try {
-      const driven = await loads.run(() => drive({ device: DEVICES[id], url, signal, holder }, use), signal);
+      const request = { device: DEVICES[id], url, signal, holder, terms: this.#terms };
+      const driven = await loads.run(() => drive(request, use), signal);
       if (driven.blocked) {
         return {
           unavailable: `the live session met an obstacle (${driven.blocked.kind}: ${driven.blocked.reason})`,
@@ -177,7 +193,8 @@ export class Captures implements CaptureReader {
     const { take, loads, url, signal } = this.#options;
     if (!take) return { unavailable: 'this run has no browser to take captures' };
     try {
-      return { capture: this.#redact(await loads.run(() => take({ id, device, url, signal }), signal)) };
+      const request = { id, device, url, signal, terms: this.#terms };
+      return { capture: this.#redact(await loads.run(() => take(request), signal)) };
     } catch (error) {
       if (error instanceof LoadsStoppedError) return { unavailable: `no new loads: ${error.message}` };
       return { unavailable: `capture ${id} failed: ${errorMessage(error).split('\n')[0] ?? ''}` };
@@ -198,7 +215,7 @@ export class Captures implements CaptureReader {
  */
 export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): TakeCapture {
   const readiness = escalateReadiness(escalation);
-  return ({ id, device, url, signal }) =>
+  return ({ id, device, url, signal, terms }) =>
     pool.withSession(
       device,
       async (session) => {
@@ -220,6 +237,7 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
           beforeSearch: () => {
             recorder.markPhase('search');
           },
+          terms,
         });
         return recorder.finish(session, {
           id,
@@ -240,7 +258,7 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
  */
 export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive {
   const readiness = escalateReadiness(escalation);
-  return ({ device, url, signal, holder }, use) =>
+  return ({ device, url, signal, holder, terms }, use) =>
     pool.withSession(
       device,
       async (session) => {
@@ -255,15 +273,21 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
         const retryAfter = (await response?.allHeaders())?.['retry-after'];
         const blocked = obstacleOf({ status, redirects: [], signals: await readSignals(session.page) });
         if (blocked) return { status, retryAfter, blocked };
+        const loadTerms: TermCounter = { used: 0 };
+        const executor = () =>
+          new SafeActionExecutor(session, { loadTerms, ...(terms ? { runTerms: terms } : {}) });
         const view: LiveView = {
           device,
-          executor: new SafeActionExecutor(session),
+          executor: executor(),
+          scenario: executor,
+          locate: (selector) => session.page.locator(selector).filter({ visible: true }).first(),
+          read: (probe, arg) => runProbeWith(session.page, VISUAL_HELPERS, probe, arg),
           layout: async ({ sweep = false } = {}) => (await measureLayout(session.page, { sweep })).layout,
-          visual: async () => {
+          visual: async (options) => {
             // As in a capture: a request the egress proxy refused is the tool's doing.
             const refused = new Set(pool.refusals.map((r) => r.host));
             const own = [...failures].filter(([at]) => !refused.has(hostOf(at)));
-            return (await measureVisual(session.page, new Map(own))).visual;
+            return (await measureVisual(session.page, new Map(own), options)).visual;
           },
         };
         return { status, retryAfter, value: await use(view) };

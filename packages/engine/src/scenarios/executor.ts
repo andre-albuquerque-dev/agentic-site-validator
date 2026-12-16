@@ -36,6 +36,8 @@ export interface ExecutorOptions {
   /** How long an element may take to appear or accept an action. */
   actionTimeoutMs?: number;
   runTerms?: TermCounter;
+  /** Search terms typed on this page load, shared by every executor of the load (ADR-0011: two). */
+  loadTerms?: TermCounter;
 }
 
 export const MAX_INTERACTIONS = 20;
@@ -56,9 +58,9 @@ export class SafeActionExecutor {
   readonly #delay: number;
   readonly #timeout: number;
   readonly #runTerms: TermCounter;
+  readonly #loadTerms: TermCounter;
   readonly #actions: ActionRecord[] = [];
   #interactions = 0;
-  #termsThisLoad = 0;
 
   constructor(session: BrowserSession, options: ExecutorOptions = {}) {
     this.#session = session;
@@ -66,6 +68,12 @@ export class SafeActionExecutor {
     this.#delay = options.typingDelayMs ?? 100;
     this.#timeout = options.actionTimeoutMs ?? 5_000;
     this.#runTerms = options.runTerms ?? { used: 0 };
+    this.#loadTerms = options.loadTerms ?? { used: 0 };
+  }
+
+  /** Whether the scenario has used all its interactions. */
+  get exhausted(): boolean {
+    return this.#interactions >= this.#max;
   }
 
   /** Every action asked for, in order. */
@@ -114,9 +122,10 @@ export class SafeActionExecutor {
   /**
    * Types one safe term into a field the search classifier accepts, at a human
    * pace, with the documented search endpoints allowed, then presses Escape and
-   * clears the field. Never presses Enter.
+   * clears the field. Never presses Enter. `whileTyped` reads the page while
+   * the term is in the field, after the search answered or paused.
    */
-  typeSearch(target: Locator, term: string): Promise<ActionRecord> {
+  typeSearch(target: Locator, term: string, whileTyped?: () => Promise<void>): Promise<ActionRecord> {
     const limit = this.#termLimit(term);
     if (limit)
       return Promise.resolve(
@@ -125,15 +134,20 @@ export class SafeActionExecutor {
     return this.#withElement('type', target, async (handle) => {
       const decision = classifySearchField(await handle.evaluate(readFieldFacts));
       if (!decision.search) return { outcome: 'refused', detail: term, reason: decision.reason };
-      this.#termsThisLoad++;
+      this.#loadTerms.used++;
       this.#runTerms.used++;
       await this.#session.whileSearching(async () => {
         const { keyboard } = this.#session.page;
         await handle.focus();
         await keyboard.type(term, { delay: this.#delay });
         await this.#session.quiet(SEARCH_PAUSE_MS, 3_000, { fromNow: true });
-        await keyboard.press('Escape');
-        await handle.fill('');
+        try {
+          await whileTyped?.();
+        } finally {
+          // The field is left as found even when the reading failed.
+          await keyboard.press('Escape');
+          await handle.fill('');
+        }
       });
       return { outcome: 'done', detail: term, reason: decision.signals.join(', ') };
     });
@@ -141,7 +155,7 @@ export class SafeActionExecutor {
 
   #termLimit(term: string): string | undefined {
     if (!isSafeTerm(term)) return 'not a single lower-case word of 3 to 20 letters';
-    if (this.#termsThisLoad >= TERMS_PER_LOAD)
+    if (this.#loadTerms.used >= TERMS_PER_LOAD)
       return `already typed ${String(TERMS_PER_LOAD)} terms on this page load`;
     if (this.#runTerms.used >= TERMS_PER_RUN)
       return `already typed ${String(TERMS_PER_RUN)} terms in this run`;

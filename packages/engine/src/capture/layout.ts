@@ -32,11 +32,17 @@ export async function measureLayout(page: Page, { sweep }: { sweep: boolean }): 
   const limits = {
     images: CAPTURE_LIMITS.images,
     interactive: CAPTURE_LIMITS.interactive,
+    navigation: CAPTURE_LIMITS.navigation,
     text: CAPTURE_LIMITS.text,
   };
-  const { imagesTotal, interactiveTotal, ...facts } = await runProbe(page, readLayout, limits);
+  const { imagesTotal, interactiveTotal, navigationTotal, ...facts } = await runProbe(
+    page,
+    readLayout,
+    limits,
+  );
   if (imagesTotal > limits.images) caps.push('images');
   if (interactiveTotal > limits.interactive) caps.push('interactive');
+  if (navigationTotal > limits.navigation) caps.push('navigation');
   const overflow = await runProbe(page, readOverflow, CAPTURE_LIMITS.overflow);
   if (overflow.total > CAPTURE_LIMITS.overflow) caps.push('overflow');
   const textSizes = await runProbe(page, readTextSizes, {

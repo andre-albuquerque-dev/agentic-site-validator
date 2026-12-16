@@ -241,7 +241,10 @@ describe('where the width scan runs', () => {
 
 describe('the width scan', () => {
   /** A live view whose page overflows below `starts` px. */
-  function view(starts: number): { view: LiveView; widths: number[] } {
+  function view(starts: number): {
+    view: Pick<LiveView, 'device' | 'executor' | 'layout'>;
+    widths: number[];
+  } {
     const widths: number[] = [];
     let width = 440;
     const executor = {
@@ -256,8 +259,7 @@ describe('the width scan', () => {
         documentWidth: Math.max(width, starts + 1),
         viewportWidth: width,
       } as CaptureData['layout']);
-    const visual = () => Promise.reject(new Error('the width scan reads only the layout'));
-    return { view: { device: DEVICES['iphone-16-pro-max'], executor, layout, visual }, widths };
+    return { view: { device: DEVICES['iphone-16-pro-max'], executor, layout }, widths };
   }
 
   it('halves the interval until it is under 10 px, and returns the failing side', async () => {

@@ -7,7 +7,7 @@
  * search field, never pressing Enter.
  */
 import type { BrowserSession } from '../browser/session.ts';
-import { SafeActionExecutor, type ActionRecord } from '../scenarios/executor.ts';
+import { SafeActionExecutor, type ActionRecord, type TermCounter } from '../scenarios/executor.ts';
 
 /** Controls clicked per capture: enough to reach menus, tabs and accordions without a crawl. */
 export const MAX_SMOKE_CONTROLS = 8;
@@ -22,18 +22,20 @@ const CONTROLS = [
   '[aria-expanded]',
   '[aria-controls]',
 ].join(', ');
-const SEARCH = 'input[type="search"], [role="searchbox"], input[role="combobox"]';
+/** Search fields the executor may type into, once its classifier agrees. */
+export const SEARCH_FIELDS = 'input[type="search"], [role="searchbox"], input[role="combobox"]';
 
 /**
  * Clicks the page's first visible controls, then types one term into its
- * search field; `beforeSearch` lets a recording mark where the typing began.
+ * search field; `beforeSearch` lets a recording mark where the typing began,
+ * and `terms` counts the run's search terms (ADR-0011).
  */
 export async function interact(
   session: BrowserSession,
-  { beforeSearch }: { beforeSearch?: () => void } = {},
+  { beforeSearch, terms }: { beforeSearch?: () => void; terms?: TermCounter | undefined } = {},
 ): Promise<ActionRecord[]> {
   const { page } = session;
-  const executor = new SafeActionExecutor(session);
+  const executor = new SafeActionExecutor(session, terms ? { runTerms: terms } : {});
   const controls = page.locator(CONTROLS).filter({ visible: true });
   const count = Math.min(await controls.count(), MAX_SMOKE_CONTROLS);
   for (let i = 0; i < count; i++) {
@@ -43,7 +45,7 @@ export async function interact(
     // Close what the control opened, so it does not cover the next one.
     await executor.pressEscape();
   }
-  const search = page.locator(SEARCH).filter({ visible: true }).first();
+  const search = page.locator(SEARCH_FIELDS).filter({ visible: true }).first();
   if ((await search.count()) > 0) {
     beforeSearch?.();
     await executor.typeSearch(search, await page.evaluate(pickTerm));

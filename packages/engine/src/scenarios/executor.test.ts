@@ -114,6 +114,47 @@ describe('search typing (ADR-0011)', { timeout: 60_000 }, () => {
     });
   });
 
+  it('reads the page while a term is typed, and clears the field even when the reading fails', async () => {
+    await onTraps(async (session, executor) => {
+      const { page } = session;
+      const search = page.locator('#search');
+      let typed = '';
+      const read = async () => {
+        typed = await page.inputValue('#search');
+      };
+      expect(await executor.typeSearch(search, 'shoes', read)).toMatchObject({ outcome: 'done' });
+      expect(typed).toBe('shoes');
+      expect(await page.inputValue('#search')).toBe('');
+      const broken = () => Promise.reject(new Error('the reading broke'));
+      expect(await executor.typeSearch(search, 'boots', broken)).toMatchObject({
+        outcome: 'failed',
+        reason: 'the reading broke',
+      });
+      expect(await page.inputValue('#search')).toBe('');
+    });
+  });
+
+  it("shares the load's two terms and the run's four across executors (ADR-0011)", async () => {
+    await onTraps(async (session) => {
+      const search = session.page.locator('#search');
+      const loadTerms = { used: 0 };
+      const runTerms = { used: 2 };
+      const scenario = () => new SafeActionExecutor(session, { loadTerms, runTerms });
+      expect(await scenario().typeSearch(search, 'shoes')).toMatchObject({ outcome: 'done' });
+      expect(await scenario().typeSearch(search, 'boots')).toMatchObject({ outcome: 'done' });
+      expect(await scenario().typeSearch(search, 'socks')).toMatchObject({
+        outcome: 'refused',
+        reason: 'already typed 2 terms on this page load',
+      });
+      const nextLoad = new SafeActionExecutor(session, { runTerms });
+      expect(await nextLoad.typeSearch(search, 'socks')).toMatchObject({
+        outcome: 'refused',
+        reason: 'already typed 4 terms in this run',
+      });
+      expect(runTerms.used).toBe(4);
+    });
+  });
+
   it('stops at the interaction cap', async () => {
     await pool.withSession(DESKTOP, async (session) => {
       await session.page.goto(site.url('/traps.html'));

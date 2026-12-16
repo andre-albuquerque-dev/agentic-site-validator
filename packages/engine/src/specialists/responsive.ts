@@ -139,7 +139,7 @@ async function followScan(
  * overflow still shows.
  */
 export async function scanWidths(
-  view: LiveView,
+  view: Pick<LiveView, 'device' | 'executor' | 'layout'>,
   { fails, passes }: Pick<Scan, 'fails' | 'passes'>,
 ): Promise<number> {
   let [fail, pass] = [fails, passes];

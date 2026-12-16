@@ -27,6 +27,8 @@ export interface Helpers {
   isDecorative(element: Element): boolean;
   lazyOf(img: HTMLImageElement): ImageFacts['lazy'];
   imageFacts(img: HTMLImageElement, h: Helpers): ImageFacts;
+  destinationOf(a: HTMLAnchorElement): string | undefined;
+  navigationOf(textMax: number, h: Helpers): NavigationLink[];
 }
 
 /**
@@ -147,7 +149,14 @@ export function imageFacts(img: HTMLImageElement, h: Helpers): ImageFacts {
 export interface LayoutLimits {
   images: number;
   interactive: number;
+  navigation: number;
   text: number;
+}
+
+export interface NavigationLink {
+  name: string;
+  to: string;
+  shown: boolean;
 }
 
 export interface PageLayout {
@@ -176,8 +185,48 @@ export interface PageLayout {
     width: number;
     height: number;
   } & TargetFlags)[];
+  navigation: NavigationLink[];
   imagesTotal: number;
   interactiveTotal: number;
+  navigationTotal: number;
+}
+
+/**
+ * Where a link leads, as navigation parity compares it: its path and query,
+ * with the origin when it leaves the site, or its fragment when it stays on
+ * the page. None for links that run script, write an email or call.
+ */
+export function destinationOf(a: HTMLAnchorElement): string | undefined {
+  const raw = a.getAttribute('href') ?? '';
+  if (/^(?:javascript|mailto|tel):/i.test(raw)) return undefined;
+  const url = new URL(a.href);
+  const sameSite = url.origin === location.origin;
+  if ((raw.startsWith('#') || (sameSite && url.pathname === location.pathname)) && url.hash) return url.hash;
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname;
+  return `${sameSite ? '' : url.origin}${path}${url.search}`;
+}
+
+/**
+ * The destinations of the page's navigation: links in `nav`, a navigation
+ * landmark or the header, each once in document order, since a header often
+ * repeats the navigation's links. A destination shows when any of its links shows.
+ */
+export function navigationOf(textMax: number, h: Helpers): NavigationLink[] {
+  const links = new Map<string, NavigationLink>();
+  for (const a of document.querySelectorAll<HTMLAnchorElement>(
+    'nav a[href], [role="navigation"] a[href], header a[href]',
+  )) {
+    const to = h.destinationOf(a);
+    if (to === undefined) continue;
+    const known = links.get(to);
+    if (known) {
+      known.shown ||= h.isShown(a);
+      continue;
+    }
+    const name = (a.getAttribute('aria-label') ?? a.innerText).replace(/\s+/g, ' ').trim();
+    links.set(to, { name: name.slice(0, textMax), to: to.slice(0, textMax), shown: h.isShown(a) });
+  }
+  return [...links.values()];
 }
 
 /** Widths, the viewport meta tag, images with their natural and rendered sizes, and interactive elements as targets. */
@@ -194,6 +243,7 @@ export function readLayout(limits: LayoutLimits, h: Helpers): PageLayout {
     ),
   ];
   const meta = [...document.querySelectorAll('meta[name="viewport" i]')].at(-1)?.getAttribute('content');
+  const links = h.navigationOf(limits.text, h);
   return {
     viewportWidth: root.clientWidth,
     documentWidth: root.scrollWidth,
@@ -225,8 +275,10 @@ export function readLayout(limits: LayoutLimits, h: Helpers): PageLayout {
         ...h.targetFlags(el, h),
       };
     }),
+    navigation: links.slice(0, limits.navigation),
     imagesTotal: images.length,
     interactiveTotal: interactive.length,
+    navigationTotal: links.length,
   };
 }
 
@@ -468,6 +520,8 @@ const HELPERS: Helpers = {
   isDecorative,
   lazyOf,
   imageFacts,
+  destinationOf,
+  navigationOf,
 };
 
 /** The expression that runs `fn(arg, helpers)` in the page, with `helpers` passed by their source. */
