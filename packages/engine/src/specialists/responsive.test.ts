@@ -15,14 +15,8 @@ import type { AgentResult, Budget } from '../schemas/contract.ts';
 import { runOnPage } from '../testing/agent-harness.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
-import {
-  engineNote,
-  MAX_SCAN_STEPS,
-  responsiveAgent,
-  scanOf,
-  scanWidths,
-  type Outcome,
-} from './responsive.ts';
+import { engineNote, type Outcome } from './across-devices.ts';
+import { MAX_SCAN_STEPS, responsiveAgent, scanOf, scanWidths } from './responsive.ts';
 
 let site: FixtureSite;
 let pool: BrowserPool;
