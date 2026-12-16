@@ -236,7 +236,6 @@ One skill per job: skills that overlap compete for the same task and cost tokens
 | Lighthouse | [GoogleChrome/lighthouse](https://github.com/GoogleChrome/lighthouse) | Apache-2.0 | ★31.4k | Performance, best-practices and accessibility audits |
 | axe-core | [dequelabs/axe-core](https://github.com/dequelabs/axe-core) | MPL-2.0 (unmodified dependency) | ★8.0k | Accessibility rules engine |
 | web-vitals | [GoogleChrome/web-vitals](https://github.com/GoogleChrome/web-vitals) | Apache-2.0 | ★8.7k | Reference only, not a dependency: the performance agent reads the same browser APIs and measures INP phases as its attribution build does ([ADR-0026](adr/0026-performance-live-measurements.md)) |
-| autocannon | [mcollina/autocannon](https://github.com/mcollina/autocannon) | MIT | ★8.6k | Gated HTTP load testing |
 | pixelmatch | [mapbox/pixelmatch](https://github.com/mapbox/pixelmatch) | ISC | ★7.0k | Screenshot comparison for animation checks |
 | Anthropic TypeScript SDK | [anthropics/anthropic-sdk-typescript](https://github.com/anthropics/anthropic-sdk-typescript) | Apache-2.0 | ★2.2k, official SDK | Optional Claude integration |
 | Fastify | [fastify/fastify](https://github.com/fastify/fastify) | MIT | ★37.5k | Local server |
@@ -256,7 +255,8 @@ One skill per job: skills that overlap compete for the same task and cost tokens
 | Chrome DevTools MCP skills `cookie-debugging`, `memory-leak-debugging` and others | Written for the MCP's own tools; `cookie-debugging` reads cookie values, which our privacy rules forbid |
 | `github/awesome-copilot` `gdpr-compliant` | GDPR practices for codebases, not for observing a third-party page; the LGPD rules are in `privacy-guard` |
 | `github/awesome-copilot` `scoutqa-test`, `quality-playbook`, `playwright-explore-website` | An external service, a codebase-oriented playbook, and a 681-byte MCP wrapper |
-| k6 ([grafana/k6](https://github.com/grafana/k6), ★32.5k) | AGPL-3.0, not accepted in the shipped app; autocannon covers the need |
+| k6 ([grafana/k6](https://github.com/grafana/k6), ★32.5k) | AGPL-3.0, not accepted in the shipped app; Node's own HTTP client covers the need ([ADR-0027](adr/0027-load-generator-and-gate.md)) |
+| autocannon ([mcollina/autocannon](https://github.com/mcollina/autocannon), ★8.6k, MIT) | 22 dependencies for a command line the tool does not use, a p97.5 instead of a p95, and no address pinning; Node's own HTTP client covers the need ([ADR-0027](adr/0027-load-generator-and-gate.md)) |
 | `garrytan/gstack` `qa` and `design-review` (MIT, ★143.9k) | Tied to that toolkit, and designed to edit code. This project only observes and reports |
 | `anthropics/skills` `frontend-design` for the report UI | Hallmark does the same job, with rules for app screens and inside the locked `DESIGN.md` ([ADR-0024](adr/0024-second-skills-review.md)) |
 | [obra/superpowers](https://github.com/obra/superpowers) as a whole plugin (MIT, ★339k) | Three of its skills are adapted above. Installed for development, it overlaps Ponytail and Matt Pocock's skills and adds instructions to every session |

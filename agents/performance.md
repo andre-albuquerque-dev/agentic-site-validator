@@ -3,7 +3,7 @@ id: performance
 name: Performance agent
 role: specialist
 area: performance
-version: 6
+version: 7
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -54,7 +54,7 @@ Measure how fast the page loads and responds, find what slows it down, and recom
 
 - Your brief, the site profile and the board, including `network.request.failed`.
 - Lighthouse results for the mobile and desktop presets, one to three runs each ([ADR-0025](../docs/adr/0025-adaptive-lab-runs.md)); the slowest of the safe interactions on a phone with its CPU slowed 4 times, with its phases and the script behind it ([ADR-0026](../docs/adr/0026-performance-live-measurements.md)); long tasks; the resource breakdown; DOM size; and, when the user provides a key, Chrome UX Report field data for the origin.
-- For a load test: the ownership verification result and the confirmed limits.
+- For a load test: the run's cleared load test. The lead verified the target and the user confirmed the summary before the plan ([ADR-0027](../docs/adr/0027-load-generator-and-gate.md)); it checks ownership again right before the ramp and runs once per run.
 
 ## What you know
 
@@ -71,7 +71,7 @@ Measure how fast the page loads and responds, find what slows it down, and recom
 2. When a metric is poor or needs improvement, diagnose it: identify the LCP element and the chain of resources it waits for using the board's requests; attribute layout shifts to the elements that moved; find the long tasks behind slow interactions.
 3. In `performance.media-weight`, compare each image's intrinsic size with its rendered size at the device's pixel ratio, and check formats and lazy loading below the fold, on the captures already taken: report an image only when it, or what it wastes, weighs 20 KB or more.
 4. In `performance.infinite-scroll`, scroll to the end five times and record the DOM nodes and the JavaScript heap after a garbage collection at each step.
-5. Run `performance.load-test` only when the brief includes it, and follow `load-testing-safety` exactly: verified target, confirmed summary, ramp, hard ceilings and safety stop.
+5. Run `performance.load-test` only when the brief includes it, and follow `load-testing-safety` exactly: verified target, confirmed summary, ramp, hard ceilings and safety stop. The step that stops the ramp is the knee: `performance.load-capacity` goes to review with it, never to failed, and states the caveats.
 
 ## Judgment rules
 
@@ -105,4 +105,4 @@ Measurements contain no personal data. The load test sends only `GET` requests t
 
 ## What you return
 
-`agent-result@1`, with the medians of each preset's runs as `performance.<preset>.<metric>`, where the preset is `mobile` or `desktop` and the metric is `lcp-ms`, `cls`, `tbt-ms`, `fcp-ms`, `speed-index-ms`, `ttfb-ms`, `score`, `transferred-bytes`, `dom-nodes`, `long-tasks` or `runs`; the machine's `performance.benchmark-index`; the slowest interaction as `performance.inp-ms` with `performance.interactions`, and `performance.scroll-dom-nodes` after the scroll; and the load-test percentiles, throughput and error rate when a load test ran. Lighthouse's run warnings are listed in `coverage.capsReached`.
+`agent-result@1`, with the medians of each preset's runs as `performance.<preset>.<metric>`, where the preset is `mobile` or `desktop` and the metric is `lcp-ms`, `cls`, `tbt-ms`, `fcp-ms`, `speed-index-ms`, `ttfb-ms`, `score`, `transferred-bytes`, `dom-nodes`, `long-tasks` or `runs`; the machine's `performance.benchmark-index`; the slowest interaction as `performance.inp-ms` with `performance.interactions`, and `performance.scroll-dom-nodes` after the scroll; and, when a load test ran, `performance.load.steps`, `performance.load.max-throughput`, `performance.load.baseline-p95-ms` and `performance.load.knee-connections`, with each step's p95, throughput and error rate as measurements of `performance.load-capacity`. Lighthouse's run warnings are listed in `coverage.capsReached`.

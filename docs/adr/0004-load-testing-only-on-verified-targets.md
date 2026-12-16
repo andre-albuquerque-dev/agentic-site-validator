@@ -37,6 +37,8 @@ Load testing is off by default. It is offered only when one of these is true:
 
 [autocannon](https://github.com/mcollina/autocannon) (MIT) generates the load. k6 was not chosen because its AGPL-3.0 license is not accepted in the shipped application.
 
+> Amended by [ADR-0027](0027-load-generator-and-gate.md): Node's own HTTP client generates the load, the ramp's first step is the baseline, and the lead verifies and asks the user before the plan.
+
 ## Alternatives considered
 
 - **A verification file under `/.well-known/`.** [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615) requires new well-known URIs to be registered with IANA. A file at the root, with the token in its name, follows the pattern of Google Search Console's HTML file verification and needs no registration.

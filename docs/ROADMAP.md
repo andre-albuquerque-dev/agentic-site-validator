@@ -15,7 +15,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 5 | `console` and `network` agents | Done |
 | 6 | `visual` and `responsive` agents | Done |
 | 7 | `dom` agent | Done |
-| 8 | `performance` agent | In progress |
+| 8 | `performance` agent | Done |
 | 9 | Optional Claude layer and skills | Planned |
 | 10 | `judge` agent | Planned |
 | 11 | Server, UI and report | Planned |
@@ -156,7 +156,7 @@ Delivered in three pull requests:
 ## 8. `performance` agent
 
 - Lighthouse on mobile and desktop presets, median of one to three runs ([ADR-0025](adr/0025-adaptive-lab-runs.md)), and the interactions, images and scrolling measured with what the browser reports ([ADR-0026](adr/0026-performance-live-measurements.md)).
-- Gated load test with ramp, ceilings and safety stop ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)).
+- Gated load test with ramp, ceilings and safety stop ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md), [ADR-0027](adr/0027-load-generator-and-gate.md)).
 
 Delivered in three pull requests:
 
@@ -164,7 +164,7 @@ Delivered in three pull requests:
 |---|---|
 | 8a | Lighthouse 13.8 in its own Chromium through the egress proxy, one to three runs per preset, each run counted as a load (`performance.core`): LCP with its element, subparts and request chain, CLS with the elements that moved, TBT with its long tasks, FCP, the LCP image's request, and the fixes Lighthouse estimates save the most |
 | 8b | Image weight against rendered size, format and lazy loading from captures A, B and the phone's, with no load of its own (`performance.media-weight`); the slowest safe interaction on a phone with its CPU slowed 4 times, with its phases and the script behind it, tapped again to confirm (`performance.interaction`); DOM and heap growth over five scrolls (`performance.infinite-scroll`). Finding IDs unique across devices and presets |
-| 8c | The load test on verified targets only: ramp, ceilings and safety stop (`performance.load-test`) |
+| 8c | The load test on local or verified targets the user confirmed, with Node's own HTTP client on the approved addresses: ownership checked before the plan and again before the ramp, once per run; a ramp of 1 to 50 connections whose first step is the baseline, ceilings of 100 connections and 120 s, and a safety stop on errors above 5% or a p95 five times the baseline's (`performance.load-test`, `performance.load-capacity`) |
 
 **Accepted when:** metrics are reported for the fixture site, the LCP element and its resource chain are identified, a load test against an unverified remote target is refused (tested), and the safety stop triggers against a deliberately slow local endpoint.
 

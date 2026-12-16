@@ -223,7 +223,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Resource breakdown, long main-thread tasks, DOM size, render-blocking resources.
 - Each preset runs one to three times, more only when a metric is near a threshold or the runs disagree, and the report uses the median ([ADR-0025](adr/0025-adaptive-lab-runs.md)).
 
-**Load test (off by default):** only for `localhost` or a target with verified ownership ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). Concurrency ramps up in steps with a hard cap on connections and duration, records p50, p95 and p99 latency, throughput and error rate, and stops early when errors or latency cross a safety threshold.
+**Load test (off by default):** only for a loopback target with local targets allowed, or an origin with verified ownership, after the user confirms its summary ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). The lead verifies and asks before the plan; the agent checks ownership again right before the ramp, which runs once per run ([ADR-0027](adr/0027-load-generator-and-gate.md)). Concurrency ramps up in steps with a hard cap on connections and duration, records p50, p95 and p99 latency, throughput and error rate, and stops at the first step whose errors exceed 5% or whose p95 exceeds five times the baseline's: the knee, sent to review.
 
 **Field data (optional):** Chrome UX Report p75 values for the origin, when the user provides an API key.
 
