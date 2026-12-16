@@ -1102,6 +1102,89 @@ export const CHECKS: readonly CheckDefinition[] = [
     severity: 'major',
     devices: 'all',
   },
+  {
+    id: 'performance.cls',
+    agentId: 'performance',
+    scenarioId: 'performance.core',
+    verifies: 'The page does not shift its content as it loads',
+    oracle: {
+      kind: 'standard',
+      rule: 'Cumulative Layout Shift: good up to 0.1, poor above 0.25',
+      reference: { source: 'Core Web Vitals', clause: 'CLS', url: 'https://web.dev/articles/cls' },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'time behaviour' },
+    threshold: { metric: 'CLS', unit: 'score', direction: 'at-most', pass: 0.1, review: 0.25 },
+    severity: 'major',
+    devices: 'all',
+  },
+  {
+    id: 'performance.tbt',
+    agentId: 'performance',
+    scenarioId: 'performance.core',
+    verifies: 'Long tasks do not keep the main thread from answering while the page loads',
+    oracle: {
+      kind: 'standard',
+      rule: 'Total Blocking Time, the lab proxy for responsiveness: good up to 200 ms, poor above 600 ms',
+      reference: {
+        source: 'Lighthouse',
+        clause: 'Total Blocking Time',
+        url: 'https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time',
+      },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'time behaviour' },
+    threshold: { metric: 'TBT', unit: 'ms', direction: 'at-most', pass: 200, review: 600 },
+    severity: 'minor',
+    devices: 'all',
+  },
+  {
+    id: 'performance.fcp',
+    agentId: 'performance',
+    scenarioId: 'performance.core',
+    verifies: 'The page shows its first content quickly',
+    oracle: {
+      kind: 'standard',
+      rule: 'First Contentful Paint: good up to 1.8 s, poor above 3 s',
+      reference: { source: 'web.dev', clause: 'FCP', url: 'https://web.dev/articles/fcp' },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'time behaviour' },
+    threshold: { metric: 'FCP', unit: 'ms', direction: 'at-most', pass: 1_800, review: 3_000 },
+    severity: 'minor',
+    devices: 'all',
+  },
+  {
+    id: 'performance.lcp-request',
+    agentId: 'performance',
+    scenarioId: 'performance.core',
+    verifies:
+      'The image that is the largest content is requested early: not lazy-loaded, and found in the HTML the server sends',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'the LCP image should start loading as soon as the HTML arrives (performance-diagnosis)',
+      reference: { source: 'web.dev', clause: 'Optimize LCP', url: 'https://web.dev/articles/optimize-lcp' },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'time behaviour' },
+    severity: 'minor',
+    devices: 'all',
+  },
+  {
+    id: 'performance.savings',
+    agentId: 'performance',
+    scenarioId: 'performance.core',
+    verifies:
+      'No fix Lighthouse estimates would save 100 ms or more, or 0.05 of layout shift, is left undone',
+    oracle: {
+      kind: 'heuristic',
+      rule: "Lighthouse's insights estimate the saving of each fix from the run's trace",
+      reference: {
+        source: 'Chrome DevTools',
+        clause: 'Performance insights',
+        url: 'https://developer.chrome.com/docs/performance/insights',
+      },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'time behaviour' },
+    severity: 'info',
+    devices: 'all',
+  },
 ];
 
 const BY_ID = new Map(CHECKS.map((c) => [c.id, c]));

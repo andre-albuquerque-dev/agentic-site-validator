@@ -147,3 +147,10 @@ A loopback target such as `http://127.0.0.1` is a secure context, so `network.ht
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
 | `performance.lcp` | The largest content element renders quickly | standard: [Core Web Vitals LCP](https://web.dev/articles/lcp) | Performance efficiency: time behaviour | LCP ≤ 2500 ms; review ≤ 4000 ms | major | all | `performance.core` |
+| `performance.cls` | The page does not shift its content as it loads | standard: [Core Web Vitals CLS](https://web.dev/articles/cls) | Performance efficiency: time behaviour | CLS ≤ 0.1 score; review ≤ 0.25 score | major | all | `performance.core` |
+| `performance.tbt` | Long tasks do not keep the main thread from answering while the page loads | standard: [Lighthouse Total Blocking Time](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time) | Performance efficiency: time behaviour | TBT ≤ 200 ms; review ≤ 600 ms | minor | all | `performance.core` |
+| `performance.fcp` | The page shows its first content quickly | standard: [web.dev FCP](https://web.dev/articles/fcp) | Performance efficiency: time behaviour | FCP ≤ 1800 ms; review ≤ 3000 ms | minor | all | `performance.core` |
+| `performance.lcp-request` | The image that is the largest content is requested early: not lazy-loaded, and found in the HTML the server sends | heuristic | Performance efficiency: time behaviour | none | minor | all | `performance.core` |
+| `performance.savings` | No fix Lighthouse estimates would save 100 ms or more, or 0.05 of layout shift, is left undone | heuristic | Performance efficiency: time behaviour | none | info | all | `performance.core` |
+
+The performance checks judge Lighthouse lab runs, on the mobile preset and on the desktop one, each on its own and never averaged across them ([ADR-0025](adr/0025-adaptive-lab-runs.md)). A preset is judged by the median of one to three runs, and a finding is confirmed when every run shows it. A result's device is `lighthouse:mobile` or `lighthouse:desktop`. Time to first byte is judged once, by `network.ttfb`.
