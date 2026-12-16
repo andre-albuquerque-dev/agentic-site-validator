@@ -17,7 +17,7 @@ Research snapshot: **2026-12-13**, reviewed on **2026-12-16** ([ADR-0024](adr/00
 |---|---|---|
 | **Loaded as-is** | Copied unchanged at a pinned commit, with its license, into `skills/` (roadmap stage 9), and loaded by agents | The six `addyosmani/web-quality-skills` |
 | **Adapted** | Ideas and rules rewritten into a project skill, with attribution in its References. The upstream text is not shipped | Vercel's Web Interface Guidelines in `interface-guidelines` |
-| **Development time** | Used by contributors working with Claude Code on this repository, never loaded by the tool's agents | `frontend-design`, `skill-creator`, `web-design-guidelines` |
+| **Development time** | Used by contributors working with Claude Code on this repository, never loaded by the tool's agents | `hallmark`, `skill-creator`, `web-design-guidelines` |
 
 ## Skills at a glance
 
@@ -216,16 +216,15 @@ These are adapted rather than loaded because they are written for a different se
 
 | Skill | Source | License | Purpose |
 |---|---|---|---|
-| `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) @ `c82f95bc9d46`; 1.25M installs | Apache-2.0 | Reshaping the report UI once it exists; Hallmark builds it |
-| `skill-creator` | same repository | Apache-2.0 | Authoring and evaluating the project's skills, with its evaluation loop in stage 9 |
+| `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator) @ `c82f95bc9d46`; ★208k | Apache-2.0 | Authoring and evaluating the project's skills, with its evaluation loop in stage 9 |
 | `mcp-builder` | [same repository](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/mcp-builder) | Apache-2.0 | The proposed MCP server after v1.0.0 |
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) @ `18e8440f8e9e`; ★35.9k; 978k installs | MIT, per its README | Reviewing the report UI's source code |
-| `hallmark` | [Nutlope/hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3df) @ `04977e15f3df`; ★70.7k | MIT | Building the report UI in stage 11 so that it looks designed, not generated |
-| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable/tree/637e3adaa1ad) @ `637e3adaa1ad`; ★127k | Apache-2.0 | Reviewing the report UI's layout before it is published |
+| `hallmark` | [Nutlope/hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3df) @ `04977e15f3df`; ★70.7k | MIT | Building the report UI in stage 11 as app screens, inside a `DESIGN.md` locked from the results-model mockup, so that it looks designed, not generated |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable/tree/637e3adaa1ad) @ `637e3adaa1ad`; ★127k | Apache-2.0 | Auditing the report UI's accessibility, performance and responsiveness, and polishing it before it is published |
 | `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/c01848810e99) @ `c01848810e99`; ★214k | MIT | The smallest change that solves each task, and reviews of a change |
 | `tdd`, `diagnosing-bugs`, `writing-for-agents` and `code-review` | [mattpocock/skills](https://github.com/mattpocock/skills/tree/0cf239c83ccd) @ `0cf239c83ccd`; ★349k | MIT | Test first for new checks, diagnosing flaky tests, and editing agent definitions and skills |
 | `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill/tree/0f8d276b99c3) @ `0f8d276b99c3`; ★88.2k | MIT | Security review of the local server in stage 11, and of the engine before v1.0.0 |
-| Context7, an MCP server | [upstash/context7](https://github.com/upstash/context7) @ `c2b859dde4cb`; ★66.5k | MIT | Current documentation of Playwright, Lighthouse, Zod and the other libraries while coding. Queries name public libraries only, and the tool never calls it |
+| Context7, an MCP server | [upstash/context7](https://github.com/upstash/context7) @ `c2b859dde4cb`; ★66.5k | MIT | Optional: documentation of a library not yet installed. Facts about installed libraries come from their own types and documentation, which match the pinned versions. Queries name public libraries only, and the tool never calls it |
 
 One skill per job: skills that overlap compete for the same task and cost tokens in every session ([ADR-0024](adr/0024-second-skills-review.md)).
 
@@ -259,6 +258,7 @@ One skill per job: skills that overlap compete for the same task and cost tokens
 | `github/awesome-copilot` `scoutqa-test`, `quality-playbook`, `playwright-explore-website` | An external service, a codebase-oriented playbook, and a 681-byte MCP wrapper |
 | k6 ([grafana/k6](https://github.com/grafana/k6), ★32.5k) | AGPL-3.0, not accepted in the shipped app; autocannon covers the need |
 | `garrytan/gstack` `qa` and `design-review` (MIT, ★143.9k) | Tied to that toolkit, and designed to edit code. This project only observes and reports |
+| `anthropics/skills` `frontend-design` for the report UI | Hallmark does the same job, with rules for app screens and inside the locked `DESIGN.md` ([ADR-0024](adr/0024-second-skills-review.md)) |
 | [obra/superpowers](https://github.com/obra/superpowers) as a whole plugin (MIT, ★339k) | Three of its skills are adapted above. Installed for development, it overlaps Ponytail and Matt Pocock's skills and adds instructions to every session |
 | [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) (Apache-2.0, ★123k) | Runs a local worker and records prompts, tool inputs and tool results through hooks, with optional cloud sync. The handoff file and Claude Code's file memory already carry context, without a background service |
 | `anthropics/skills` `web-artifacts-builder`, `canvas-design`, `algorithmic-art`, `theme-factory`, `internal-comms`, `docx`, `pdf` and `xlsx` | They create artifacts, art, themes, messages and documents. The tool's exports are written in code in stage 11 |

@@ -39,12 +39,18 @@ Contributors working with Claude Code use these skills; the tool's agents never 
 |---|---|
 | The smallest change that solves a task, and reviews of a change | Ponytail |
 | Test first, bug diagnosis, and writing agent definitions and skills | Matt Pocock's skills |
-| Building the report UI in stage 11 | Hallmark |
-| Reviewing that UI before it is published | Impeccable |
+| Building the report UI in stage 11, as app screens inside a `DESIGN.md` locked from the results-model mockup | Hallmark |
+| Auditing and polishing that UI before it is published | Impeccable |
 | Security review of the local server in stage 11, and of the engine before v1.0.0 | Cloudflare's `security-audit` |
-| Current library documentation | Context7, an MCP server |
+| Facts about a library | The installed version's own types and documentation; Context7, an MCP server, only for a library not yet installed |
 | Authoring and evaluating skills in stage 9 | `skill-creator` |
 | The proposed MCP server after v1.0.0 | `mcp-builder` |
+
+### Three choices the maintainer delegated
+
+- **The report UI keeps the mockup's direction.** The results-model mockup already sets it, so it is locked in a `DESIGN.md` before the first screen is built, and Hallmark never deals a theme of its own. Hallmark's rules for app screens fit a report people work in: density, tables before cards, four states for every region that loads data (loading, empty, error and full), state in the URL, and figures in tabular numerals. Impeccable then audits accessibility, performance and responsiveness, and polishes the result before release. `frontend-design` leaves the workflow, since Hallmark covers its job.
+- **The MCP server stays on the roadmap, after v1.0.0.** Developers already work inside coding assistants, so a tool those assistants can call widens adoption. It comes after the command-line interface and shares its entry point, keeps the same URL intake and guards, and marks page text in its answers as untrusted data, since its caller is a model ([shared instructions](../../agents/shared.md)). It gets its own ADR before it is built.
+- **Library facts come from the installed version.** The project pins exact versions, so a package's own types and documentation are the version-exact source, read locally and only as far as a task needs. Context7 remains an option for a library not yet installed, and needs no setup until then.
 
 ### Rejected
 
