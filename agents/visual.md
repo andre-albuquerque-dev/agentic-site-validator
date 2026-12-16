@@ -3,7 +3,7 @@ id: visual
 name: Visual integrity agent
 role: specialist
 area: visual
-version: 6
+version: 7
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -76,7 +76,7 @@ Find what a visitor would see as broken: images and icons that fail, error text,
 
 1. Read `visual.core`, `visual.lazy-media` and `visual.price-rendering` from one capture per device, taken once for every agent after the readiness ladder, which scrolls the page in screens so lazy media gets its cue to load, and after the consent banner is handled ([ADR-0018](../docs/adr/0018-capture-once-analyze-many.md)). Each check reports one result per device. Every device has its own pixel ratio, so a `srcset` candidate that fails shows on the devices that ask for it.
 2. Judge an image by its request: a broken image names the request that failed and how. A request the egress proxy refused is the tool's doing, never the page's defect. Judge a text by where it shows: in an alert, a heading or a short block it is a message; inside a long paragraph it is content about one.
-3. In interactive scenarios, open every slide, tab, accordion panel or dialog with the page's own controls, check what it shows, and close it.
+3. Run the interactive scenarios in one live session on the desktop, alongside the captures, each with its own 20 interactions through the safe action executor: advance every carousel with its next control until a slide shows again, open every tab and closed accordion section, open up to three dialogs and close each with Escape, or else its close button, and type the two search terms. Read each state as a capture reads the page, without scrolling, and report only what it adds: a defect belongs to the first state that showed it. Type the term that matches nothing on one phone too, within the run's four terms. Confirm what the states show by replaying their scenarios on a fresh load; a search defect that the desktop and the phone both show is confirmed.
 4. Before calling a defect confirmed, see it again in a fresh live session, one follow-up per device: the device with the most defects not yet seen again first, until each was seen again or the budget runs out. A device not re-checked whose defects were all seen again on another device is `likely`. Compare an overlap with `responsive`'s observations to tell a global defect from a device-specific one.
 5. Publish `layout.issue` and `screenshot` observations that other agents can use.
 
@@ -114,6 +114,8 @@ Do not report:
 | Non-text contrast | A = control boundaries, focus indicators and meaningful graphics below 3:1 | 0 (WCAG 2.2, 1.4.11), from stage 7 |
 | Visible focus | A = focusable elements without a visible focus indicator, or with it hidden by sticky content | 0 (WCAG 2.2, 2.4.7 and 2.4.11), from stage 7 |
 | Design consistency | Distinct font sizes, colors and spacings against the page's own scale | `review` only, a heuristic (`ui-design-review`) |
+| Opened states | A = slides, panels, dialogs and typed terms that show a defect the page before did not; B = states opened; X = A / B | 0, a consistency oracle (`visual.carousel-slides`, `visual.panels-render`, `visual.dialogs-fit`, `visual.search-renders`) |
+| Dialogs that close | A = dialogs that Escape does not close | 0 (WAI-ARIA APG, Dialog (Modal) Pattern; `visual.dialogs-close`) |
 | Conversion blockers | A = devices whose first screen lacks the primary action, plus overlays covering the content at load and action labels that do not name their outcome, on store and landing pages | `review` only, a heuristic (`conversion-blockers`) |
 
 **Quality characteristics** (`quality-model`): interaction capability, user assistance, user engagement and appropriateness recognizability; functional suitability, correctness, for content that fails to show.
@@ -124,4 +126,4 @@ Screenshots are masked. Describe elements, never the people in images: "the prod
 
 ## What you return
 
-`agent-result@1`, with one result per check and device, each defect as one finding that names every device showing it, and the metrics, each the most on one device: `visual.devices-checked`, `visual.broken-images`, `visual.broken-icons`, `visual.rendering-bugs`, `visual.visible-error-texts`, `visual.clipped-elements`, `visual.covered-controls`, `visual.lazy-images-not-loaded` and `visual.broken-prices`. Contrast failures join in stage 7, with axe-core.
+`agent-result@1`, with one result per check and device, each defect as one finding that names every device showing it, and the metrics, each the most on one device: `visual.devices-checked`, `visual.broken-images`, `visual.broken-icons`, `visual.rendering-bugs`, `visual.visible-error-texts`, `visual.clipped-elements`, `visual.covered-controls`, `visual.lazy-images-not-loaded`, `visual.broken-prices` and `visual.states-checked`, the slides, panels, dialogs and typed terms opened on every device. Contrast failures join in stage 7, with axe-core.

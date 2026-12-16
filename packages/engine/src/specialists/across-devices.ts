@@ -58,6 +58,8 @@ export interface Recheck {
 export interface Sweep {
   /** The checks each scenario of the brief runs. */
   plans: Readonly<Record<string, readonly DeviceCheck[]>>;
+  /** Scenarios of the brief the agent runs itself, in live sessions: run, not skipped. */
+  own?: readonly string[];
   /** The page measured again in a live session, as a capture measures it, on top of the device's capture. */
   remeasure: (view: LiveView, capture: CaptureData) => Promise<CaptureData>;
   /** The device to re-check first, when the agent has a reason, such as the responsive agent's scan. */
@@ -86,6 +88,8 @@ export async function sweepDevices(ctx: AgentContext, sweep: Sweep): Promise<Swe
     const plan = sweep.plans[id];
     if (plan) {
       checks.push(...plan);
+      scenariosRun.push(id);
+    } else if (sweep.own?.includes(id)) {
       scenariosRun.push(id);
     } else {
       scenariosSkipped.push({ id, reason: `the ${ctx.brief.agentId} agent does not run it yet` });

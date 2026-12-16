@@ -41,16 +41,16 @@ Reconnaissance records each signal with the evidence that produced it.
 | `visual.tabs-accordions` | Tabs or accordions | Opens each panel and checks that it renders without error text or empty content | `interactive` |
 | `visual.dialogs` | Buttons that open dialogs | Opens up to three dialogs and checks that each fits the viewport, shows content and closes | `interactive` |
 | `visual.price-rendering` | A product or product listing | Checks prices for rendering bugs: `NaN`, `undefined`, a missing currency, unformatted numbers, an old price lower than the new one | `passive` |
-| `visual.search` | Search | Types both terms on the desktop profile and on one phone, and checks that suggestions and the empty state render without error text, clipping or overflow | `search` |
+| `visual.search` | Search | Types both terms on the desktop profile and the term that matches nothing on one phone, and checks that suggestions and the empty state render without defects or sideways scroll | `search` |
 
 ### `responsive`
 
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
 | `responsive.core` | Always | The eight [device profiles](DEVICES.md): overflow, viewport meta tag, touch targets, legibility | `passive` |
-| `responsive.mobile-navigation` | Desktop navigation with links | On phones, opens the menu toggle and checks that the same destinations are reachable | `interactive` |
+| `responsive.mobile-navigation` | Desktop navigation with links | On one phone of each engine, opens the menu toggle and checks that the desktop navigation's destinations are reachable | `interactive` |
 | `responsive.sticky-coverage` | Fixed or sticky elements | Measures how much of each phone's viewport they cover while scrolling | `interactive` |
-| `responsive.orientation` | A web app or a media-heavy page | Repeats the core checks on phones and the tablet in landscape | `passive` |
+| `responsive.orientation` | A web app or a media-heavy page | Turns the loaded page to landscape on one phone of each engine and the tablet, and checks that it does not scroll sideways | `interactive` |
 
 ### `dom`
 

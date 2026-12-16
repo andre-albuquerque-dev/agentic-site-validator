@@ -3,7 +3,9 @@
  * stage 6): it finds the seeded overflow, zoom block, small targets, small
  * text and covering bar on every device that shows them, joins each defect
  * into one finding that names those devices, confirms it in a fresh live
- * session, and scans the widths to say where the overflow starts.
+ * session, and scans the widths to say where the overflow starts. In live
+ * sessions (stage 6c), it opens the phone menu to compare its destinations
+ * with the desktop's, and turns the page to landscape.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
@@ -76,7 +78,7 @@ const devicesOf = (result: AgentResult, checkId: string) =>
 
 describe('the responsive agent', { timeout: 120_000 }, () => {
   it('finds each seeded defect on the devices that show it, as one confirmed finding per defect', async () => {
-    const result = await runResponsive('/responsive-defects.html', [...SCENARIOS, 'responsive.orientation']);
+    const result = await runResponsive('/responsive-defects.html');
 
     expect(byStatus(result)).toEqual({
       'responsive.no-horizontal-scroll': { failed: sorted(PHONES), passed: sorted(WIDE) },
@@ -97,9 +99,7 @@ describe('the responsive agent', { timeout: 120_000 }, () => {
     ]);
     expect(devicesOf(result, 'responsive.no-horizontal-scroll')).toEqual(sorted(PHONES));
     expect(devicesOf(result, 'responsive.zoom-allowed')).toEqual(sorted(TOUCH));
-    expect(result.coverage.scenariosSkipped).toEqual([
-      { id: 'responsive.orientation', reason: 'the responsive agent does not run it yet' },
-    ]);
+    expect(result.coverage.scenariosSkipped).toEqual([]);
     // Capture A doubles as the 1920 px desktop: seven more devices, and one live session to re-check.
     expect(loads('/responsive-defects.html')).toBe(9);
   });
@@ -204,6 +204,39 @@ function overflowOn(failing: readonly DeviceId[]): Outcome[] {
       }) as unknown as Outcome,
   );
 }
+
+describe('the responsive agent in live sessions', { timeout: 120_000 }, () => {
+  const LIVE = ['responsive.mobile-navigation', 'responsive.orientation'];
+
+  it('finds the destinations the phone menu lacks, and the overflow in landscape, on both engines', async () => {
+    const result = await runResponsive('/interactive-defects.html', LIVE);
+    expect(byStatus(result)).toEqual({
+      'responsive.navigation-parity': { failed: ['galaxy-s25', 'iphone-17'] },
+      'responsive.landscape-fits': { failed: ['galaxy-s25', 'iphone-17'], passed: ['ipad-air-5'] },
+    });
+    expect(titles(result)).toEqual([
+      'responsive.navigation-parity: major: confirmed: The navigation on phones does not reach "Pricing"',
+      'responsive.navigation-parity: major: confirmed: The navigation on phones does not reach "Blog"',
+      'responsive.landscape-fits: major: confirmed: In landscape, the page scrolls sideways: body > main > div.promo-strip is wider than the screen',
+    ]);
+    for (const finding of result.findings)
+      expect(sorted(finding.devices ?? [])).toEqual(['galaxy-s25', 'iphone-17']);
+    expect(result.metrics).toMatchObject({
+      'responsive.navigation-parity-pct': 60,
+      'responsive.landscape-overflow-devices': 2,
+    });
+  });
+
+  it('passes the clean twin, whose menu offers every destination', async () => {
+    const result = await runResponsive('/interactive-clean.html', LIVE);
+    expect(result.findings).toEqual([]);
+    expect(byStatus(result)).toEqual({
+      'responsive.navigation-parity': { passed: ['galaxy-s25', 'iphone-17'] },
+      'responsive.landscape-fits': { passed: ['galaxy-s25', 'ipad-air-5', 'iphone-17'] },
+    });
+    expect(result.metrics['responsive.navigation-parity-pct']).toBe(100);
+  });
+});
 
 describe('where the width scan runs', () => {
   it('scans within one engine, the narrowest interval between a failing and a passing device', () => {

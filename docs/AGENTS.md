@@ -110,7 +110,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Scenarios:** `visual.core` on every page; `visual.lazy-media`, `visual.carousel`, `visual.tabs-accordions`, `visual.dialogs`, `visual.price-rendering` and `visual.search` when the profile calls for them ([catalog](SCENARIOS.md#visual)).
 
-**Troubleshooting:** judges media after the readiness scroll, so lazy images had their cue to load; reads one capture per device, so a `srcset` candidate that fails shows at the pixel ratios that ask for it; names each broken image's request; confirms each device's defects in a fresh live session.
+**Troubleshooting:** judges media after the readiness scroll, so lazy images had their cue to load; reads one capture per device, so a `srcset` candidate that fails shows at the pixel ratios that ask for it; names each broken image's request; confirms each device's defects in a fresh live session. Opens every slide, tab, accordion section and dialog with the page's own controls in one desktop session, and reports only what each opened state adds.
 
 **Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 
@@ -138,7 +138,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Scenarios:** `responsive.core` on every page; `responsive.mobile-navigation`, `responsive.sticky-coverage` and `responsive.orientation` when the profile calls for them ([catalog](SCENARIOS.md#responsive)).
 
-**Troubleshooting:** compares devices to tell breakpoint-specific problems from global ones, and joins a defect seen on several devices into one finding; sees each defect again in a fresh live session before confirming it; when overflow appears on some devices only, scans the widths in between, in that same session, to find where the layout breaks.
+**Troubleshooting:** compares devices to tell breakpoint-specific problems from global ones, and joins a defect seen on several devices into one finding; sees each defect again in a fresh live session before confirming it; when overflow appears on some devices only, scans the widths in between, in that same session, to find where the layout breaks. Opens the phone menu to compare its destinations with the desktop's, and turns the page to landscape, on one phone of each engine.
 
 **Skills:** `responsive-audit`, `mobile-browser-quirks`, `css-rendering-failures`, `interface-guidelines` and the shared QA skills (project), `accessibility` (addyosmani); `i18n-quality` on pages not in English.
 

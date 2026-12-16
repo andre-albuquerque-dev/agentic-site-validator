@@ -119,7 +119,7 @@ export const CATALOG: readonly ScenarioDefinition[] = [
   S('responsive.sticky-coverage', 'interactive', () =>
     unknown('fixed and sticky elements show only in computed styles'),
   ),
-  S('responsive.orientation', 'passive', orientation),
+  S('responsive.orientation', 'interactive', orientation),
   S('dom.core', 'passive'),
   S('dom.seo', 'passive'),
   S('dom.forms', 'passive', anyFeature('forms', 'forms')),

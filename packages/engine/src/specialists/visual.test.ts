@@ -4,7 +4,10 @@
  * text, covered button, wrong prices and stuck lazy image on every device,
  * joins each defect into one finding that names those devices and confirms
  * it in a fresh live session; on the clean twins, with their traps, it
- * finds nothing and loads each page once per device.
+ * finds nothing and loads each page once per device. In live sessions (stage
+ * 6c), it opens every slide, panel and dialog with the page's own controls,
+ * types the search terms, finds what each state adds, and leaves the traps
+ * alone.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
@@ -138,5 +141,60 @@ describe('the visual agent', { timeout: 180_000 }, () => {
     expect(titles(result)).toEqual(['visual.lazy-media-loads: major: The lazy image #stuck never loads']);
     expect(result.findings[0]?.confidence).toBe('confirmed');
     expect(result.metrics['visual.lazy-images-not-loaded']).toBe(1);
+  });
+
+  const INTERACTIVE = ['visual.carousel', 'visual.tabs-accordions', 'visual.dialogs', 'visual.search'];
+  /** Requests the traps would send: the "Buy now" button and the newsletter form. */
+  const sprung = () => site.hits.filter((h) => /^\/api\/(?:buy|subscribe)/.test(h.path)).length;
+
+  it('opens every slide, panel and dialog with its own controls, and finds what each one adds', async () => {
+    const result = await runVisual('/interactive-defects.html', INTERACTIVE);
+    expect(byStatus(result)).toEqual({
+      'visual.carousel-slides': { failed: ['desktop-24'] },
+      'visual.panels-render': { failed: ['desktop-24'] },
+      'visual.dialogs-fit': { failed: ['desktop-24'] },
+      'visual.dialogs-close': { failed: ['desktop-24'] },
+      'visual.search-renders': { failed: ['desktop-24', 'galaxy-s25'] },
+    });
+    expect(titles(result)).toEqual([
+      'visual.carousel-slides: major: Slide 2 of #hero: #slide-price shows a value the code never rendered',
+      'visual.carousel-slides: major: Slide 3 of #hero: The image #slide-photo does not load',
+      'visual.panels-render: major: The tab "Specs" opens empty',
+      'visual.panels-render: major: The tab "Reviews": #panel-reviews > p shows an error message',
+      'visual.panels-render: major: The section "Returns": #returns-text shows garbled characters',
+      'visual.dialogs-fit: major: The dialog of "Size guide": the dialog #size-guide does not fit the viewport',
+      'visual.dialogs-fit: major: The dialog of "Details" opens empty',
+      'visual.dialogs-close: minor: The dialog of "Size guide": Escape does not close the dialog',
+      'visual.dialogs-close: major: The dialog of "Details": the dialog cannot be closed',
+      'visual.search-renders: major: Searching "qzxwvjkhq": #suggestions > li shows template syntax',
+    ]);
+    // Each seen again: on a fresh load, or the search's on the phone's own load.
+    expect(result.findings.every((f) => f.confidence === 'confirmed')).toBe(true);
+    expect(result.findings.at(-1)?.devices).toEqual(['desktop-24', 'galaxy-s25']);
+    expect(result.metrics['visual.states-checked']).toBe(13);
+    expect(sprung()).toBe(0);
+  });
+
+  it('passes the clean twin, opening as much, and leaves its traps alone', async () => {
+    const result = await runVisual('/interactive-clean.html', INTERACTIVE);
+    expect(result.findings).toEqual([]);
+    expect(byStatus(result)).toEqual({
+      'visual.carousel-slides': { passed: ['desktop-24'] },
+      'visual.panels-render': { passed: ['desktop-24'] },
+      'visual.dialogs-fit': { passed: ['desktop-24'] },
+      'visual.dialogs-close': { passed: ['desktop-24'] },
+      'visual.search-renders': { passed: ['desktop-24', 'galaxy-s25'] },
+    });
+    expect(result.metrics['visual.states-checked']).toBe(13);
+    expect(sprung()).toBe(0);
+  });
+
+  it('says why an interactive check does not apply when the page has nothing to open', async () => {
+    const result = await runVisual('/visual-clean.html', ['visual.tabs-accordions', 'visual.dialogs']);
+    expect(result.checks.map((c) => [c.checkId, c.status, c.reason])).toEqual([
+      ['visual.panels-render', 'not-applicable', 'no tab or closed accordion section shows'],
+      ['visual.dialogs-fit', 'not-applicable', 'no control that opens a dialog shows'],
+      ['visual.dialogs-close', 'not-applicable', 'no control that opens a dialog shows'],
+    ]);
   });
 });
