@@ -24,6 +24,7 @@ import {
 import { readScripts, readTiming, serializeDom } from './in-page.ts';
 import { measureLayout } from './layout.ts';
 import { failuresOf, measureVisual } from './visual.ts';
+import { measureAxe } from './axe.ts';
 import { measureTestability, type TestabilityReading } from './testability.ts';
 
 export interface FinishArgs {
@@ -153,7 +154,7 @@ class PageRecording implements PageRecorder {
       await this.#layout(session.device.hasTouch),
       VISUAL_CAPTURE.test(id) ? await this.#visual(described) : undefined,
       await this.#dom(),
-      await this.#testability(id),
+      await this.#testability(id, response),
       await screenshotOf(page, this.#caps),
     ];
     const scripts = await page.evaluate(readScripts, CAPTURE_LIMITS.scripts).catch(() => null);
@@ -214,14 +215,29 @@ class PageRecording implements PageRecorder {
   }
 
   /** The dom agent's facts, on captures A and B only. */
-  async #testability(id: string): Promise<Partial<Omit<TestabilityReading, 'capsReached'>>> {
+  async #testability(
+    id: string,
+    response: Response | null,
+  ): Promise<Partial<Omit<TestabilityReading, 'capsReached'>> & Pick<Capture, 'axe'>> {
     if (!DOM_CAPTURE.test(id)) return {};
     try {
-      const { capsReached, ...reading } = await measureTestability(this.#page);
+      const { capsReached, ...reading } = await measureTestability(this.#page, response);
       for (const cap of capsReached) this.#caps.add(cap);
-      return reading;
+      return { ...reading, ...(await this.#axe()) };
     } catch (error) {
       this.#caps.add(`testability: ${errorMessage(error).split('\n')[0] ?? ''}`);
+      return {};
+    }
+  }
+
+  /** axe-core's results; a failure is a cap, never a lost capture. */
+  async #axe(): Promise<Pick<Capture, 'axe'>> {
+    try {
+      const { axe, capsReached } = await measureAxe(this.#page);
+      for (const cap of capsReached) this.#caps.add(cap);
+      return axe ? { axe } : {};
+    } catch (error) {
+      this.#caps.add(`axe: ${errorMessage(error).split('\n')[0] ?? ''}`);
       return {};
     }
   }

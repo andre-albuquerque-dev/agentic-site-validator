@@ -12,7 +12,7 @@
  * Nothing in the page is changed: the elements are kept in a global under a
  * private symbol while the locators are tried, and removed after.
  */
-import type { Locator, Page } from 'playwright';
+import type { Locator, Page, Response } from 'playwright';
 import { CAPTURE_LIMITS, type Capture } from '../schemas/capture.ts';
 import { runProbeWith } from './in-page-layout.ts';
 import {
@@ -176,9 +176,43 @@ export interface TestabilityReading {
   capsReached: string[];
 }
 
+/** The server's HTML larger than this is not read for its text: the page is not a thin shell. */
+const SERVER_HTML_MAX = 5 * 1024 ** 2;
+
+/**
+ * The characters of text an HTML document holds outside its head, scripts,
+ * styles and templates: what a crawler that runs no script reads. Counting
+ * needs no parser; tags and entities are only counted out.
+ */
+export function textChars(html: string): number {
+  return html
+    .replace(/<head[\s\S]*?<\/head>/i, ' ')
+    .replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#?\w+;/g, 'x')
+    .replace(/\s+/g, ' ')
+    .trim().length;
+}
+
+/** The text in the server's HTML and on the page as it shows; nothing when the response cannot be read. */
+export async function textFacts(
+  page: Page,
+  response: Response | null,
+): Promise<{ serverTextChars?: number; renderedTextChars?: number }> {
+  const html = await response
+    ?.body()
+    .then((body) => (body.length > SERVER_HTML_MAX ? undefined : body.toString('utf8')))
+    .catch(() => undefined);
+  if (html === undefined) return {};
+  const rendered = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim().length);
+  return { serverTextChars: textChars(html), renderedTextChars: rendered };
+}
+
 /** Reads the inventory and the document, and tries each element's locators. */
 export async function measureTestability(
   page: Page,
+  response: Response | null = null,
   now: () => number = Date.now,
 ): Promise<TestabilityReading> {
   const caps: string[] = [];
@@ -226,7 +260,7 @@ export async function measureTestability(
       duplicateIds: inventory.duplicateIds,
       duplicateIdsTotal: inventory.duplicateIdsTotal,
     },
-    document,
+    document: { ...document, ...(await textFacts(page, response)) },
     capsReached: caps,
   };
 }

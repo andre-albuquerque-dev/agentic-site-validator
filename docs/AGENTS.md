@@ -151,7 +151,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 **Checks:**
 - Structure: duplicate IDs, invalid nesting (an interactive element inside another), missing `lang` and `title`.
 - Semantics: landmarks, heading order, lists, `div` or `span` elements used as buttons, form labels, input types and `autocomplete`.
-- Accessibility tree (axe-core).
+- Accessibility tree: axe-core 4.14, WCAG A and AA rules only, with the rules other checks already judge turned off, so each defect is reported once; what axe cannot decide is counted for manual review, never reported as a finding.
 
 **Testability analysis:**
 - Inventory every interactive element and find its most resilient locator. Playwright recommends user-facing attributes and prioritizing role locators; Testing Library publishes the explicit order: role, label, placeholder, text, then test ID, and CSS only as a last resort.

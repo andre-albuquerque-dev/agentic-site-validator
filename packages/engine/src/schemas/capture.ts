@@ -58,6 +58,8 @@ export const CAPTURE_LIMITS = {
   structuredData: 20,
   /** Links within the page whose target is missing, and hreflang alternates. */
   fragmentLinks: 50,
+  /** axe rules that failed. */
+  axeRules: 50,
 } as const;
 
 /**
@@ -341,6 +343,34 @@ const DocumentFacts = z.strictObject({
     .max(CAPTURE_LIMITS.structuredData),
   missingTargets: z.array(z.strictObject({ to: Text, name: Text })).max(CAPTURE_LIMITS.fragmentLinks),
   fragmentLinks: z.int().nonnegative(),
+  /** The Open Graph image a share preview shows, as written; absent in captures before stage 7b. */
+  ogImage: Text.optional(),
+  /** Characters of text in the server's HTML, before any script ran, and on the page as it shows (search-visibility). */
+  serverTextChars: z.int().nonnegative().optional(),
+  renderedTextChars: z.int().nonnegative().optional(),
+});
+
+/**
+ * axe-core's WCAG A and AA failures, one entry per rule, with the elements it
+ * names; `incomplete` counts the rules axe could not decide, for manual review.
+ */
+const AxeFacts = z.strictObject({
+  violations: z
+    .array(
+      z.strictObject({
+        rule: z.string().max(100),
+        impact: z.enum(['critical', 'serious', 'moderate', 'minor']),
+        help: Text,
+        helpUrl: z.string().max(300),
+        /** The success criteria, as axe tags them: `wcag143` is 1.4.3. */
+        criteria: z.array(z.string().max(10)).max(10),
+        count: z.int().positive(),
+        targets: z.array(z.strictObject({ selector: Text, snippet: Text })).max(5),
+        summary: Text.optional(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.axeRules),
+  incomplete: z.int().nonnegative(),
 });
 
 export const Capture = z.strictObject({
@@ -434,6 +464,8 @@ export const Capture = z.strictObject({
   testability: Testability.optional(),
   /** The document's metadata and outline (seo, semantic-html-aria); captures A and B, from stage 7. */
   document: DocumentFacts.optional(),
+  /** axe-core's WCAG A and AA failures; captures A and B, from stage 7b. */
+  axe: AxeFacts.optional(),
   timing: z.strictObject({
     /** From the start of the navigation, redirects included, to the first byte of the page (web.dev, TTFB). */
     timeToFirstByteMs: z.number().optional(),

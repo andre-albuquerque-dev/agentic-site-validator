@@ -541,6 +541,57 @@ export const CHECKS: readonly CheckDefinition[] = [
     devices: 'desktop',
   },
   {
+    id: 'dom.automated-accessibility',
+    agentId: 'dom',
+    scenarioId: 'dom.core',
+    verifies:
+      "axe-core finds no failure of a WCAG 2.2 level A or AA success criterion that the dom agent's other checks do not judge",
+    oracle: {
+      kind: 'standard',
+      rule: 'the success criteria of levels A and AA, as axe-core tests them automatically',
+      reference: { source: 'WCAG 2.2', clause: 'Levels A and AA', url: 'https://www.w3.org/TR/WCAG22/' },
+    },
+    quality: { characteristic: 'interaction capability', subcharacteristic: 'inclusivity' },
+    severity: 'major',
+    devices: 'desktop',
+  },
+  {
+    id: 'dom.share-preview',
+    agentId: 'dom',
+    scenarioId: 'dom.seo',
+    verifies: 'A shared link to the page shows a preview image, given by an absolute URL',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'og:image gives the image a share preview shows, as a full URL (search-visibility)',
+      reference: { source: 'The Open Graph protocol', clause: 'Basic Metadata', url: 'https://ogp.me/' },
+    },
+    quality: {
+      characteristic: 'interaction capability',
+      subcharacteristic: 'appropriateness recognizability',
+    },
+    severity: 'minor',
+    devices: 'desktop',
+  },
+  {
+    id: 'dom.server-rendered',
+    agentId: 'dom',
+    scenarioId: 'dom.seo',
+    verifies: "The page's text is in the HTML the server sends, not only in what scripts build afterwards",
+    oracle: {
+      kind: 'heuristic',
+      rule: 'crawlers that run no script, as most AI crawlers, read only the HTML the server sends (search-visibility)',
+      reference: {
+        source: 'Google Search Central',
+        clause: 'JavaScript SEO basics',
+        url: 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics',
+      },
+    },
+    quality: { characteristic: 'compatibility', subcharacteristic: 'interoperability' },
+    threshold: { metric: "text in the server's HTML", unit: '%', direction: 'at-least', pass: 25 },
+    severity: 'minor',
+    devices: 'desktop',
+  },
+  {
     id: 'console.no-errors',
     agentId: 'console',
     scenarioId: 'console.core',

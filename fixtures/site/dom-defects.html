@@ -6,6 +6,7 @@
     <title> </title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href="https://shop.example/mugs" />
+    <meta property="og:image" content="/img/mugs.jpg" />
     <link rel="canonical" href="https://shop.example/mugs?ref=home" />
     <link rel="alternate" hreflang="pt_BR" href="https://shop.example/pt/mugs" />
     <script type="application/ld+json">
@@ -30,6 +31,9 @@
       .cards {
         display: flex;
         gap: 16px;
+      }
+      .faint {
+        color: #c8c8c8;
       }
       .menu[hidden] {
         display: none;
@@ -96,6 +100,13 @@
           <a href="/mugs/green">R$ 18,90</a>
           <button>Add to cart</button>
         </li>
+      </ul>
+      <!-- Defects for axe: text with too little contrast, an image without alt, and a list with a stray child. -->
+      <p class="faint">Free returns within 30 days.</p>
+      <img src="assets/photo.svg" width="60" height="40" />
+      <ul class="perks">
+        <li>Dishwasher safe</li>
+        <div>Microwave safe</div>
       </ul>
       <section id="specs">
         <h2>Specifications</h2>
