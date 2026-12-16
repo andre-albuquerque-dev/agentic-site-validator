@@ -16,16 +16,8 @@ import { hostOf } from '../core/urls.ts';
 import { siteOf } from '../profile/classify.ts';
 import type { CaptureData, CapturedCookie, CapturedRequest } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
-import {
-  conclude,
-  inconclusive,
-  notApplicable,
-  note,
-  obstructed,
-  partyOf,
-  request,
-  type Problem,
-} from './network-shared.ts';
+import { conclude, inconclusive, notApplicable, note, obstructed, type Problem } from './conclude.ts';
+import { partyOf, request } from './network-shared.ts';
 import { thirdPartyOf } from './third-parties.ts';
 
 const checks = {

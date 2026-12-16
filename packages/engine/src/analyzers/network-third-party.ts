@@ -9,7 +9,8 @@
 import { requireCheck } from '../checks/catalog.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
-import { conclude, inconclusive, note, obstructed, partyOf, type Problem } from './network-shared.ts';
+import { conclude, inconclusive, note, obstructed, type Problem } from './conclude.ts';
+import { partyOf } from './network-shared.ts';
 import { thirdPartyOf } from './third-parties.ts';
 
 const check = requireCheck('network.third-party-main-thread');

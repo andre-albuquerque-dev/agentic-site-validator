@@ -8,7 +8,7 @@ import { requireCheck } from '../checks/catalog.ts';
 import { schemeOf } from '../core/urls.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
-import { conclude, notApplicable, note, obstructed, type Problem } from './network-shared.ts';
+import { conclude, notApplicable, note, obstructed, type Problem } from './conclude.ts';
 
 const checks = {
   https: requireCheck('network.https'),
