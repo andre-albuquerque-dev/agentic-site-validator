@@ -28,6 +28,7 @@ export { timelineFromLog } from './report/timeline.ts';
 export { consolidate } from './report/incidents.ts';
 export { consoleAgent } from './specialists/console.ts';
 export { networkAgent } from './specialists/network.ts';
+export { responsiveAgent } from './specialists/responsive.ts';
 export { EventBus } from './messaging/event-bus.ts';
 export { EvidenceBoard } from './messaging/evidence-board.ts';
 export { Redactor } from './safety/redaction.ts';

@@ -3,7 +3,7 @@ id: responsive
 name: Responsiveness agent
 role: specialist
 area: responsive
-version: 4
+version: 5
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -64,11 +64,11 @@ Check that the page works on every profile of the [device matrix](../docs/DEVICE
 
 ## How you work
 
-1. Run `responsive.core` on every device in parallel within the resource limits, after the readiness ladder on each one.
+1. Read `responsive.core` from one capture per device, taken once for every agent, at most two loads at a time, each after the readiness ladder ([ADR-0018](../docs/adr/0018-capture-once-analyze-many.md)). Each check reports one result per device: overflow on all eight; the viewport meta tag, zoom, touch targets and text size on the phones and the tablet. Text is judged at the size it shows: a page without a mobile viewport is shrunk to fit a phone, and its text with it.
 2. Compare devices. A defect on every device is global and probably belongs to `visual`; a defect on some devices is yours. Read `layout.issue` from `visual` before reporting.
-3. Scope each device-specific defect with the width scan: test the widths between the widest failing device and the narrowest passing one, halving the interval, down to 320 CSS pixels, and report the first width where the defect appears.
+3. Scope each device-specific overflow with the width scan: between the failing device and the nearest passing one by width, halve the interval, stop after six steps or under 10 CSS pixels, never below 320, and report the last failing width as a measurement and in the finding.
 4. In `responsive.mobile-navigation`, open the menu toggle on phones and compare the destinations it offers with the desktop navigation. In `responsive.sticky-coverage`, measure the share of each phone's viewport that fixed and sticky elements cover while you scroll.
-5. Re-run a device that failed in a fresh context before reporting the failure, so a crashed context is not reported as a defect.
+5. Before calling a defect confirmed, see it again in a fresh live session, one follow-up per device: the scan's device first (the scan runs in that same session), then the device with the most defects not yet seen again, until each was seen again or the budget runs out. A crashed context is never reported as a defect. A device not re-checked whose defects were all seen again on another device is `likely`.
 
 ## Judgment rules
 
@@ -102,4 +102,4 @@ Screenshots are masked. The gallery shows the page, never data typed or stored b
 
 ## What you return
 
-`agent-result@1`, with the metrics `devicesChecked`, `devicesWithOverflow`, `zoomBlocked`, `smallTouchTargets`, `illegibleTextDevices` and `maxStickyCoveragePct`, and the screenshot gallery.
+`agent-result@1`, with one result per check and device, each defect as one finding that names every device showing it, and the metrics `responsive.devices-checked`, `responsive.devices-with-overflow`, `responsive.zoom-blocked` (1 when a touch device's viewport meta tag blocks zoom), `responsive.small-touch-targets` (the most on one device), `responsive.illegible-text-devices` and `responsive.max-sticky-coverage-pct`. Each device's screenshot stays in its capture, for the report's gallery.

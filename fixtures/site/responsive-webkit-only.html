@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A defect only WebKit shows</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      .banner {
+        width: 600px;
+        padding: 8px 0;
+        background: #fde68a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Engine-specific layout</h1>
+    <p>This page fits every screen in Chromium.</p>
+    <script>
+      // Seeded: a banner added only where the browser vendor is Apple, as a
+      // Safari-only bug would. It is 600 px wide and ends at 608 px with the
+      // body's margin, so WebKit scrolls sideways below 607 px.
+      if (navigator.vendor.startsWith('Apple')) {
+        const banner = document.createElement('div');
+        banner.className = 'banner';
+        banner.textContent = 'Safari-only banner';
+        document.body.append(banner);
+      }
+    </script>
+  </body>
+</html>
