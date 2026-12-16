@@ -16,7 +16,12 @@ const checks = {
   outline: requireCheck('dom.heading-outline'),
   structured: requireCheck('dom.structured-data'),
   search: requireCheck('dom.search-metadata'),
+  preview: requireCheck('dom.share-preview'),
+  rendered: requireCheck('dom.server-rendered'),
 };
+
+/** A page that shows less text than this has too little to judge where it comes from. */
+export const RENDERED_TEXT_MIN = 300;
 
 type DocumentFacts = NonNullable<CaptureData['document']>;
 
@@ -229,4 +234,68 @@ export function analyzeSearchMetadata(capture: CaptureData): Analysis {
   const doc = documentOf(check, capture);
   if (isAnalysis(doc)) return doc;
   return conclude(check, capture, { problems: searchProblems(doc) });
+}
+
+/** What breaks a share preview (search-visibility): no og:image, or one a platform cannot fetch from the URL as written. */
+export function analyzeSharePreview(capture: CaptureData): Analysis {
+  const check = checks.preview;
+  const doc = documentOf(check, capture);
+  if (isAnalysis(doc)) return doc;
+  const image = doc.ogImage?.trim() ?? '';
+  const problems: Problem[] = [];
+  if (image === '') {
+    problems.push({
+      title: 'A shared link to the page shows no preview image',
+      description:
+        'Without og:image, messengers and social networks show the link as text only, or pick an image on the page.',
+      recommendation:
+        'Add <meta property="og:image" content="https://…">, an absolute URL to an image of at least 1200×630 px.',
+      evidence: [head('meta[property="og:image"]')],
+    });
+  } else if (!/^https?:\/\//i.test(image)) {
+    problems.push({
+      title: 'The preview image is given by a relative URL',
+      description: `og:image is "${image}". Platforms fetch it on their own, without the page as a base, so the preview shows no image.`,
+      recommendation: 'Write the og:image URL in full, with https:// and the host.',
+      evidence: [head('meta[property="og:image"]', image)],
+    });
+  }
+  return conclude(check, capture, { problems });
+}
+
+/** How much of the page's text the server's HTML already holds (search-visibility). */
+export function analyzeServerRendered(capture: CaptureData): Analysis {
+  const check = checks.rendered;
+  const doc = documentOf(check, capture);
+  if (isAnalysis(doc)) return doc;
+  const { serverTextChars: server, renderedTextChars: rendered } = doc;
+  if (server === undefined || rendered === undefined) {
+    return inconclusive(check, capture, "the server's HTML could not be read");
+  }
+  if (rendered < RENDERED_TEXT_MIN)
+    return notApplicable(check, capture, 'the page shows too little text to judge');
+  const pct = Math.min(100, Math.round((server / rendered) * 100));
+  const problems: Problem[] =
+    pct >= 25
+      ? []
+      : [
+          {
+            title: 'The main content appears only after scripts run',
+            description: `The HTML the server sends holds ${String(server)} characters of text; the page, once its scripts ran, shows ${String(rendered)}. Crawlers that run no script, as most AI crawlers, and link previews read only the first.`,
+            recommendation:
+              'Render the main content on the server, or prerender the page, so the HTML holds it; then the scripts only add interaction.',
+            evidence: [
+              head('body'),
+              note(`server HTML: ${String(server)} characters; shown: ${String(rendered)}`),
+            ],
+          },
+        ];
+  return conclude(check, capture, {
+    value: pct,
+    problems,
+    measurements: [
+      { name: "characters in the server's HTML", value: server, unit: 'count' },
+      { name: 'characters shown', value: rendered, unit: 'count' },
+    ],
+  });
 }

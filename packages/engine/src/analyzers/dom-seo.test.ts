@@ -13,6 +13,8 @@ import {
   analyzePageLanguage,
   analyzePageTitle,
   analyzeSearchMetadata,
+  analyzeServerRendered,
+  analyzeSharePreview,
   analyzeStructuredData,
   outlineProblems,
   validLanguageTag,
@@ -49,6 +51,9 @@ const CLEAN: DocumentFacts = {
   ],
   missingTargets: [],
   fragmentLinks: 3,
+  ogImage: 'https://shop.example/img/mugs.jpg',
+  serverTextChars: 408,
+  renderedTextChars: 399,
 };
 
 /** What the capture read on dom-defects.html. */
@@ -183,5 +188,40 @@ describe('search metadata', () => {
       'The page asks search engines not to index it',
     ]);
     expect(titles(analyzeSearchMetadata(capture({ ...CLEAN, robots: 'index, follow' })))).toEqual([]);
+  });
+});
+
+describe('share preview', () => {
+  it('goes to review without og:image, or with one a platform cannot fetch as written', () => {
+    expect(titles(analyzeSharePreview(capture({ ...CLEAN, ogImage: '' })))).toEqual([
+      'A shared link to the page shows no preview image',
+    ]);
+    const relative = analyzeSharePreview(capture({ ...CLEAN, ogImage: '/img/mugs.jpg' }));
+    expect(relative.report.status).toBe('review');
+    expect(titles(relative)).toEqual(['The preview image is given by a relative URL']);
+    expect(titles(analyzeSharePreview(capture({ ...CLEAN, ogImage: 'HTTP://cdn.example/a.png' })))).toEqual(
+      [],
+    );
+  });
+});
+
+describe('server-rendered content', () => {
+  it('goes to review when the server sends less than a quarter of the text the page shows', () => {
+    // What the capture read on app.html: an empty root that scripts fill.
+    const analysis = analyzeServerRendered(capture({ ...CLEAN, serverTextChars: 0, renderedTextChars: 676 }));
+    expect(analysis.report.status).toBe('review');
+    expect(titles(analysis)).toEqual(['The main content appears only after scripts run']);
+    expect(analysis.report.measurements?.[0]).toMatchObject({ value: 0, unit: '%' });
+    const quarter = analyzeServerRendered(
+      capture({ ...CLEAN, serverTextChars: 250, renderedTextChars: 1000 }),
+    );
+    expect(quarter.report.status).toBe('passed');
+  });
+
+  it('does not apply to a page with little text, and is inconclusive without the server HTML', () => {
+    expect(
+      analyzeServerRendered(capture({ ...CLEAN, serverTextChars: 0, renderedTextChars: 299 })).report.status,
+    ).toBe('not-applicable');
+    expect(analyzeServerRendered(capture({ ...DEFECTS })).report.status).toBe('inconclusive');
   });
 });

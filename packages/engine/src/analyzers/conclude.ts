@@ -10,10 +10,12 @@ import { allowedStatus, judgeCheck } from '../checks/judge.ts';
 import { clip } from '../core/text.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import {
+  MAX_REFERENCES,
   TEXT_LIMITS,
   type Evidence,
   type Finding,
   type Measurement,
+  type Reference,
   type Severity,
 } from '../schemas/contract.ts';
 import type { Analysis } from './confirm.ts';
@@ -30,6 +32,8 @@ export interface Problem {
   evidence: Evidence[];
   /** The check's severity unless the problem's own differs, such as a third party's. */
   severity?: Severity;
+  /** The clauses this problem fails, cited before the check's own rule, such as an axe rule's success criteria. */
+  references?: Reference[];
 }
 
 export interface Conclusion {
@@ -110,8 +114,10 @@ export function conclude(check: CheckDefinition, capture: CaptureData, conclusio
       evidence: problem.evidence,
       recommendation: clip(problem.recommendation, TEXT_LIMITS.recommendation),
       // The rule the check applies, so the finding can be checked at its source.
-      references:
-        check.oracle.kind === 'consistency' || !check.oracle.reference ? [] : [check.oracle.reference],
+      references: [
+        ...(problem.references ?? []),
+        ...(check.oracle.kind === 'consistency' || !check.oracle.reference ? [] : [check.oracle.reference]),
+      ].slice(0, MAX_REFERENCES),
       devices: [device],
     };
   }
