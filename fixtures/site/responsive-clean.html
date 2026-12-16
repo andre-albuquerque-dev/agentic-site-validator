@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Responsive clean page</title>
+    <style>
+      body {
+        margin: 0;
+        font: 16px/1.5 sans-serif;
+      }
+      /* A sticky header of 56 px: well under 30% of a phone's screen. */
+      header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        height: 56px;
+        padding: 0 12px;
+        background: #fff;
+      }
+      header a,
+      header button,
+      .offcanvas a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+      }
+      main {
+        max-width: 70ch;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      /* Wide on purpose, inside its own scroller: not a page overflow. */
+      pre {
+        overflow-x: auto;
+      }
+      /* An off-canvas menu, hidden to the left: no sideways scroll. */
+      .offcanvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 280px;
+        height: 100vh;
+        transform: translateX(-100%);
+      }
+      .spacer {
+        height: 1500px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/">Home</a>
+      <a href="/docs.html">Docs</a>
+      <button type="button" aria-label="Menu">☰</button>
+    </header>
+    <main>
+      <h1>A responsive page</h1>
+      <p>It fits every screen. A link inside a sentence, such as <a href="/">this one</a>, may be small.</p>
+      <label><input type="checkbox" /> Remember my choice</label>
+      <pre><code>const aVeryLongLineOfCode = 'that scrolls inside its own box instead of the page, as code samples do';</code></pre>
+      <div class="spacer"></div>
+      <p><small>© 2026 Fixture site</small></p>
+    </main>
+    <nav class="offcanvas" aria-label="Off-canvas"><a href="/">Home</a></nav>
+  </body>
+</html>

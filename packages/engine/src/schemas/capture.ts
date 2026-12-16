@@ -32,6 +32,12 @@ export const CAPTURE_LIMITS = {
   apiSnippet: 300,
   /** API response bodies larger than this are not read. */
   apiBodyBytes: 512 * 1024,
+  /** Elements that make the page wider than the viewport. */
+  overflow: 10,
+  /** Where most of the small text is. */
+  textSamples: 5,
+  /** Fixed and sticky elements covering the viewport. */
+  stickyElements: 10,
 } as const;
 
 /**
@@ -99,6 +105,82 @@ export type CapturedCookie = z.infer<typeof CapturedCookie>;
 const Cookies = z.array(CapturedCookie).max(CAPTURE_LIMITS.cookies);
 
 const Box = { x: z.number(), y: z.number(), width: z.number(), height: z.number() };
+
+/**
+ * Why an element makes the page wider than the viewport (css-rendering-failures):
+ * text too long to wrap, text that may not wrap, media at its own width, a flex
+ * or grid item that will not shrink, an element sized in `vw`, a min-width or
+ * a width wider than its container, or an offset that pushes it out.
+ */
+export const OVERFLOW_CAUSES = [
+  'text',
+  'no-wrap',
+  'media',
+  'flex-item',
+  'grid-item',
+  'viewport-units',
+  'min-width',
+  'width',
+  'position',
+] as const;
+export type OverflowKind = (typeof OVERFLOW_CAUSES)[number];
+
+/** The layout facts the responsive and visual agents read (responsive-audit). */
+const LayoutFacts = {
+  /** The last viewport meta tag's `content`; absent without one. */
+  viewportMeta: Text.optional(),
+  /** What makes the page wider than the viewport, by cause (css-rendering-failures); empty when it fits. */
+  overflow: z
+    .array(
+      z.strictObject({
+        selector: Text,
+        tag: z.string(),
+        /** Where its content ends, in CSS pixels from the page's left edge. */
+        right: z.number(),
+        width: z.number(),
+        cause: z.enum(OVERFLOW_CAUSES),
+      }),
+    )
+    .max(CAPTURE_LIMITS.overflow)
+    .optional(),
+  /** Visible text by the size it shows at: how much is below 12 px, and where. */
+  textSizes: z
+    .strictObject({
+      chars: z.int().nonnegative(),
+      smallChars: z.int().nonnegative(),
+      smallestPx: z.number().optional(),
+      /** The page's zoom when it is not 1: sizes are the computed ones times this. */
+      scale: z.number().positive().optional(),
+      samples: z
+        .array(z.strictObject({ selector: Text, fontSizePx: z.number(), chars: z.int().nonnegative() }))
+        .max(CAPTURE_LIMITS.textSamples),
+    })
+    .optional(),
+  /** On touch devices: what fixed and stuck sticky elements cover while the page scrolls. */
+  sticky: z
+    .strictObject({
+      maxCoveragePct: z.number().min(0).max(100),
+      scrollY: z.number(),
+      elements: z
+        .array(z.strictObject({ selector: Text, position: z.string(), ...Box }))
+        .max(CAPTURE_LIMITS.stickyElements),
+    })
+    .optional(),
+};
+
+/** An interactive element as a target (WCAG 2.2 SC 2.5.8): its box, and what exempts it. */
+const Target = z.strictObject({
+  tag: z.string(),
+  role: z.string().optional(),
+  name: Text,
+  selector: Text.optional(),
+  ...Box,
+  hidden: z.literal(true).optional(),
+  /** A link inside a sentence. */
+  inline: z.literal(true).optional(),
+  /** A form control the browser draws, as the author left it. */
+  native: z.literal(true).optional(),
+});
 
 export const Capture = z.strictObject({
   /** `A` (reconnaissance), `B` (reproduction), `I` (interactions), `R` (interactions replayed) or `device:<id>`. */
@@ -171,9 +253,8 @@ export const Capture = z.strictObject({
         }),
       )
       .max(CAPTURE_LIMITS.images),
-    interactive: z
-      .array(z.strictObject({ tag: z.string(), role: z.string().optional(), name: Text, ...Box }))
-      .max(CAPTURE_LIMITS.interactive),
+    interactive: z.array(Target).max(CAPTURE_LIMITS.interactive),
+    ...LayoutFacts,
   }),
   timing: z.strictObject({
     /** From the start of the navigation, redirects included, to the first byte of the page (web.dev, TTFB). */

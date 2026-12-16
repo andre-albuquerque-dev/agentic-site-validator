@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Seeded: zoom blocked (WCAG 2.2 SC 1.4.4). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Responsive defects</title>
+    <style>
+      body {
+        font-family: sans-serif;
+      }
+      /* Seeded: a box sized for desktops, so the page scrolls sideways below 528 px (520 px from 8 px in). */
+      .promo {
+        width: 520px;
+        background: #eef;
+      }
+      /* Seeded: icon buttons of 16 × 16 px, 4 px apart: too small and too close (SC 2.5.8). */
+      .tools button {
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        margin: 0 2px;
+        padding: 0;
+        font-size: 10px;
+      }
+      /* Seeded: most of the visible text below 12 px. */
+      .fine {
+        font-size: 10px;
+      }
+      /* Seeded: a fixed bar that covers 40% of a phone's screen. */
+      .bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 40vh;
+        background: #ffd;
+      }
+      .spacer {
+        height: 2000px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Responsive defects</h1>
+      <div class="promo">A promotion box sized for desktop screens.</div>
+      <div class="tools" role="toolbar" aria-label="Formatting">
+        <button type="button" aria-label="Bold">B</button><button type="button" aria-label="Italic">I</button
+        ><button type="button" aria-label="Underline">U</button>
+      </div>
+      <p class="fine">
+        Terms and conditions in fine print. Prices, delivery times and stock change without notice, and the
+        offers on this page end when the stock runs out. Read every line of this paragraph before you buy,
+        because this is where the small print hides what matters, set well below a size a phone can show
+        legibly without zooming in.
+      </p>
+      <div class="spacer"></div>
+    </main>
+    <div class="bar">Offers of the week</div>
+  </body>
+</html>

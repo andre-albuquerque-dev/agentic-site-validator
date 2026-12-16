@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why a page scrolls sideways</title>
+    <style>
+      .row {
+        display: flex;
+      }
+      #nowrap,
+      #flex-item {
+        white-space: nowrap;
+      }
+      #min-width {
+        min-width: 600px;
+      }
+      #pushed {
+        width: 100px;
+        margin-left: 500px;
+      }
+      /* Wide on purpose, inside its own scroller: not a cause. */
+      .scroller {
+        overflow-x: auto;
+      }
+      .scroller div {
+        width: 900px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>One cause of sideways scrolling per element</h1>
+    <p id="long-url">https://example.com/a/very/long/path/that/never/breaks/because/it/has/no/spaces/in/it</p>
+    <p id="nowrap">A sentence that may not wrap, so it runs far past the edge of a phone's screen</p>
+    <img id="wide-image" src="/assets/pixel.svg" width="600" height="20" alt="" />
+    <div class="row">
+      <div id="flex-item">A flex item that will not shrink below the width of its one long line of text</div>
+    </div>
+    <div id="min-width">A box with a minimum width for desktops</div>
+    <div id="pushed">Pushed</div>
+    <div class="scroller"><div>A wide strip that scrolls inside its own box</div></div>
+  </body>
+</html>

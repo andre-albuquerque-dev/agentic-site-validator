@@ -104,8 +104,11 @@ export class BrowserPool {
    * (admission-gate.ts). When the signal aborts,
    * as when an agent's attempt runs out of time, `use` is abandoned and its
    * context closed at once, so a page that stopped responding never keeps a
-   * slot from the next attempt. With a holder, the context also counts
-   * against the holder's share, which it waits for before taking a slot.
+   * slot from the next attempt. The signal also ends the wait for the
+   * engine's launch, which goes on for the other sessions, so a browser slow
+   * to start on a busy machine never holds an attempt past its time. With a
+   * holder, the context also counts against the holder's share, which it
+   * waits for before taking a slot.
    */
   withSession<T>(
     device: DeviceProfile,
@@ -114,9 +117,12 @@ export class BrowserPool {
     holder?: ContextHolder,
   ): Promise<T> {
     const open = async (): Promise<T> => {
-      const browser = await this.#browser(device.engine);
+      const launch = this.#browser(device.engine);
+      const browser = await (signal ? abortable(launch, signal, () => abortReason(signal)) : launch);
       const context = await browser.newContext(contextOptions(device));
       try {
+        // Aborted while the context opened: close it without starting the work.
+        if (signal?.aborted) throw abortReason(signal);
         const work = BrowserSession.open(context, device).then(use);
         return await (signal ? abortable(work, signal, () => abortReason(signal)) : work);
       } finally {

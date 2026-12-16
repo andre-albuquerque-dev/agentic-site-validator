@@ -17,21 +17,16 @@ import { hostOf, schemeOf, withoutQuery } from '../core/urls.ts';
 import { siteOf } from '../profile/classify.ts';
 import type { CaptureData, CapturedRequest } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
+import { conclude, inconclusive, notApplicable, note, obstructed, type Problem } from './conclude.ts';
 import {
-  conclude,
   distinct,
   documentRequest,
-  inconclusive,
   kb,
   KEEP_ALL,
-  notApplicable,
-  note,
-  obstructed,
   partyOf,
   request,
   requestLine,
   type Leave,
-  type Problem,
 } from './network-shared.ts';
 
 const checks = {

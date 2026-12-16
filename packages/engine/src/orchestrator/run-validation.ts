@@ -17,7 +17,7 @@ import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
-import { Captures, type TakeCapture } from '../capture/captures.ts';
+import { Captures, type Drive, type TakeCapture } from '../capture/captures.ts';
 import { TargetLoads } from '../capture/politeness.ts';
 import type { Capture } from '../schemas/capture.ts';
 import { ResourceGuard, type ResourceLimits, type ResourceProbes } from '../safety/resource-guard.ts';
@@ -58,6 +58,8 @@ export interface EngineDependencies {
   deadlineMs?: number;
   /** Takes the run's captures with a browser (createCapturer); without it, agents get none past capture A. */
   capture?: TakeCapture;
+  /** Opens live sessions with a browser (createDriver), for what a capture cannot answer. */
+  drive?: Drive;
   /** The version of each browser engine the run opened, for the report's environment (BrowserPool.versions). */
   browserVersions?: () => Readonly<Record<string, string>>;
 }
@@ -171,6 +173,7 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
     loads: new TargetLoads(),
     redactor: bus.redactor,
     take: deps.capture,
+    drive: deps.drive,
     signal,
   });
   if (captureA) captures.setA(captureA);

@@ -137,7 +137,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Scenarios:** `responsive.core` on every page; `responsive.mobile-navigation`, `responsive.sticky-coverage` and `responsive.orientation` when the profile calls for them ([catalog](SCENARIOS.md#responsive)).
 
-**Troubleshooting:** compares devices to tell breakpoint-specific problems from global ones; re-runs a device that failed in a fresh context; when overflow appears on some devices only, scans the widths in between to find where the layout breaks.
+**Troubleshooting:** compares devices to tell breakpoint-specific problems from global ones, and joins a defect seen on several devices into one finding; sees each defect again in a fresh live session before confirming it; when overflow appears on some devices only, scans the widths in between, in that same session, to find where the layout breaks.
 
 **Skills:** `responsive-audit`, `mobile-browser-quirks`, `css-rendering-failures`, `interface-guidelines` and the shared QA skills (project), `accessibility` (addyosmani); `i18n-quality` on pages not in English.
 

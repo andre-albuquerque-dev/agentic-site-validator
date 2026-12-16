@@ -10,19 +10,8 @@ import type { CaptureData, CapturedRequest } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
 import { apiFailure, endpointOf, slowEndpoints } from './network-api.ts';
 import { excused, failureOf, isUnanswered, statusMeaning, UNREACHABLE } from './network-load.ts';
-import {
-  conclude,
-  distinct,
-  inconclusive,
-  isApiCall,
-  notApplicable,
-  obstructed,
-  partyOf,
-  request,
-  requestLine,
-  scrollWindow,
-  type Problem,
-} from './network-shared.ts';
+import { conclude, inconclusive, notApplicable, obstructed, type Problem } from './conclude.ts';
+import { distinct, isApiCall, partyOf, request, requestLine, scrollWindow } from './network-shared.ts';
 
 const checks = {
   search: requireCheck('network.search-requests'),

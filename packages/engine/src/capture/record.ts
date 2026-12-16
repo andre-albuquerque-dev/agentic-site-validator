@@ -21,7 +21,8 @@ import {
   type CapturedCookie,
   type CapturedRequest,
 } from '../schemas/capture.ts';
-import { readLayout, readScripts, readTiming, serializeDom } from './in-page.ts';
+import { readScripts, readTiming, serializeDom } from './in-page.ts';
+import { measureLayout } from './layout.ts';
 
 export interface FinishArgs {
   id: Capture['id'];
@@ -137,8 +138,10 @@ class PageRecording implements PageRecorder {
     });
     const secureContext = await page.evaluate(() => isSecureContext).catch(() => undefined);
     const refused = new Map(refusals.map((r) => [r.host, r.reason]));
+    // On touch devices the layout scrolls through the page to measure sticky
+    // coverage, and returns to the top before the screenshot.
     const [layout, dom, screenshot] = [
-      await this.#layout(),
+      await this.#layout(session.device.hasTouch),
       await this.#dom(),
       await screenshotOf(page, this.#caps),
     ];
@@ -181,15 +184,9 @@ class PageRecording implements PageRecorder {
     };
   }
 
-  async #layout(): Promise<Capture['layout']> {
-    const limits = {
-      images: CAPTURE_LIMITS.images,
-      interactive: CAPTURE_LIMITS.interactive,
-      text: CAPTURE_LIMITS.text,
-    };
-    const { imagesTotal, interactiveTotal, ...layout } = await this.#page.evaluate(readLayout, limits);
-    if (imagesTotal > limits.images) this.#caps.add('images');
-    if (interactiveTotal > limits.interactive) this.#caps.add('interactive');
+  async #layout(sweep: boolean): Promise<Capture['layout']> {
+    const { layout, capsReached } = await measureLayout(this.#page, { sweep });
+    for (const cap of capsReached) this.#caps.add(cap);
     return layout;
   }
 

@@ -7,19 +7,47 @@
  * A capture that cannot be taken, because loads stopped or the load failed,
  * resolves to the reason instead: the checks that need it become
  * inconclusive with it, never findings.
+ *
+ * A live session answers what a capture cannot, such as the width where an
+ * overflow starts: an agent drives the page through the safe action executor
+ * and reads its layout as a capture would. It is a load of its own, under the
+ * same politeness, and what it returns is redacted too.
  */
-import type { BrowserPool } from '../browser/browser-pool.ts';
+import type { BrowserPool, ContextHolder } from '../browser/browser-pool.ts';
+import { handleConsent } from '../browser/consent.ts';
 import { DESKTOP, DEVICES, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
 import { escalateReadiness, waitForReady } from '../browser/readiness.ts';
 import { errorMessage } from '../core/errors.ts';
+import { obstacleOf } from '../profile/classify.ts';
+import { readSignals } from '../profile/signals.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import type { Redactor } from '../safety/redaction.ts';
 import type { Capture } from '../schemas/capture.ts';
-import { LoadsStoppedError, type TargetLoads } from './politeness.ts';
+import { SafeActionExecutor } from '../scenarios/executor.ts';
 import { interact } from './interact.ts';
+import { measureLayout } from './layout.ts';
+import { LoadsStoppedError, type LoadOutcome, type TargetLoads } from './politeness.ts';
 import { recordPage } from './record.ts';
 
 export type CaptureOutcome = { capture: Capture } | { unavailable: string };
+
+/** A live page on a device, settled and with the consent banner handled. */
+export interface LiveView {
+  readonly device: DeviceProfile;
+  /** The only way to act on the page (ADR-0009): resize, scroll, click and type, within its limits. */
+  readonly executor: SafeActionExecutor;
+  /** The page's layout now, read as a capture reads it; `sweep` scrolls through it to measure sticky coverage. */
+  layout(options?: { sweep?: boolean }): Promise<Capture['layout']>;
+}
+
+export type LiveOutcome<T> = { value: T } | { unavailable: string };
+
+export interface LiveOptions {
+  /** Ends the session when it aborts, such as the agent's attempt; the run's signal by default. */
+  signal?: AbortSignal | undefined;
+  /** The agent whose share of browser contexts the session counts against (ADR-0020). */
+  holder?: ContextHolder | undefined;
+}
 
 /** What agents read. */
 export interface CaptureReader {
@@ -33,6 +61,8 @@ export interface CaptureReader {
   interaction(): Promise<CaptureOutcome>;
   /** Capture R: the interactions replayed on a fresh load, to confirm what they caused. */
   interactionReplay(): Promise<CaptureOutcome>;
+  /** A live session on a device: one more load of the page, for what a capture cannot answer. */
+  live<T>(id: DeviceId, use: (view: LiveView) => Promise<T>, options?: LiveOptions): Promise<LiveOutcome<T>>;
 }
 
 export interface TakeRequest {
@@ -44,6 +74,16 @@ export interface TakeRequest {
 
 /** Takes one capture with a browser: injected, so a run without a browser has none. */
 export type TakeCapture = (request: TakeRequest) => Promise<Capture>;
+
+export interface DriveRequest extends Omit<TakeRequest, 'id'> {
+  holder?: ContextHolder | undefined;
+}
+
+/** What a live session's load answered, and what the agent read from it; nothing when it met an obstacle. */
+export type Driven<T> = LoadOutcome & { value?: T };
+
+/** Opens a live session with a browser: injected, like TakeCapture. */
+export type Drive = <T>(request: DriveRequest, use: (view: LiveView) => Promise<T>) => Promise<Driven<T>>;
 
 /** Why a check that needs a capture is inconclusive, when the capture met an obstacle or was not taken. */
 export function unavailableReason(outcome: CaptureOutcome): string | undefined {
@@ -57,6 +97,7 @@ export interface CapturesOptions {
   loads: TargetLoads;
   redactor: Redactor;
   take?: TakeCapture | undefined;
+  drive?: Drive | undefined;
   signal?: AbortSignal | undefined;
 }
 
@@ -79,6 +120,8 @@ export class Captures implements CaptureReader {
   }
 
   device(id: DeviceId): Promise<CaptureOutcome> {
+    // Capture A is a load on the desktop profile already: one load less.
+    if (id === DESKTOP.id && this.#a) return Promise.resolve({ capture: this.#a });
     return this.#once(`device:${id}`, DEVICES[id]);
   }
 
@@ -92,6 +135,29 @@ export class Captures implements CaptureReader {
 
   interactionReplay(): Promise<CaptureOutcome> {
     return this.#once('R', DESKTOP);
+  }
+
+  async live<T>(
+    id: DeviceId,
+    use: (view: LiveView) => Promise<T>,
+    { signal = this.#options.signal, holder }: LiveOptions = {},
+  ): Promise<LiveOutcome<T>> {
+    const { drive, loads, url, redactor } = this.#options;
+    if (!drive) return { unavailable: 'this run has no browser for live sessions' };
+    try {
+      const driven = await loads.run(() => drive({ device: DEVICES[id], url, signal, holder }, use), signal);
+      if (driven.blocked) {
+        return {
+          unavailable: `the live session met an obstacle (${driven.blocked.kind}: ${driven.blocked.reason})`,
+        };
+      }
+      return { value: redactor.deep(driven.value as T) };
+    } catch (error) {
+      // Out of time or cancelled: the agent's attempt ends, as with any other wait.
+      if (signal?.aborted) throw error;
+      if (error instanceof LoadsStoppedError) return { unavailable: `no new loads: ${error.message}` };
+      return { unavailable: `the live session on ${id} failed: ${errorMessage(error).split('\n')[0] ?? ''}` };
+    }
   }
 
   #once(id: Capture['id'], device: DeviceProfile): Promise<CaptureOutcome> {
@@ -160,5 +226,38 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
         });
       },
       signal,
+    );
+}
+
+/**
+ * Opens live sessions with the pool: loads the page on the device, climbs the
+ * readiness ladder, rejects or hides the consent banner, and hands the
+ * settled page to the agent, unless the load met an obstacle.
+ */
+export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive {
+  const readiness = escalateReadiness(escalation);
+  return ({ device, url, signal, holder }, use) =>
+    pool.withSession(
+      device,
+      async (session) => {
+        const response = await session.page.goto(url, {
+          waitUntil: 'commit',
+          timeout: readiness.loadTimeoutMs,
+        });
+        await waitForReady(session, new StepRecorder(), readiness);
+        await handleConsent(session.page).catch(() => undefined);
+        const status = response?.status();
+        const retryAfter = (await response?.allHeaders())?.['retry-after'];
+        const blocked = obstacleOf({ status, redirects: [], signals: await readSignals(session.page) });
+        if (blocked) return { status, retryAfter, blocked };
+        const view: LiveView = {
+          device,
+          executor: new SafeActionExecutor(session),
+          layout: async ({ sweep = false } = {}) => (await measureLayout(session.page, { sweep })).layout,
+        };
+        return { status, retryAfter, value: await use(view) };
+      },
+      signal,
+      holder,
     );
 }

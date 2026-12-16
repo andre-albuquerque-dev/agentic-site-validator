@@ -113,6 +113,34 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     }
   });
 
+  it('stops waiting for a browser still launching when the signal aborts, and the launch goes on', async () => {
+    const cold = await BrowserPool.start({ allowLocal: true, machine: IDLE_MACHINE });
+    try {
+      const controller = new AbortController();
+      let used = false;
+      const waiting = cold.withSession(
+        DESKTOP,
+        () => {
+          used = true;
+          return Promise.resolve();
+        },
+        controller.signal,
+      );
+      // Chromium takes hundreds of milliseconds to launch: the attempt's time ends first.
+      setTimeout(() => {
+        controller.abort(new Error('time budget exhausted'));
+      }, 10);
+      await expect(waiting).rejects.toThrow('time budget exhausted');
+      // It stopped waiting before Chromium was up, whatever the machine's speed.
+      expect(cold.versions()).toEqual({});
+      expect(used).toBe(false);
+      // The launch was not cancelled: the next session uses it.
+      await cold.withSession(DESKTOP, (session) => session.page.goto(site.url('/clean.html')));
+    } finally {
+      await cold.close();
+    }
+  });
+
   it("holds an agent to its share of contexts, without blocking another agent's (ADR-0020)", async () => {
     const open: string[] = [];
     let peak = 0;

@@ -1,0 +1,407 @@
+/**
+ * What a capture reads about the layout inside the page (responsive-audit):
+ * the boxes of images and interactive elements, the viewport meta tag, what
+ * makes the page wider than the viewport, the sizes of its text, and what
+ * fixed and sticky elements cover while the page scrolls.
+ *
+ * Probes run in the browser. Each receives the helpers below as an object, and
+ * every helper is self-contained: it calls only the helpers passed to it. So
+ * each part stays small, and `probe` joins their source into one expression
+ * for `evaluate`.
+ */
+import type { Page } from 'playwright';
+import type { OverflowKind } from '../schemas/capture.ts';
+
+export interface Helpers {
+  selectorOf(element: Element): string;
+  isShown(element: Element): boolean;
+  targetFlags(element: Element, h: Helpers): TargetFlags;
+  contained(element: Element): boolean;
+  causeOf(leaf: Element, h: Helpers): { element: Element; cause: OverflowKind };
+  wideKind(element: Element, container: number): OverflowKind;
+  textFacts(parent: Element, h: Helpers): { sizePx: number; shown: boolean };
+  pinned(element: Element, cache: Map<Element, Element | null>): Element | null;
+  coverage(cell: number, h: Helpers): { pct: number; elements: Element[] };
+}
+
+/**
+ * A short CSS selector: the nearest id, or up to four levels of tag and two
+ * classes, with a position only where siblings share them.
+ */
+export function selectorOf(element: Element): string {
+  const parts: string[] = [];
+  for (let el: Element | null = element; el && parts.length < 4; el = el.parentElement) {
+    const tag = el.tagName.toLowerCase();
+    if (el.id || tag === 'body' || tag === 'html') {
+      parts.unshift(el.id ? `#${CSS.escape(el.id)}` : tag);
+      break;
+    }
+    const classes = [...el.classList]
+      .slice(0, 2)
+      .map((c) => `.${CSS.escape(c)}`)
+      .join('');
+    const parent = el.parentElement;
+    const alike = parent ? parent.querySelectorAll(`:scope > ${tag}${classes}`).length : 1;
+    const sameTag = parent ? [...parent.children].filter((s) => s.tagName === el.tagName) : [];
+    const nth = alike > 1 ? `:nth-of-type(${String(sameTag.indexOf(el) + 1)})` : '';
+    parts.unshift(`${tag}${classes}${nth}`);
+  }
+  return parts.join(' > ');
+}
+
+/** Rendered and visible: not hidden by `display`, `visibility` or `opacity`, and not of zero size. */
+export function isShown(element: Element): boolean {
+  const box = element.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return false;
+  return element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+}
+
+export interface TargetFlags {
+  hidden?: true;
+  /** A link inside a sentence: exempt from WCAG 2.2 SC 2.5.8. */
+  inline?: true;
+  /** A form control the browser draws, as the author left it: exempt too. */
+  native?: true;
+}
+
+/** How WCAG 2.2 SC 2.5.8 (Target Size, Minimum) treats an interactive element. */
+export function targetFlags(element: Element, h: Helpers): TargetFlags {
+  const flags: TargetFlags = {};
+  if (!h.isShown(element)) flags.hidden = true;
+  const style = getComputedStyle(element);
+  if (element.tagName === 'A' && style.display === 'inline') {
+    const own = element.textContent.trim().length;
+    const around = (element.parentElement?.textContent ?? '').trim().length;
+    if (around > own) flags.inline = true;
+  }
+  if (/^(INPUT|SELECT)$/.test(element.tagName) && style.appearance !== 'none') flags.native = true;
+  return flags;
+}
+
+export interface LayoutLimits {
+  images: number;
+  interactive: number;
+  text: number;
+}
+
+export interface PageLayout {
+  viewportWidth: number;
+  documentWidth: number;
+  documentHeight: number;
+  /** The viewport meta tag's content; absent without one. */
+  viewportMeta?: string;
+  images: {
+    src: string;
+    complete: boolean;
+    naturalWidth: number;
+    naturalHeight: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }[];
+  interactive: ({
+    tag: string;
+    role?: string;
+    name: string;
+    selector: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } & TargetFlags)[];
+  imagesTotal: number;
+  interactiveTotal: number;
+}
+
+/** Widths, the viewport meta tag, images with their natural and rendered sizes, and interactive elements as targets. */
+export function readLayout(limits: LayoutLimits, h: Helpers): PageLayout {
+  const root = document.documentElement;
+  const box = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height };
+  };
+  const images = [...document.images];
+  const interactive = [
+    ...document.querySelectorAll(
+      'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])',
+    ),
+  ];
+  const meta = [...document.querySelectorAll('meta[name="viewport" i]')].at(-1)?.getAttribute('content');
+  return {
+    viewportWidth: root.clientWidth,
+    documentWidth: root.scrollWidth,
+    documentHeight: root.scrollHeight,
+    ...(meta === null || meta === undefined ? {} : { viewportMeta: meta.slice(0, limits.text) }),
+    images: images.slice(0, limits.images).map((img) => ({
+      src: img.currentSrc || img.src,
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+      ...box(img),
+    })),
+    interactive: interactive.slice(0, limits.interactive).map((el) => {
+      const role = el.getAttribute('role') ?? undefined;
+      const label = el.getAttribute('aria-label') ?? (el instanceof HTMLElement ? el.innerText : '');
+      const name = label.replace(/\s+/g, ' ').trim().slice(0, limits.text);
+      const tag = el.tagName.toLowerCase();
+      return {
+        tag,
+        ...(role ? { role } : {}),
+        name,
+        selector: h.selectorOf(el),
+        ...box(el),
+        ...h.targetFlags(el, h),
+      };
+    }),
+    imagesTotal: images.length,
+    interactiveTotal: interactive.length,
+  };
+}
+
+export interface OverflowCause {
+  selector: string;
+  tag: string;
+  /** Where its content ends, in CSS pixels from the page's left edge. */
+  right: number;
+  width: number;
+  cause: OverflowKind;
+}
+
+/** Inside something that scrolls or clips sideways on purpose, such as a carousel, or fixed to the viewport. */
+export function contained(element: Element): boolean {
+  if (getComputedStyle(element).position === 'fixed') return true;
+  for (let el = element.parentElement; el && el !== document.body; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (style.overflowX !== 'visible' || style.position === 'fixed') return true;
+  }
+  return false;
+}
+
+/** Why an element is wider than its container, from its computed styles and its parent's. */
+export function wideKind(element: Element, container: number): OverflowKind {
+  if (/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TABLE|PRE|EMBED|OBJECT)$/.test(element.tagName.toUpperCase()))
+    return 'media';
+  const style = getComputedStyle(element);
+  const parent = element.parentElement ? getComputedStyle(element.parentElement).display : '';
+  if (parent.includes('flex') && style.minWidth === 'auto') return 'flex-item';
+  if (parent.includes('grid')) return 'grid-item';
+  const width = element.getBoundingClientRect().width;
+  const root = document.documentElement.clientWidth;
+  if (Math.abs(width - window.innerWidth) < 1 && window.innerWidth > root) return 'viewport-units';
+  return parseFloat(style.minWidth) > container ? 'min-width' : 'width';
+}
+
+/**
+ * The element where an overflow starts, from the deepest element that passes
+ * the viewport: the element itself when its own content is wider than its
+ * box, such as a long URL, or the nearest ancestor wider than its container.
+ */
+export function causeOf(leaf: Element, h: Helpers): { element: Element; cause: OverflowKind } {
+  if (leaf.clientWidth > 0 && leaf.scrollWidth > leaf.clientWidth + 1) {
+    const wraps = !/^(nowrap|pre)$/.test(getComputedStyle(leaf).whiteSpace);
+    return { element: leaf, cause: wraps ? 'text' : 'no-wrap' };
+  }
+  for (
+    let el = leaf;
+    el.parentElement && el.parentElement !== document.documentElement;
+    el = el.parentElement
+  ) {
+    const container = el.parentElement.clientWidth;
+    if (el.getBoundingClientRect().width > container + 1)
+      return { element: el, cause: h.wideKind(el, container) };
+  }
+  // Nothing is wider than its container: an offset, a margin or a transform pushes it out.
+  return { element: leaf, cause: 'position' };
+}
+
+/** What makes the page wider than the viewport, none when it fits: each cause once, up to `max`. */
+export function readOverflow(max: number, h: Helpers): { causes: OverflowCause[]; total: number } {
+  const root = document.documentElement;
+  const limit = root.clientWidth + 1;
+  if (root.scrollWidth <= limit) return { causes: [], total: 0 };
+  const reach = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    // An element that scrolls or clips its own content keeps it inside its box.
+    const content = getComputedStyle(el).overflowX === 'visible' ? el.scrollWidth : 0;
+    return r.left + window.scrollX + Math.max(r.width, content);
+  };
+  const past = new Set(
+    [...document.body.querySelectorAll('*')].filter(
+      (el) => reach(el) > limit && h.isShown(el) && !h.contained(el),
+    ),
+  );
+  const leaves = [...past].filter((el) => ![...el.children].some((child) => past.has(child)));
+  const causes = new Map<Element, OverflowCause>();
+  for (const leaf of leaves) {
+    const { element, cause } = h.causeOf(leaf, h);
+    const width = element.getBoundingClientRect().width;
+    const tag = element.tagName.toLowerCase();
+    causes.set(element, {
+      selector: h.selectorOf(element),
+      tag,
+      right: Math.round(reach(element)),
+      width,
+      cause,
+    });
+  }
+  return { causes: [...causes.values()].slice(0, max), total: causes.size };
+}
+
+export interface TextSizes {
+  /** Characters of visible text. */
+  chars: number;
+  /** Characters of visible text below the small size. */
+  smallChars: number;
+  smallestPx?: number;
+  /** The page's zoom when it is not 1, as a page without a mobile viewport shrunk to fit a phone. */
+  scale?: number;
+  /** Where most of the small text is. */
+  samples: { selector: string; fontSizePx: number; chars: number }[];
+}
+
+/** The computed font size of a text node's element, and whether it shows. */
+export function textFacts(parent: Element, h: Helpers): { sizePx: number; shown: boolean } {
+  const skipped = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(parent.tagName);
+  return { sizePx: parseFloat(getComputedStyle(parent).fontSize), shown: !skipped && h.isShown(parent) };
+}
+
+/**
+ * How much of the visible text shows below `smallPx`, and where, by the
+ * characters it holds. Sizes are as shown: the computed size times the page's
+ * zoom, so a page shrunk to fit a phone shows its text smaller.
+ */
+export function readTextSizes(
+  { smallPx, samples, maxNodes }: { smallPx: number; samples: number; maxNodes: number },
+  h: Helpers,
+): TextSizes {
+  const seen = new Map<Element, { sizePx: number; shown: boolean; chars: number }>();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(), n = 0; node && n < maxNodes; node = walker.nextNode(), n++) {
+    const parent = node.parentElement;
+    if (!parent) continue;
+    const entry = seen.get(parent) ?? { ...h.textFacts(parent, h), chars: 0 };
+    entry.chars += (node.textContent ?? '').trim().length;
+    seen.set(parent, entry);
+  }
+  const scale = window.visualViewport?.scale ?? 1;
+  const shown = [...seen]
+    .filter(([, e]) => e.shown && e.chars > 0)
+    .map(([el, e]) => [el, { ...e, sizePx: Math.round(e.sizePx * scale * 10) / 10 }] as const);
+  const small = shown.filter(([, e]) => e.sizePx < smallPx).sort((x, y) => y[1].chars - x[1].chars);
+  return {
+    chars: shown.reduce((sum, [, e]) => sum + e.chars, 0),
+    smallChars: small.reduce((sum, [, e]) => sum + e.chars, 0),
+    ...(small.length > 0 ? { smallestPx: Math.min(...small.map(([, e]) => e.sizePx)) } : {}),
+    ...(Math.abs(scale - 1) > 0.01 ? { scale: Math.round(scale * 100) / 100 } : {}),
+    samples: small
+      .slice(0, samples)
+      .map(([el, e]) => ({ selector: h.selectorOf(el), fontSizePx: e.sizePx, chars: e.chars })),
+  };
+}
+
+/**
+ * The fixed or stuck sticky element that holds `element`, if any: a sticky
+ * element counts only where it sticks, not at its place in the flow.
+ */
+export function pinned(element: Element, cache: Map<Element, Element | null>): Element | null {
+  const chain: Element[] = [];
+  let found: Element | null = null;
+  for (let el: Element | null = element; el && el !== document.body; el = el.parentElement) {
+    const known = cache.get(el);
+    if (known !== undefined) {
+      found = known;
+      break;
+    }
+    chain.push(el);
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const stuckTop = Math.abs(box.top - parseFloat(style.top)) < 1;
+    const stuckBottom = Math.abs(window.innerHeight - box.bottom - parseFloat(style.bottom)) < 1;
+    if (style.position === 'fixed' || (style.position === 'sticky' && (stuckTop || stuckBottom))) {
+      found = el;
+      break;
+    }
+  }
+  for (const el of chain) cache.set(el, found);
+  return found;
+}
+
+/** The share of the viewport that fixed and stuck sticky elements cover, by hit tests on a grid of `cell` pixels. */
+export function coverage(cell: number, h: Helpers): { pct: number; elements: Element[] } {
+  const width = document.documentElement.clientWidth;
+  const height = window.innerHeight;
+  const cache = new Map<Element, Element | null>();
+  const covering = new Set<Element>();
+  let points = 0;
+  let hits = 0;
+  for (let y = cell / 2; y < height; y += cell) {
+    for (let x = cell / 2; x < width; x += cell) {
+      points++;
+      const top = document.elementFromPoint(x, y);
+      const pin = top ? h.pinned(top, cache) : null;
+      if (pin) covering.add(pin);
+      if (pin) hits++;
+    }
+  }
+  return { pct: points > 0 ? (hits / points) * 100 : 0, elements: [...covering] };
+}
+
+export interface StickyCoverage {
+  /** The largest share of the viewport covered at the positions measured, in percent. */
+  maxCoveragePct: number;
+  /** Where it was measured. */
+  scrollY: number;
+  elements: { selector: string; position: string; x: number; y: number; width: number; height: number }[];
+}
+
+/**
+ * Scrolls to a quarter, half and three quarters of the page, lets scroll
+ * handlers show or hide what they manage, and measures the coverage at each;
+ * then returns to the top. A page that does not scroll is measured where it is.
+ */
+export async function readStickyCoverage(
+  { cell, settleMs, maxElements }: { cell: number; settleMs: number; maxElements: number },
+  h: Helpers,
+): Promise<StickyCoverage> {
+  const travel = document.documentElement.scrollHeight - window.innerHeight;
+  const positions = travel > 0 ? [0.25, 0.5, 0.75].map((share) => Math.round(travel * share)) : [0];
+  let best = { pct: 0, elements: [] as Element[], scrollY: positions[0] ?? 0 };
+  for (const top of positions) {
+    window.scrollTo({ top, behavior: 'instant' });
+    await new Promise((resolve) => setTimeout(resolve, settleMs));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const sample = h.coverage(cell, h);
+    if (sample.pct > best.pct) best = { ...sample, scrollY: window.scrollY };
+  }
+  const elements = best.elements.slice(0, maxElements).map((el) => {
+    const r = el.getBoundingClientRect();
+    const position = getComputedStyle(el).position;
+    return { selector: h.selectorOf(el), position, x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  return { maxCoveragePct: Math.round(best.pct * 10) / 10, scrollY: best.scrollY, elements };
+}
+
+const HELPERS: Helpers = {
+  selectorOf,
+  isShown,
+  targetFlags,
+  contained,
+  causeOf,
+  wideKind,
+  textFacts,
+  pinned,
+  coverage,
+};
+
+/** The expression that runs `fn(arg, helpers)` in the page. */
+export function probe<A>(fn: (arg: A, h: Helpers) => unknown, arg: A): string {
+  const helpers = Object.entries(HELPERS).map(([name, helper]) => `${name}: ${String(helper)}`);
+  return `(${String(fn)})(${JSON.stringify(arg)}, { ${helpers.join(', ')} })`;
+}
+
+/** Runs a probe in the page and returns what it read. */
+export function runProbe<A, R>(page: Page, fn: (arg: A, h: Helpers) => R | Promise<R>, arg: A): Promise<R> {
+  return page.evaluate<R>(probe(fn, arg));
+}

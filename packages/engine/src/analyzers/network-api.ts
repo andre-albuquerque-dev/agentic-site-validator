@@ -10,20 +10,8 @@ import { withoutQuery } from '../core/urls.ts';
 import type { CaptureData, CapturedRequest } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
 import { excused, statusMeaning } from './network-load.ts';
-import {
-  conclude,
-  inconclusive,
-  isApiCall,
-  KEEP_ALL,
-  median,
-  notApplicable,
-  note,
-  obstructed,
-  partyOf,
-  request,
-  type Leave,
-  type Problem,
-} from './network-shared.ts';
+import { conclude, inconclusive, notApplicable, note, obstructed, type Problem } from './conclude.ts';
+import { isApiCall, KEEP_ALL, median, partyOf, request, type Leave } from './network-shared.ts';
 
 const checks = {
   errors: requireCheck('network.api-errors'),
