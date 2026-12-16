@@ -9,7 +9,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Capture, OVERFLOW_CAUSES, type CaptureData } from '../schemas/capture.ts';
 import {
+  analyzeLandscape,
   analyzeLegibleText,
+  analyzeNavigationParity,
   analyzeOverflow,
   analyzeStickyCoverage,
   analyzeTouchTargets,
@@ -313,5 +315,72 @@ describe('sticky coverage (a heuristic)', () => {
       status: 'inconclusive',
       reason: 'capture device:galaxy-s25 measures sticky coverage on touch devices only',
     });
+  });
+});
+
+describe('navigation parity on phones', () => {
+  const desktop = [
+    { name: 'Home', to: '/', shown: true },
+    { name: 'Pricing', to: '/pricing', shown: true },
+  ];
+
+  it('passes when the phone reaches every destination, shown or behind the menu', () => {
+    const analysis = analyzeNavigationParity(phone(), {
+      desktop,
+      reached: ['/', '/pricing'],
+      toggle: '#menu',
+    });
+    expect(analysis.report.status).toBe('passed');
+    expect(analysis.report.measurements?.[0]).toMatchObject({
+      name: 'desktop destinations reached',
+      value: 100,
+    });
+  });
+
+  it('fails with one finding per destination the phone does not reach, and the share it reaches', () => {
+    const analysis = analyzeNavigationParity(phone(), { desktop, reached: ['/'], toggle: '#menu' });
+    expect(analysis.findings.map((f) => f.title)).toEqual([
+      'The navigation on phones does not reach "Pricing"',
+    ]);
+    expect(analysis.findings[0]?.description).toContain('even with the menu #menu open');
+    expect(analysis.report.measurements?.[0]?.value).toBe(50);
+  });
+
+  it('says when no menu toggle was found', () => {
+    const analysis = analyzeNavigationParity(phone(), { desktop, reached: [] });
+    expect(analysis.findings[0]?.description).toContain('no menu toggle was found');
+  });
+
+  it('is inconclusive when the menu could not be opened and destinations are missing, not otherwise', () => {
+    const refused = { desktop, reached: ['/'], notOpened: 'not classified as a UI control' };
+    expect(analyzeNavigationParity(phone(), refused).report).toMatchObject({
+      status: 'inconclusive',
+      reason: 'the menu was not opened: not classified as a UI control',
+    });
+    const allShown = { ...refused, reached: ['/', '/pricing'] };
+    expect(analyzeNavigationParity(phone(), allShown).report.status).toBe('passed');
+  });
+
+  it('does not apply without desktop links, and not on a capture that met an obstacle', () => {
+    expect(analyzeNavigationParity(phone(), { desktop: [], reached: [] }).report.status).toBe(
+      'not-applicable',
+    );
+    expect(analyzeNavigationParity(blocked, { desktop, reached: [] }).report.status).toBe('inconclusive');
+  });
+});
+
+describe('landscape', () => {
+  it('names an overflow in landscape by the element, and passes a page that fits', () => {
+    const turned = phone({
+      viewportWidth: 780,
+      documentWidth: 1108,
+      overflow: [{ selector: 'div.strip', tag: 'div', right: 1108, width: 1100, cause: 'width' }],
+    });
+    const analysis = analyzeLandscape(turned);
+    expect(analysis.findings.map((f) => f.title)).toEqual([
+      'In landscape, the page scrolls sideways: div.strip is wider than the screen',
+    ]);
+    expect(analysis.report.measurements?.[0]).toMatchObject({ name: 'horizontal overflow', value: 328 });
+    expect(analyzeLandscape(phone({ viewportWidth: 780, documentWidth: 780 })).report.status).toBe('passed');
   });
 });
