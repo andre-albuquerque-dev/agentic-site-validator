@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loja de canecas: contato</title>
+    <style>
+      [hidden] {
+        display: none;
+      }
+      .suggest:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      The dom agent's stage 7c defects. Hidden until a control opens them: a
+      menu with an icon-only link and two links named alike, and a tab panel
+      with a list of cards whose buttons have no name. Typed into: a search
+      field whose suggestions are not announced, and whose aria-owns names a
+      list that stays hidden. Read by markup only: a form with a placeholder for a
+      label, a tooltip for a label, an asterisk without required, and personal fields that do not say
+      what they ask for. The form must never be sent.
+    -->
+    <header>
+      <nav>
+        <button id="menu-button" aria-expanded="false" aria-controls="menu">Categorias</button>
+        <ul id="menu" hidden>
+          <li><a href="/canecas">Ver mais</a></li>
+          <li><a href="/xicaras">Ver mais</a></li>
+          <li>
+            <a href="/carrinho"
+              ><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" /></svg
+            ></a>
+          </li>
+        </ul>
+      </nav>
+      <search>
+        <input
+          id="q"
+          type="search"
+          aria-label="Buscar produtos"
+          autocomplete="off"
+          aria-owns="suggest-list"
+        />
+        <ul class="suggest"></ul>
+        <div id="suggest-list" hidden></div>
+      </search>
+    </header>
+    <main>
+      <h1>Fale conosco</h1>
+      <div role="tablist">
+        <button role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1">Loja</button>
+        <button role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2">Favoritos</button>
+      </div>
+      <section role="tabpanel" id="panel-1" aria-labelledby="tab-1"><p>Seg a sex, 9h às 18h.</p></section>
+      <section role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+        <ul class="favs">
+          <li class="fav">
+            <h3>Caneca azul</h3>
+            <button class="remove">
+              <svg width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
+          </li>
+          <li class="fav">
+            <h3>Caneca verde</h3>
+            <button class="remove">
+              <svg width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
+          </li>
+          <li class="fav">
+            <h3>Xícara branca</h3>
+            <button class="remove">
+              <svg width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
+          </li>
+        </ul>
+      </section>
+      <form action="/never-submitted" method="post">
+        <input name="nome" placeholder="Seu nome" />
+        <label for="email">E-mail *</label>
+        <input id="email" name="email" type="text" />
+        <label for="tel">Telefone</label>
+        <input id="tel" name="tel" type="tel" autocomplete="tel" required />
+        <label for="cep">CEP</label>
+        <input id="cep" name="cep" />
+        <input name="cupom" title="Cupom de desconto" />
+        <label for="msg">Mensagem</label>
+        <textarea id="msg" name="msg"></textarea>
+        <button type="submit">Enviar</button>
+      </form>
+    </main>
+    <script>
+      const button = document.getElementById('menu-button');
+      const menu = document.getElementById('menu');
+      const toggle = (open) => {
+        menu.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+      };
+      button.addEventListener('click', () => toggle(menu.hidden));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') toggle(false);
+      });
+      for (const tab of document.querySelectorAll('[role="tab"]')) {
+        tab.addEventListener('click', () => {
+          for (const other of document.querySelectorAll('[role="tab"]')) {
+            const selected = other === tab;
+            other.setAttribute('aria-selected', String(selected));
+            document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+          }
+        });
+      }
+      const q = document.getElementById('q');
+      const list = document.querySelector('.suggest');
+      q.addEventListener('input', () => {
+        list.innerHTML = q.value
+          ? ['caneca', 'xícara'].map((p) => `<li><a href="/busca/${p}">${q.value} ${p}</a></li>`).join('')
+          : '';
+      });
+      document.querySelector('form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.title = 'SENT';
+      });
+    </script>
+  </body>
+</html>

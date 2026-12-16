@@ -37,6 +37,8 @@ export interface FinishArgs {
   signals?: PageSignals;
   /** The safe actions taken after the page settled, with where the recording stood before them. */
   interactions?: Capture['interactions'];
+  /** What the interactions opened (capture/opened.ts), with the caps its reading reached. */
+  opened?: { opened?: Capture['opened']; capsReached: string[] };
   /** The hosts the egress proxy refused so far (BrowserPool.refusals), to say why a request to one failed. */
   refusals?: readonly { host: string; reason: string }[];
 }
@@ -129,9 +131,10 @@ class PageRecording implements PageRecorder {
 
   async finish(
     session: BrowserSession,
-    { id, url, response, signals, interactions, refusals = [] }: FinishArgs,
+    { id, url, response, signals, interactions, opened, refusals = [] }: FinishArgs,
   ): Promise<Capture> {
     const page = this.#page;
+    const openedFacts = this.#opened(opened);
     // The page's requests so far. Taking the full-page screenshot resizes the
     // viewport, and Chromium then asks again for images it could not load or
     // may not store: the tool's requests, not the page's.
@@ -183,6 +186,7 @@ class PageRecording implements PageRecorder {
       ...optional({ privacy: await this.#privacy(), scripts: scripts?.scripts }),
       capsReached: [...this.#caps],
       ...optional({ screenshot, interactions }),
+      ...openedFacts,
     };
   }
 
@@ -212,6 +216,13 @@ class PageRecording implements PageRecorder {
       this.#caps.add(`visual: ${errorMessage(error).split('\n')[0] ?? ''}`);
       return undefined;
     }
+  }
+
+  /** What the interactions opened, keeping the caps its reading reached. */
+  #opened(read: FinishArgs['opened']): Pick<Capture, 'opened'> {
+    if (!read) return {};
+    for (const cap of read.capsReached) this.#caps.add(cap);
+    return read.opened ? { opened: read.opened } : {};
   }
 
   /** The dom agent's facts, on captures A and B only. */

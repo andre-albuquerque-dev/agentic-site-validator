@@ -18,9 +18,12 @@ import { runProbeWith } from './in-page-layout.ts';
 import {
   DOCUMENT_HELPERS,
   DOM_HELPERS,
+  FORM_HELPERS,
   INTERACTIVE_SELECTOR,
   readDocument,
+  readForms,
   readInventory,
+  type Inventory,
   type InventoryElement,
   type RepeatedGroup,
 } from './in-page-dom.ts';
@@ -173,6 +176,7 @@ function defined<T extends Record<string, unknown>>(values: T): Partial<T> {
 export interface TestabilityReading {
   testability: NonNullable<Capture['testability']>;
   document: NonNullable<Capture['document']>;
+  forms: NonNullable<Capture['forms']>;
   capsReached: string[];
 }
 
@@ -209,31 +213,29 @@ export async function textFacts(
   return { serverTextChars: textChars(html), renderedTextChars: rendered };
 }
 
-/** Reads the inventory and the document, and tries each element's locators. */
-export async function measureTestability(
+/**
+ * The shown interactive elements, each with the best locator that finds only
+ * it, until `deadline`; with `seen`, only the ones not shown before
+ * (in-page-dom.ts, markShown). Returns the inventory and the elements tried.
+ */
+export async function testInventory(
   page: Page,
-  response: Response | null = null,
-  now: () => number = Date.now,
-): Promise<TestabilityReading> {
-  const caps: string[] = [];
+  { deadline, now = Date.now, seen, max = CAPTURE_LIMITS.interactive }: InventoryOptions,
+): Promise<{ inventory: Inventory; elements: TestedElement[]; timedOut: boolean }> {
   const inventory = await runProbeWith(page, DOM_HELPERS, readInventory, {
     interactive: INTERACTIVE_SELECTOR,
-    max: CAPTURE_LIMITS.interactive,
+    max,
     maxGroups: CAPTURE_LIMITS.groups,
     maxIds: CAPTURE_LIMITS.duplicateIds,
     textMax: CAPTURE_LIMITS.text,
     generated: GENERATED_ID.source,
     key: KEY,
+    ...(seen ? { seen } : {}),
   });
-  if (inventory.total > CAPTURE_LIMITS.interactive) caps.push('testability: interactive');
-  const started = now();
   const elements: TestedElement[] = [];
   try {
     for (let i = 0; i < inventory.elements.length; i += AT_ONCE) {
-      if (now() - started > BUDGET_MS) {
-        caps.push('testability: time');
-        break;
-      }
+      if (now() > deadline) return { inventory, elements, timedOut: true };
       const batch = inventory.elements.slice(i, i + AT_ONCE);
       elements.push(
         ...(await Promise.all(batch.map((el, j) => testElement(page, el, i + j, inventory.groups)))),
@@ -244,6 +246,31 @@ export async function measureTestability(
       .evaluate((key) => Reflect.deleteProperty(globalThis, Symbol.for(key)), KEY)
       .catch(() => undefined);
   }
+  return { inventory, elements, timedOut: false };
+}
+
+interface InventoryOptions {
+  deadline: number;
+  now?: () => number;
+  seen?: string;
+  max?: number;
+}
+
+/** Reads the inventory, the document and the form fields, and tries each element's locators. */
+export async function measureTestability(
+  page: Page,
+  response: Response | null = null,
+  now: () => number = Date.now,
+): Promise<TestabilityReading> {
+  const caps: string[] = [];
+  const { inventory, elements, timedOut } = await testInventory(page, { deadline: now() + BUDGET_MS, now });
+  if (inventory.total > CAPTURE_LIMITS.interactive) caps.push('testability: interactive');
+  if (timedOut) caps.push('testability: time');
+  const forms = await runProbeWith(page, FORM_HELPERS, readForms, {
+    max: CAPTURE_LIMITS.formFields,
+    textMax: CAPTURE_LIMITS.text,
+  });
+  if (forms.total > CAPTURE_LIMITS.formFields) caps.push('forms: fields');
   const document = await runProbeWith(page, DOCUMENT_HELPERS, readDocument, {
     textMax: CAPTURE_LIMITS.text,
     maxHeadings: CAPTURE_LIMITS.headings,
@@ -261,6 +288,7 @@ export async function measureTestability(
       duplicateIdsTotal: inventory.duplicateIdsTotal,
     },
     document: { ...document, ...(await textFacts(page, response)) },
+    forms,
     capsReached: caps,
   };
 }
