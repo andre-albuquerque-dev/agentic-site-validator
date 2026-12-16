@@ -73,6 +73,8 @@ export interface InventoryArgs {
   generated: string;
   /** The global key under which the elements are kept for testability.ts. */
   key: string;
+  /** The global key of the elements shown before (markShown): only the others are read, then marked. */
+  seen?: string;
 }
 
 export interface DomHelpers extends Helpers {
@@ -90,6 +92,7 @@ export interface DomHelpers extends Helpers {
   groupOf(item: Element, groups: FoundGroup[], max: number, h: DomHelpers): number;
   candidatesOf(element: Element, args: InventoryArgs, h: DomHelpers): InventoryElement;
   duplicateIds(max: number): { list: DuplicateId[]; total: number };
+  unseen(shown: Element[], key: string | undefined): Element[];
 }
 
 /** A list of repeated items while the probe reads it, with the element that holds them. */
@@ -272,6 +275,23 @@ export function candidatesOf(element: Element, args: InventoryArgs, h: DomHelper
   };
 }
 
+/** The elements not marked as seen under `key`, which are marked now; all of them without a key. */
+export function unseen(shown: Element[], key: string | undefined): Element[] {
+  if (key === undefined) return shown;
+  const seen = (globalThis as Record<symbol, WeakSet<Element> | undefined>)[Symbol.for(key)];
+  if (!seen) return shown;
+  const fresh = shown.filter((el) => !seen.has(el));
+  for (const el of fresh) seen.add(el);
+  return fresh;
+}
+
+/** Marks the shown interactive elements as seen, under `key`, before the interactions open anything. */
+export function markShown(args: { interactive: string; key: string }, h: DomHelpers): void {
+  const seen = new WeakSet<Element>();
+  for (const el of document.querySelectorAll(args.interactive)) if (h.isShown(el)) seen.add(el);
+  (globalThis as Record<symbol, unknown>)[Symbol.for(args.key)] = seen;
+}
+
 /** Ids that more than one element has, and whether anything refers to them. */
 export function duplicateIds(max: number): { list: DuplicateId[]; total: number } {
   const counts = new Map<string, number>();
@@ -308,7 +328,10 @@ const INTERACTIVE =
  */
 export function readInventory(args: InventoryArgs & { interactive: string }, h: DomHelpers): Inventory {
   const all = [...document.querySelectorAll(args.interactive)];
-  const shown = all.filter((el) => h.isShown(el));
+  const shown = h.unseen(
+    all.filter((el) => h.isShown(el)),
+    args.seen,
+  );
   const kept = shown.slice(0, args.max);
   (globalThis as Record<symbol, unknown>)[Symbol.for(args.key)] = kept;
   const groups: FoundGroup[] = [];
@@ -352,6 +375,7 @@ export const DOM_HELPERS: DomHelpers = {
   groupOf,
   candidatesOf,
   duplicateIds,
+  unseen,
 };
 
 export const INTERACTIVE_SELECTOR = INTERACTIVE;
@@ -467,3 +491,112 @@ export function readDocument(args: DocumentArgs, h: DocumentHelpers): DocumentFa
 }
 
 export const DOCUMENT_HELPERS: DocumentHelpers = { ...DOM_HELPERS, typesOf, blockFacts };
+
+/** A shown form field, by its markup only (schemas/capture.ts, FormField). */
+export interface FormFieldFacts {
+  selector: string;
+  type: string;
+  name: string;
+  nameFrom: 'aria' | 'label' | 'title' | 'placeholder' | 'none';
+  autocomplete?: string;
+  required: boolean;
+  markedRequired: boolean;
+  hint: string;
+}
+
+export interface FormArgs {
+  max: number;
+  textMax: number;
+}
+
+/** Where a field's accessible name comes from, in accname's order. */
+function nameSource(field: Element, h: DomHelpers): FormFieldFacts['nameFrom'] {
+  const has = (s: string | null | undefined) => (s ?? '').trim() !== '';
+  const ids = field.getAttribute('aria-labelledby')?.trim().split(/\s+/) ?? [];
+  const byIds = ids.some((id) => has(document.getElementById(id)?.textContent));
+  if (byIds || has(field.getAttribute('aria-label'))) return 'aria';
+  if (has(h.labelOf(field))) return 'label';
+  if (has(field.getAttribute('title'))) return 'title';
+  return has(field.getAttribute('placeholder')) ? 'placeholder' : 'none';
+}
+
+/** A field's facts: never its value. */
+function formField(el: Element, args: FormArgs, h: FormHelpers): FormFieldFacts {
+  const clip = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, args.textMax);
+  const name = clip(h.nameOf(el, h));
+  const label = h.labelOf(el) ?? '';
+  const autocomplete = el.getAttribute('autocomplete')?.trim();
+  const attr = (a: string) => el.getAttribute(a) ?? '';
+  return {
+    selector: h.selectorOf(el),
+    type: el instanceof HTMLInputElement ? el.type : el.tagName.toLowerCase(),
+    name,
+    nameFrom: h.nameSource(el, h),
+    ...(autocomplete ? { autocomplete: clip(autocomplete).slice(0, 100) } : {}),
+    required: el.hasAttribute('required') || attr('aria-required') === 'true',
+    markedRequired: /\*|\b(required|obrigat[óo]ri[oa]|obligatori[oa])\b/i.test(`${label} ${name}`),
+    hint: clip([attr('name'), el.id, label, attr('placeholder')].join(' ').toLowerCase()),
+  };
+}
+
+type FormHelpers = DomHelpers & { nameSource: typeof nameSource; formField: typeof formField };
+
+/** The shown text fields, selects and text areas; search fields are the search scenario's. */
+export function readForms(args: FormArgs, h: FormHelpers): { fields: FormFieldFacts[]; total: number } {
+  const skip = /^(hidden|submit|button|reset|image|checkbox|radio|range|color|file|search)$/;
+  const shown = [...document.querySelectorAll('input, select, textarea')].filter(
+    (el) =>
+      !(el instanceof HTMLInputElement && skip.test(el.type)) &&
+      el.getAttribute('role') !== 'searchbox' &&
+      h.isShown(el),
+  );
+  return { fields: shown.slice(0, args.max).map((el) => h.formField(el, args, h)), total: shown.length };
+}
+
+export const FORM_HELPERS: FormHelpers = { ...DOM_HELPERS, nameSource, formField };
+
+/** The search field as the typed term left it (schemas/capture.ts, OpenedFacts). */
+export interface SearchState {
+  selector: string;
+  role?: string;
+  name: string;
+  expanded?: string;
+  controlsShown: boolean;
+  options: number;
+}
+
+/** The focused search field, or the first shown one, with what it tells assistive technology. */
+type SearchHelpers = DomHelpers & { popupOf: typeof popupOf };
+
+export function readSearchState(
+  args: { fields: string; textMax: number },
+  h: SearchHelpers,
+): SearchState | null {
+  const active = document.activeElement;
+  const field =
+    active?.matches(args.fields) === true
+      ? active
+      : [...document.querySelectorAll(args.fields)].find((el) => h.isShown(el));
+  if (!field) return null;
+  const role = h.roleOf(field, h);
+  const expanded = field.getAttribute('aria-expanded');
+  return {
+    selector: h.selectorOf(field),
+    ...(role ? { role } : {}),
+    name: h.nameOf(field, h).replace(/\s+/g, ' ').trim().slice(0, args.textMax),
+    ...(expanded === null ? {} : { expanded: expanded.slice(0, 10) }),
+    ...h.popupOf(field, h),
+  };
+}
+
+/** Whether the element a field's `aria-controls` or `aria-owns` names shows, and its options. */
+export function popupOf(field: Element, h: DomHelpers): { controlsShown: boolean; options: number } {
+  const ref = (field.getAttribute('aria-controls') ?? field.getAttribute('aria-owns') ?? '')
+    .trim()
+    .split(/\s+/)[0];
+  const popup = ref ? document.getElementById(ref) : null;
+  if (popup === null || !h.isShown(popup)) return { controlsShown: false, options: 0 };
+  return { controlsShown: true, options: popup.querySelectorAll('[role="option"]').length };
+}
+
+export const SEARCH_HELPERS: SearchHelpers = { ...DOM_HELPERS, popupOf };

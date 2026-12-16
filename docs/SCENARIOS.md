@@ -59,10 +59,10 @@ Reconnaissance records each signal with the evidence that produced it.
 | `dom.core` | Always | Structure, semantics, accessibility tree, testability inventory and selector suggestions | `passive` |
 | `dom.seo` | Always | Title, meta description, canonical link, heading outline, `lang`, `hreflang`, robots meta tag and structured data validity | `passive` |
 | `dom.forms` | Forms | Labels, input types, `autocomplete`, required-field markup and a test ID for every field and button, without typing or submitting | `passive` |
-| `dom.dynamic-content` | Menus, tabs, accordions or dialogs | Inventories the elements that appear only after interaction and includes them in the suggestions | `interactive` |
+| `dom.dynamic-content` | Menus, tabs, accordions or dialogs | Inventories the elements that show only after the safe interactions of capture I, read while each state is open, and includes them in the suggestions | `interactive` |
 | `dom.repeated-items` | Lists of similar items, such as product cards | Suggests one stable test ID pattern per item instead of position-based selectors | `passive` |
 | `dom.in-page-links` | Links to fragments (`#section`) | Checks that every fragment points to an existing element | `passive` |
-| `dom.search` | Search | Types both terms in the shared desktop context and audits the search field and its suggestion list: accessible name, the combobox pattern, keyboard support and test IDs | `search` |
+| `dom.search` | Search | Reads the search field while capture I's term is in it, and audits its suggestions against the combobox pattern; their locators join `dom.dynamic-content` | `search` |
 
 ### `console`
 

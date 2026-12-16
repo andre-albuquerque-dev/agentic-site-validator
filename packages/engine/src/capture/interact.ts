@@ -6,6 +6,7 @@
  * links, submits and purchases with the reason, and types only into a real
  * search field, never pressing Enter.
  */
+import type { Locator } from 'playwright';
 import type { BrowserSession } from '../browser/session.ts';
 import { SafeActionExecutor, type ActionRecord, type TermCounter } from '../scenarios/executor.ts';
 
@@ -25,30 +26,44 @@ const CONTROLS = [
 /** Search fields the executor may type into, once its classifier agrees. */
 export const SEARCH_FIELDS = 'input[type="search"], [role="searchbox"], input[role="combobox"]';
 
+/** What a recording reads while the interactions run: it only reads, never acts. */
+export interface InteractHooks {
+  /** Before the typing begins, so a recording can mark where it stands. */
+  beforeSearch?: () => void;
+  /** After a control opened something, before it is closed again. */
+  afterControl?: (control: Locator) => Promise<void>;
+  /** While the term is in the field, after the search answered or paused. */
+  afterSearch?: (term: string) => Promise<void>;
+  /** The run's search terms (ADR-0011). */
+  terms?: TermCounter | undefined;
+}
+
 /**
  * Clicks the page's first visible controls, then types one term into its
- * search field; `beforeSearch` lets a recording mark where the typing began,
- * and `terms` counts the run's search terms (ADR-0011).
+ * search field; the hooks read the page between the actions.
  */
 export async function interact(
   session: BrowserSession,
-  { beforeSearch, terms }: { beforeSearch?: () => void; terms?: TermCounter | undefined } = {},
+  { beforeSearch, afterControl, afterSearch, terms }: InteractHooks = {},
 ): Promise<ActionRecord[]> {
   const { page } = session;
   const executor = new SafeActionExecutor(session, terms ? { runTerms: terms } : {});
   const controls = page.locator(CONTROLS).filter({ visible: true });
   const count = Math.min(await controls.count(), MAX_SMOKE_CONTROLS);
   for (let i = 0; i < count; i++) {
-    const { outcome } = await executor.click(controls.nth(i));
+    const control = controls.nth(i);
+    const { outcome } = await executor.click(control);
     if (outcome !== 'done') continue;
     await executor.wait(SETTLE_MS);
+    await afterControl?.(control);
     // Close what the control opened, so it does not cover the next one.
     await executor.pressEscape();
   }
   const search = page.locator(SEARCH_FIELDS).filter({ visible: true }).first();
   if ((await search.count()) > 0) {
     beforeSearch?.();
-    await executor.typeSearch(search, await page.evaluate(pickTerm));
+    const term = await page.evaluate(pickTerm);
+    await executor.typeSearch(search, term, afterSearch ? () => afterSearch(term) : undefined);
     await executor.wait(SETTLE_MS);
   }
   return [...executor.actions];

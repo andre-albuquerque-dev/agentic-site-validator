@@ -592,6 +592,99 @@ export const CHECKS: readonly CheckDefinition[] = [
     devices: 'desktop',
   },
   {
+    id: 'dom.visible-labels',
+    agentId: 'dom',
+    scenarioId: 'dom.forms',
+    verifies: 'Every shown form field has a label, not only a placeholder or a tooltip',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'a placeholder disappears as the person types and a title shows only on hover, so neither replaces a label (forms-audit)',
+      reference: {
+        source: 'W3C WAI Forms Tutorial',
+        clause: 'Labeling Controls',
+        url: 'https://www.w3.org/WAI/tutorials/forms/labels/',
+      },
+    },
+    quality: { characteristic: 'interaction capability', subcharacteristic: 'self-descriptiveness' },
+    severity: 'minor',
+    devices: 'desktop',
+  },
+  {
+    id: 'dom.required-fields',
+    agentId: 'dom',
+    scenarioId: 'dom.forms',
+    verifies: 'A field its label marks as required is required in its markup too',
+    oracle: {
+      kind: 'standard',
+      rule: 'information conveyed through presentation can be programmatically determined',
+      reference: {
+        source: 'WCAG 2.2',
+        clause: '1.3.1',
+        url: 'https://www.w3.org/TR/WCAG22/#info-and-relationships',
+      },
+    },
+    quality: { characteristic: 'interaction capability', subcharacteristic: 'inclusivity' },
+    severity: 'minor',
+    devices: 'desktop',
+  },
+  {
+    id: 'dom.input-purpose',
+    agentId: 'dom',
+    scenarioId: 'dom.forms',
+    verifies:
+      'A field that asks for an email, a phone, a name or an address says so with its type and autocomplete',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'fields about the user identify their purpose with autocomplete tokens, so browsers can fill them and phones show the right keyboard',
+      reference: {
+        source: 'WCAG 2.2',
+        clause: '1.3.5',
+        url: 'https://www.w3.org/TR/WCAG22/#identify-input-purpose',
+      },
+    },
+    quality: { characteristic: 'interaction capability', subcharacteristic: 'operability' },
+    severity: 'minor',
+    devices: 'desktop',
+  },
+  {
+    id: 'dom.dynamic-locators',
+    agentId: 'dom',
+    scenarioId: 'dom.dynamic-content',
+    verifies:
+      'The controls that show only after a menu, tab, accordion or search opens can be found by a resilient locator',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'tests find elements by role and name or by a test ID, not by structure (testability-selectors)',
+      reference: {
+        source: 'Playwright',
+        clause: 'Best practices',
+        url: 'https://playwright.dev/docs/best-practices',
+      },
+    },
+    quality: { characteristic: 'maintainability', subcharacteristic: 'testability' },
+    severity: 'info',
+    devices: 'desktop',
+  },
+  {
+    id: 'dom.search-suggestions',
+    agentId: 'dom',
+    scenarioId: 'dom.search',
+    verifies:
+      'A search field that shows suggestions as the person types tells assistive technology they are there',
+    oracle: {
+      kind: 'standard',
+      rule: 'a field that controls a popup of suggestions has the combobox role, aria-expanded and aria-controls',
+      reference: {
+        source: 'WAI-ARIA APG',
+        clause: 'Combobox Pattern',
+        url: 'https://www.w3.org/WAI/ARIA/apg/patterns/combobox/',
+      },
+    },
+    quality: { characteristic: 'interaction capability', subcharacteristic: 'inclusivity' },
+    severity: 'major',
+    devices: 'desktop',
+  },
+  {
     id: 'console.no-errors',
     agentId: 'console',
     scenarioId: 'console.core',

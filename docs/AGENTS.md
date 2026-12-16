@@ -163,7 +163,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Troubleshooting:** tries every locator it would suggest with Playwright's own engine on capture A, and keeps only those that find exactly their element; confirms each defect on capture B, the reload, so a locator found on both survives one. Trusts Playwright's ARIA snapshot over its own reading of a name, and never suggests a test ID that another element would share.
 
-**Scenarios:** `dom.core` and `dom.seo` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items`, `dom.in-page-links` and `dom.search` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting.
+**Scenarios:** `dom.core` and `dom.seo` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items`, `dom.in-page-links` and `dom.search` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting. Dynamic content and search read capture I, where the safe interactions already ran: the agent opens no session and types no term of its own.
 
 **Skills:** `testability-selectors`, `semantic-html-aria`, `search-visibility` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
 

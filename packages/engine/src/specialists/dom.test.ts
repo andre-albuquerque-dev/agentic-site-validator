@@ -3,6 +3,8 @@
  * every seeded element without a stable locator gets a suggestion, every
  * locator it reports finds exactly one element, the SEO defects are found and
  * confirmed on the reload, and the clean twin, traps included, gives nothing.
+ * Stage 7c: forms read by markup, and what capture I's safe interactions
+ * opened, never sending the form.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
@@ -147,14 +149,59 @@ describe('the dom agent', { timeout: 120_000 }, () => {
     );
   });
 
-  it('lists the scenarios that come with stage 7c as skipped', async () => {
-    const result = await runDom('/dom-clean.html', ['dom.seo', 'dom.forms', 'dom.search']);
+  const INTERACTIVE = ['dom.forms', 'dom.dynamic-content', 'dom.search'];
+  const sent = () => site.hits.filter((h) => h.path === '/never-submitted').length;
+
+  it('reads forms by their markup, and what the safe interactions open, without sending the form', async () => {
+    const before = loads('/dom-interactive-defects.html');
+    const result = await runDom('/dom-interactive-defects.html', INTERACTIVE);
+
+    expect(statusOf(result)).toEqual({
+      'dom.visible-labels': 'review',
+      'dom.required-fields': 'failed',
+      'dom.input-purpose': 'review',
+      'dom.dynamic-locators': 'review',
+      'dom.search-suggestions': 'failed',
+    });
+    expect(titles(result)).toEqual([
+      'dom.visible-labels: confirmed: The field "Seu nome" has only a placeholder for a label: body > main > form > input:nth-of-type(1)',
+      'dom.visible-labels: confirmed: The field "Cupom de desconto" has only a tooltip for a label: body > main > form > input:nth-of-type(5)',
+      'dom.required-fields: confirmed: The field "E-mail *" is marked required only by its look: #email',
+      'dom.input-purpose: confirmed: The field "Seu nome" does not say it asks for a full name: body > main > form > input:nth-of-type(1)',
+      'dom.input-purpose: confirmed: The field "E-mail *" does not say it asks for an email address: #email',
+      'dom.input-purpose: confirmed: The field "CEP" does not say it asks for a postal code: #cep',
+      // The menu's links show only once its button opens it, and the tab's button once its tab does.
+      'dom.dynamic-locators: confirmed: No resilient locator for the link "Ver mais": #menu > li:nth-of-type(1) > a',
+      'dom.dynamic-locators: confirmed: No resilient locator for the link "Ver mais": #menu > li:nth-of-type(2) > a',
+      'dom.dynamic-locators: confirmed: No resilient locator for the link without a name: #menu > li:nth-of-type(3) > a',
+      'dom.dynamic-locators: confirmed: No resilient locator for the button without a name: #panel-2 > ul.favs > li.fav:nth-of-type(1) > button.remove',
+      'dom.dynamic-locators: confirmed: No resilient locator for the button without a name: #panel-2 > ul.favs > li.fav:nth-of-type(2) > button.remove',
+      'dom.search-suggestions: confirmed: The search field "Buscar produtos" shows suggestions screen readers are not told about: #q',
+    ]);
+    // The menu's three links, the three cards' buttons and the two suggestions; findings stop at five a check.
+    expect(result.metrics).toMatchObject({ 'dom.unlabeled-fields': 2, 'dom.dynamic-elements': 8 });
+    expect(result.coverage.scenariosRun).toEqual(INTERACTIVE);
+    // Capture A, capture I, and the reload and the replay that confirm: no session of its own.
+    expect(loads('/dom-interactive-defects.html') - before).toBe(4);
+    expect(sent()).toBe(0);
+  });
+
+  it('reports nothing on the interactive clean twin, without a reload or a replay', async () => {
+    const before = loads('/dom-interactive-clean.html');
+    const result = await runDom('/dom-interactive-clean.html', INTERACTIVE);
+    expect(result.findings).toEqual([]);
+    expect(new Set(result.checks.map((c) => c.status))).toEqual(new Set(['passed']));
+    expect(result.metrics).toMatchObject({ 'dom.unlabeled-fields': 0, 'dom.dynamic-elements': 4 });
+    // Capture A and capture I, which console's smoke test reads too.
+    expect(loads('/dom-interactive-clean.html') - before).toBe(2);
+    expect(sent()).toBe(0);
+  });
+
+  it('skips a scenario that is not its own', async () => {
+    const result = await runDom('/dom-clean.html', ['dom.seo', 'visual.search']);
     expect(result.coverage).toMatchObject({
       scenariosRun: ['dom.seo'],
-      scenariosSkipped: [
-        { id: 'dom.forms', reason: 'this version of the dom agent does not run it yet (stage 7c)' },
-        { id: 'dom.search', reason: 'this version of the dom agent does not run it yet (stage 7c)' },
-      ],
+      scenariosSkipped: [{ id: 'visual.search', reason: 'not a dom scenario' }],
     });
   });
 });

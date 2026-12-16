@@ -60,6 +60,11 @@ export const CAPTURE_LIMITS = {
   fragmentLinks: 50,
   /** axe rules that failed. */
   axeRules: 50,
+  /** Shown form fields: text inputs, selects and text areas. */
+  formFields: 50,
+  /** States a control opened during the interactions, and the elements that showed in them. */
+  openedStates: 10,
+  openedElements: 60,
 } as const;
 
 /**
@@ -351,6 +356,60 @@ const DocumentFacts = z.strictObject({
 });
 
 /**
+ * A shown form field, by its markup only: never its value (forms-audit).
+ * `nameFrom` says where its accessible name comes from; `hint` joins its
+ * `name` and `id` attributes and its label, to tell what it asks for.
+ */
+const FormField = z.strictObject({
+  selector: Text,
+  /** The input's `type`, or the tag of a select or text area. */
+  type: z.string().max(30),
+  name: Text,
+  nameFrom: z.enum(['aria', 'label', 'title', 'placeholder', 'none']),
+  autocomplete: z.string().max(100).optional(),
+  /** `required` or `aria-required="true"`. */
+  required: z.boolean(),
+  /** Its label marks it required, with an asterisk or the word. */
+  markedRequired: z.boolean(),
+  hint: Text,
+});
+
+const FormFacts = z.strictObject({
+  fields: z.array(FormField).max(CAPTURE_LIMITS.formFields),
+  /** Shown fields, before the cap. */
+  total: z.int().nonnegative(),
+});
+
+/**
+ * What the interactions of captures I and R opened (capture/opened.ts): for
+ * each state a control or the typed term showed, the interactive elements
+ * that were not shown before, with their locators; and the search field as
+ * the typed term left it.
+ */
+const OpenedFacts = z.strictObject({
+  states: z
+    .array(
+      z.strictObject({ label: Text, elements: z.array(TestedElement).max(CAPTURE_LIMITS.openedElements) }),
+    )
+    .max(CAPTURE_LIMITS.openedStates),
+  search: z
+    .strictObject({
+      selector: Text,
+      role: z.string().max(30).optional(),
+      name: Text,
+      /** `aria-expanded` as written. */
+      expanded: z.string().max(10).optional(),
+      /** The element `aria-controls` or `aria-owns` names exists and shows. */
+      controlsShown: z.boolean(),
+      /** Options inside it, by `role="option"`. */
+      options: z.int().nonnegative(),
+      /** Interactive elements that showed while the term was typed: the suggestions. */
+      appeared: z.int().nonnegative(),
+    })
+    .optional(),
+});
+
+/**
  * axe-core's WCAG A and AA failures, one entry per rule, with the elements it
  * names; `incomplete` counts the rules axe could not decide, for manual review.
  */
@@ -466,6 +525,10 @@ export const Capture = z.strictObject({
   document: DocumentFacts.optional(),
   /** axe-core's WCAG A and AA failures; captures A and B, from stage 7b. */
   axe: AxeFacts.optional(),
+  /** The page's form fields; captures A and B, from stage 7c. */
+  forms: FormFacts.optional(),
+  /** What the safe interactions opened; captures I and R, from stage 7c. */
+  opened: OpenedFacts.optional(),
   timing: z.strictObject({
     /** From the start of the navigation, redirects included, to the first byte of the page (web.dev, TTFB). */
     timeToFirstByteMs: z.number().optional(),

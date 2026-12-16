@@ -28,6 +28,7 @@ import { SafeActionExecutor, type TermCounter } from '../scenarios/executor.ts';
 import { runProbeWith } from './in-page-layout.ts';
 import { VISUAL_HELPERS, type VisualHelpers } from './in-page-visual.ts';
 import { interact } from './interact.ts';
+import { OpenedReader } from './opened.ts';
 import { measureLayout } from './layout.ts';
 import { LoadsStoppedError, type LoadOutcome, type TargetLoads } from './politeness.ts';
 import { recordPage } from './record.ts';
@@ -233,10 +234,14 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
         const refusals = pool.refusals;
         if (id !== 'I' && id !== 'R') return recorder.finish(session, { id, url, response, refusals });
         const mark = recorder.mark();
+        const opened = new OpenedReader(session.page);
+        await opened.start();
         const actions = await interact(session, {
           beforeSearch: () => {
             recorder.markPhase('search');
           },
+          afterControl: (control) => opened.afterControl(control),
+          afterSearch: (term) => opened.afterSearch(term),
           terms,
         });
         return recorder.finish(session, {
@@ -245,6 +250,7 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
           response,
           refusals,
           interactions: { actions, ...mark },
+          opened: await opened.end(),
         });
       },
       signal,

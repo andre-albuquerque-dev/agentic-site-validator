@@ -14,7 +14,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 4 | Browser layer and fixture site | Done |
 | 5 | `console` and `network` agents | Done |
 | 6 | `visual` and `responsive` agents | Done |
-| 7 | `dom` agent | In progress |
+| 7 | `dom` agent | Done |
 | 8 | `performance` agent | Planned |
 | 9 | Optional Claude layer and skills | Planned |
 | 10 | `judge` agent | Planned |
@@ -149,7 +149,7 @@ Delivered in three pull requests:
 |---|---|
 | 7a | The `dom` agent over capture A, confirmed on B: accessible names, unique ids and testable locators with a suggestion for each weak element (`dom.core`), one test ID pattern per list (`dom.repeated-items`), links to missing targets (`dom.in-page-links`), and language, title, heading outline, JSON-LD and search metadata (`dom.seo`) |
 | 7b | axe-core 4.14 on captures A and B, WCAG A and AA rules only, the ones other checks judge turned off (`dom.automated-accessibility`); what `search-visibility` reads at no extra request: Open Graph share previews and content that only scripts render. `robots.txt` is not read: it would take a request of its own, and blocking an AI crawler is the owner's choice |
-| 7c | Forms without typing or submitting (`dom.forms`), the elements that appear after the safe interactions (`dom.dynamic-content`), and the search field (`dom.search`), sharing the `visual` desktop search session |
+| 7c | Forms read by their markup, never typed into or sent (`dom.forms`: labels, required markup, input purpose); the controls that show only after the safe interactions (`dom.dynamic-content`) and the search field's suggestions (`dom.search`), read during capture I's interactions, which `console` shares: no session or search term of the agent's own |
 
 **Accepted when:** every seeded element without a stable locator gets a suggestion, each suggested Playwright locator resolves to exactly one element on the fixture page, and the testability score matches the fixture's expected value. Forms are audited without typing or submitting, and repeated items get one test ID pattern.
 
