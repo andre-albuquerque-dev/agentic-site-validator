@@ -49,6 +49,15 @@ export const CAPTURE_LIMITS = {
   prices: 60,
   /** Links in the page's navigation. */
   navigation: 100,
+  /** Lists of repeated items, such as product cards (testability-selectors). */
+  groups: 20,
+  /** Ids that more than one element has. */
+  duplicateIds: 20,
+  headings: 100,
+  /** JSON-LD blocks. */
+  structuredData: 20,
+  /** Links within the page whose target is missing, and hreflang alternates. */
+  fragmentLinks: 50,
 } as const;
 
 /**
@@ -274,6 +283,66 @@ const VisualFacts = z.strictObject({
   lang: Text.optional(),
 });
 
+/**
+ * An interactive element and the best locator that finds exactly it, tried
+ * with Playwright's own engine. `weakness` says why there is no resilient
+ * one: no accessible name, a name others share, or a name holding content
+ * that changes, such as a price.
+ */
+const TestedElement = z.strictObject({
+  tag: z.string(),
+  selector: Text,
+  role: z.string().optional(),
+  name: Text,
+  landmark: z.string().optional(),
+  /** The list it belongs to, as an index into `groups`. */
+  group: z.int().nonnegative().optional(),
+  itemText: Text.optional(),
+  testId: Text.optional(),
+  id: Text.optional(),
+  generatedId: z.literal(true).optional(),
+  /** Playwright code that finds exactly this element. */
+  locator: Text.optional(),
+  via: z.enum(['role', 'landmark', 'item', 'label', 'placeholder', 'testId', 'title', 'id']).optional(),
+  weakness: z.enum(['no-name', 'not-unique', 'volatile']).optional(),
+});
+
+const Testability = z.strictObject({
+  elements: z.array(TestedElement).max(CAPTURE_LIMITS.interactive),
+  /** Shown interactive elements, before the cap. */
+  total: z.int().nonnegative(),
+  /** Elements whose locators were tried: fewer than `elements` allows when the time ran out. */
+  checked: z.int().nonnegative(),
+  /** Interactive elements not shown, such as a closed menu's links. */
+  hidden: z.int().nonnegative(),
+  groups: z
+    .array(z.strictObject({ selector: Text, count: z.int().positive(), testId: Text.optional() }))
+    .max(CAPTURE_LIMITS.groups),
+  duplicateIds: z
+    .array(z.strictObject({ id: Text, count: z.int().positive(), referenced: z.boolean() }))
+    .max(CAPTURE_LIMITS.duplicateIds),
+  duplicateIdsTotal: z.int().nonnegative(),
+});
+
+const DocumentFacts = z.strictObject({
+  lang: Text.optional(),
+  title: Text.optional(),
+  description: Text.optional(),
+  canonical: z.array(Text).max(CAPTURE_LIMITS.fragmentLinks),
+  robots: Text.optional(),
+  hreflang: z.array(z.strictObject({ lang: Text, href: Text })).max(CAPTURE_LIMITS.fragmentLinks),
+  headings: z
+    .array(z.strictObject({ level: z.int().min(1).max(9), text: Text }))
+    .max(CAPTURE_LIMITS.headings),
+  headingsTotal: z.int().nonnegative(),
+  /** Each JSON-LD block: whether it parses and the types it declares, never its content. */
+  structuredData: z
+    .array(z.strictObject({ valid: z.boolean(), types: z.array(Text).max(10), error: Text.optional() }))
+    .max(CAPTURE_LIMITS.structuredData),
+  missingTargets: z.array(z.strictObject({ to: Text, name: Text })).max(CAPTURE_LIMITS.fragmentLinks),
+  fragmentLinks: z.int().nonnegative(),
+});
+
 export const Capture = z.strictObject({
   /** `A` (reconnaissance), `B` (reproduction), `I` (interactions), `R` (interactions replayed) or `device:<id>`. */
   id: z.string().regex(/^(A|B|I|R|device:[a-z0-9-]+)$/),
@@ -361,6 +430,10 @@ export const Capture = z.strictObject({
     ...LayoutFacts,
   }),
   visual: VisualFacts.optional(),
+  /** What a test could find each interactive element by (testability-selectors); captures A and B, from stage 7. */
+  testability: Testability.optional(),
+  /** The document's metadata and outline (seo, semantic-html-aria); captures A and B, from stage 7. */
+  document: DocumentFacts.optional(),
   timing: z.strictObject({
     /** From the start of the navigation, redirects included, to the first byte of the page (web.dev, TTFB). */
     timeToFirstByteMs: z.number().optional(),

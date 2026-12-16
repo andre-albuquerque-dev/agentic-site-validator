@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title> </title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href="https://shop.example/mugs" />
+    <link rel="canonical" href="https://shop.example/mugs?ref=home" />
+    <link rel="alternate" hreflang="pt_BR" href="https://shop.example/pt/mugs" />
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "Product", "name": "Blue mug" /* price comes later */ }
+    </script>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@graph": [{ "@type": "Organization" }, { "@type": "WebSite" }] }
+    </script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .cards {
+        display: flex;
+        gap: 16px;
+      }
+      .menu[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/mugs">Mugs</a>
+        <!-- Trap: a menu whose items show an icon and text is a menu, not a list of cards. -->
+        <ul class="shortcuts">
+          <li class="shortcut">
+            <a href="/plates"><img src="assets/pixel.svg" alt="" width="16" height="16" /> Plates</a>
+          </li>
+          <li class="shortcut">
+            <a href="/bowls"><img src="assets/pixel.svg" alt="" width="16" height="16" /> Bowls</a>
+          </li>
+          <li class="shortcut">
+            <a href="/cups"><img src="assets/pixel.svg" alt="" width="16" height="16" /> Cups</a>
+          </li>
+        </ul>
+        <!-- Defect: an icon button without a name. -->
+        <button class="icon-search">
+          <svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" /></svg>
+        </button>
+        <!-- Trap: named by aria-labelledby. -->
+        <span id="cart-label">Cart</span>
+        <button aria-labelledby="cart-label">🛒</button>
+        <!-- Trap: a closed menu's links are not shown, so they are not counted. -->
+        <ul class="menu" hidden>
+          <li><a href="/plates">Plates</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <!-- Defects: two h1, then a skip from h1 to h3. -->
+      <h1>Mugs</h1>
+      <h1>Our mugs</h1>
+      <h3>Best sellers</h3>
+      <p>
+        Jump to <a href="#reviews">reviews</a>, to the <a href="#specs">specifications</a> or back to the
+        <a href="#top">top</a>. Trap: <a href="#/cart">a hash route</a> is not a fragment.
+      </p>
+      <!-- Defect: repeated cards whose buttons share a name and have no test ID. -->
+      <ul class="cards">
+        <li class="card">
+          <img src="assets/pixel.svg" alt="" width="40" height="40" />
+          <h4>Blue mug</h4>
+          <!-- Defect: a link named by its price, which changes. -->
+          <a href="/mugs/blue">R$ 19,90</a>
+          <button>Add to cart</button>
+        </li>
+        <li class="card">
+          <img src="assets/pixel.svg" alt="" width="40" height="40" />
+          <h4>Red mug</h4>
+          <a href="/mugs/red">R$ 21,90</a>
+          <button>Add to cart</button>
+        </li>
+        <li class="card">
+          <img src="assets/pixel.svg" alt="" width="40" height="40" />
+          <h4>Green mug</h4>
+          <a href="/mugs/green">R$ 18,90</a>
+          <button>Add to cart</button>
+        </li>
+      </ul>
+      <section id="specs">
+        <h2>Specifications</h2>
+        <!-- Trap: named by text a sighted user does not see. -->
+        <button><span aria-hidden="true">×</span><span class="sr-only">Close specifications</span></button>
+        <!-- Trap: a link named by its image's alt. -->
+        <a href="/brand"><img src="assets/pixel.svg" alt="Brand page" width="20" height="20" /></a>
+        <!-- Defect: a field without any name. -->
+        <input type="text" class="qty" />
+        <!-- Defect: an id used twice that a label points at, and one used twice that nothing points at. -->
+        <label for="email">E-mail</label>
+        <input type="email" id="email" />
+        <input type="email" id="email" />
+        <div id="promo">Free shipping</div>
+        <div id="promo">On orders over 100</div>
+        <!-- Defect: a generated id does not make a locator. -->
+        <a href="/learn" id=":r1:">Learn more</a>
+        <a href="/learn-again">Learn more</a>
+      </section>
+    </main>
+    <footer>
+      <a href="/">Home</a>
+      <a href="/contact">Contact</a>
+    </footer>
+  </body>
+</html>
