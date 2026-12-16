@@ -72,6 +72,32 @@ export const TEXT_FILTER = {
   flags: 'i',
 };
 
+/** What the markup names as a price: schema.org's `price`, or a class or data attribute with the word in English, Portuguese or Spanish. */
+export const PRICE_SELECTOR =
+  '[itemprop="price"], [class*="price" i], [class*="preco" i], [class*="preço" i], [class*="precio" i], [data-price]';
+/** A currency, by symbol or ISO 4217 code. */
+export const CURRENCY = /[$€£¥₹]|R\$|\b(?:BRL|USD|EUR|GBP|MXN|ARS|CLP|COP|PEN|UYU)\b/;
+/** A value that failed to render where an amount goes. */
+export const UNRENDERED = /NaN|undefined|\bnull\b|\[object/;
+/** What a price shows: a digit, a currency, or a value that failed to render. */
+export const PRICE_VALUE = new RegExp(`\\d|${UNRENDERED.source}|${CURRENCY.source}`);
+/** One amount: digits with their thousands and decimal separators, a no-break space among them. */
+export const PRICE_AMOUNT = /\d(?:[\d.,\u00A0\u202F]*\d)?/;
+
+/**
+ * A price's amount as a number: the last separator is the decimal one unless
+ * three digits follow it, as in 1.299 or 1,299, where it groups thousands.
+ */
+export function amountOf(text: string): number | undefined {
+  const digits = PRICE_AMOUNT.exec(text)?.[0].replace(/[\u00A0\u202F]/g, '');
+  if (digits === undefined) return undefined;
+  const last = Math.max(digits.lastIndexOf(','), digits.lastIndexOf('.'));
+  if (last < 0) return Number(digits);
+  const whole = digits.slice(0, last).replace(/[.,]/g, '');
+  const fraction = digits.slice(last + 1);
+  return fraction.length === 3 ? Number(whole + fraction) : Number(`${whole}.${fraction}`);
+}
+
 /** The rendering bug a visible text shows, if any. */
 export function textDefectOf(text: string): TextDefectKind | undefined {
   for (const { kind, pattern } of TEXT_PATTERNS) {

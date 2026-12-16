@@ -18,7 +18,7 @@ import {
   readTexts,
   VISUAL_HELPERS,
 } from './in-page-visual.ts';
-import { HOST_OR_FILE, TEXT_FILTER } from './visible-text.ts';
+import { HOST_OR_FILE, PRICE_AMOUNT, PRICE_SELECTOR, PRICE_VALUE, TEXT_FILTER } from './visible-text.ts';
 
 /** Elements whose backgrounds are read: enough for long pages, bounded for huge ones. */
 const MAX_ELEMENTS = 5_000;
@@ -37,15 +37,6 @@ const MAX_TARGETS = CAPTURE_LIMITS.interactive;
 const MAX_PRICE_ELEMENTS = 300;
 const NAME_MAX = 100;
 
-/** What the markup names as a price: schema.org's `price`, or a class or data attribute with the word in English, Portuguese or Spanish. */
-export const PRICE_SELECTOR =
-  '[itemprop="price"], [class*="price" i], [class*="preco" i], [class*="preço" i], [class*="precio" i], [data-price]';
-/** What a price shows: a digit, a currency, or a value that failed to render. */
-export const PRICE_VALUE =
-  /\d|NaN|undefined|\bnull\b|\[object|[$€£¥₹]|R\$|\b(?:BRL|USD|EUR|GBP|MXN|ARS|CLP|COP)\b/;
-
-/** One amount: digits with their thousands and decimal separators, a no-break space among them. */
-export const PRICE_AMOUNT = /\d(?:[\d.,\u00A0\u202F]*\d)?/;
 /** A container of more prices than this is a list of products, not one product's old and new prices. */
 const PRICE_GROUP_MAX = 3;
 
