@@ -16,6 +16,7 @@ import {
   cssEscape,
   GENERATED_ID,
   measureTestability,
+  textChars,
   VOLATILE_TEXT,
   type TestabilityReading,
 } from './testability.ts';
@@ -233,6 +234,15 @@ describe('what makes a locator fragile', () => {
     for (const name of ['Add to cart', 'Step 2', 'Top 10 mugs', 'iPhone 17']) {
       expect(VOLATILE_TEXT.test(name), name).toBe(false);
     }
+  });
+
+  it('counts the text a crawler that runs no script reads', () => {
+    const html =
+      '<html><head><title>Mugs</title><style>p{}</style></head><body><!-- note --><div id="root"></div>' +
+      '<script>render("Hidden")</script><noscript>Enable JS</noscript><p>Blue&nbsp;mug</p></body></html>';
+    // Only "Blue&nbsp;mug" counts, the entity as one character: "Bluexmug".
+    expect(textChars(html)).toBe(8);
+    expect(textChars('<body><div id="root"></div></body>')).toBe(0);
   });
 
   it('escapes an id for CSS as the browser does', () => {

@@ -24,6 +24,11 @@ export const LICENSE_EXCEPTIONS: Readonly<Record<string, { license: string; reas
     reason:
       'Build-time CSS tool used by Vite, unmodified and not distributed; MPL-2.0 is file-level copyleft.',
   },
+  'axe-core': {
+    license: 'MPL-2.0',
+    reason:
+      'Accessibility rules engine (the one Lighthouse uses), run unmodified inside the page under test; MPL-2.0 is file-level copyleft, so it does not reach our code.',
+  },
 };
 
 /** An exception also covers the package's platform binaries, such as lightningcss-win32-x64-msvc. */

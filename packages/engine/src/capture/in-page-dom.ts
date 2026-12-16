@@ -371,6 +371,7 @@ export interface DocumentFacts {
   /** Links within the page whose target does not exist. */
   missingTargets: { to: string; name: string }[];
   fragmentLinks: number;
+  ogImage?: string;
 }
 
 export interface DocumentArgs {
@@ -394,8 +395,24 @@ function typesOf(value: unknown): string[] {
   });
 }
 
+/** Whether a JSON-LD block parses, and the types it declares; never its content. */
+function blockFacts(
+  script: Element,
+  textMax: number,
+  h: DocumentHelpers,
+): { valid: boolean; types: string[]; error?: string } {
+  try {
+    return { valid: true, types: h.typesOf(JSON.parse(script.textContent)).slice(0, 10) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { valid: false, types: [], error: message.replace(/\s+/g, ' ').trim().slice(0, textMax) };
+  }
+}
+
+type DocumentHelpers = DomHelpers & { typesOf: typeof typesOf; blockFacts: typeof blockFacts };
+
 /** The head's metadata, the heading outline, JSON-LD validity and links within the page (seo, semantic-html-aria). */
-export function readDocument(args: DocumentArgs, h: DomHelpers & { typesOf: typeof typesOf }): DocumentFacts {
+export function readDocument(args: DocumentArgs, h: DocumentHelpers): DocumentFacts {
   const clip = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, args.textMax);
   const meta = (name: string) =>
     document.querySelector(`meta[name="${name}" i]`)?.getAttribute('content') ?? undefined;
@@ -419,6 +436,7 @@ export function readDocument(args: DocumentArgs, h: DomHelpers & { typesOf: type
   const title = clip(document.title);
   const description = meta('description');
   const robots = meta('robots');
+  const ogImage = document.querySelector('meta[property="og:image" i]')?.getAttribute('content') ?? undefined;
   return {
     ...(lang === null ? {} : { lang: clip(lang) }),
     ...(title ? { title } : {}),
@@ -439,22 +457,13 @@ export function readDocument(args: DocumentArgs, h: DomHelpers & { typesOf: type
       };
     }),
     headingsTotal: headingEls.length,
-    structuredData: blocks.slice(0, args.maxBlocks).map((script) => {
-      try {
-        return { valid: true, types: h.typesOf(JSON.parse(script.textContent)).slice(0, 10) };
-      } catch (error) {
-        return {
-          valid: false,
-          types: [],
-          error: clip(error instanceof Error ? error.message : String(error)),
-        };
-      }
-    }),
+    structuredData: blocks.slice(0, args.maxBlocks).map((script) => h.blockFacts(script, args.textMax, h)),
     missingTargets: missing
       .slice(0, args.maxLinks)
       .map((a) => ({ to: clip(a.hash), name: clip(h.nameOf(a, h)) })),
     fragmentLinks: links.length,
+    ...(ogImage === undefined ? {} : { ogImage: clip(ogImage) }),
   };
 }
 
-export const DOCUMENT_HELPERS = { ...DOM_HELPERS, typesOf };
+export const DOCUMENT_HELPERS: DocumentHelpers = { ...DOM_HELPERS, typesOf, blockFacts };
