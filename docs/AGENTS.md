@@ -114,7 +114,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 
-**Skills:** `visual-defect-detection`, `interface-guidelines`, `ui-design-review`, `ux-heuristics`, `css-rendering-failures` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+**Skills:** `visual-defect-detection`, `interface-guidelines`, `ui-design-review`, `ux-heuristics`, `css-rendering-failures` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them, and `conversion-blockers` on store and landing pages.
 
 **Design and frontend knowledge:** beyond what is broken, the agent measures what a designer would notice (hierarchy, line length and height, type scale, control boundaries under WCAG 2.2 SC 1.4.11, focus indicators, alignment, image proportions), names the usability heuristic behind a concern, and explains a layout defect by its CSS cause, such as a flex item kept wide by `min-width: auto` or a fixed overlay trapped by a transformed ancestor. Heuristic results are `review`, never `failed`.
 
@@ -163,7 +163,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Scenarios:** `dom.core` and `dom.seo` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items`, `dom.in-page-links` and `dom.search` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting.
 
-**Skills:** `testability-selectors`, `semantic-html-aria` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
+**Skills:** `testability-selectors`, `semantic-html-aria`, `search-visibility` and the shared QA skills (project), `accessibility` and `seo` (addyosmani); `forms-audit`, `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them.
 
 **References:** Playwright locators and best practices; Testing Library query priority; WAI-ARIA Authoring Practices.
 
@@ -255,4 +255,4 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Claude:** writes the verdict, and must cite finding IDs for every claim, which keeps it grounded in the evidence.
 
-**Skills:** `site-rating-rubric`, `defect-reporting` and `privacy-guard` (project), `web-quality-audit` (addyosmani).
+**Skills:** `site-rating-rubric`, `results-communication`, `defect-reporting` and `privacy-guard` (project), `web-quality-audit` (addyosmani).

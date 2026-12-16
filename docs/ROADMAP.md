@@ -172,7 +172,7 @@ Delivered in three pull requests:
 - Fastify API with Server-Sent Events, bound to `127.0.0.1`.
 - React UI: start a run, follow each agent live, read the report (site profile, plan with reasons, timeline, steps, findings, coverage, device gallery, skills used, privacy section, verdict), export JSON, HTML and JUnit.
 - The live view is a test status report and the final report a test completion report, as ISO/IEC/IEEE 29119-3 defines them ([ADR-0019](adr/0019-check-catalog-and-results-model.md)): checks done against checks planned, what blocks progress, the checklist grouped by ISO/IEC 25010:2023 characteristic with each check's oracle and measurement, the device matrix, incidents, and what could not be checked.
-- Visual design guided by the `frontend-design` and `web-design-guidelines` skills, used at development time.
+- Visual design starts from the results-model mockup, locked in a `DESIGN.md` before the first screen is built. The `hallmark` skill builds the screens, and `impeccable` audits and polishes them before release, with `web-design-guidelines` on the source, all at development time. The report's order and wording follow `results-communication` ([ADR-0024](adr/0024-second-skills-review.md)).
 
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.
 
@@ -192,3 +192,4 @@ Features for teams that validate sites for clients or gate releases on the resul
 - **Comparison with an earlier run:** what is new, fixed or still failing, from the fingerprint of each check result ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
 - **Several pages from a list the user provides,** one run per page. The tool still never crawls ([ADR-0010](adr/0010-accept-any-public-website.md)).
 - **A report with the client's brand:** logo, colors and contact in the HTML export.
+- **An MCP server:** coding assistants call the validator as a tool and get the summary and the incidents. It comes after the command-line interface and shares its entry point, keeps the same URL intake and guards, and marks page text in its answers as untrusted data, since its caller is a model. Built with the `mcp-builder` skill.

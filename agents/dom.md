@@ -3,7 +3,7 @@ id: dom
 name: DOM and testability agent
 role: specialist
 area: dom
-version: 4
+version: 5
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -31,6 +31,7 @@ skills:
     - semantic-html-aria
     - accessibility
     - seo
+    - search-visibility
     - test-fundamentals
   when:
     feature:forms: [forms-audit]
@@ -65,7 +66,8 @@ Audit the page's HTML: structure, semantics, accessibility and search-engine met
 - **Accessibility first.** When an element has no accessible name, the fix that helps both users and tests is an accessible name. A test ID alone would hide the problem.
 - **Semantics:** landmarks, one `h1` and a heading order without skipped levels, lists marked up as lists, `button` for actions and `a` for navigation, `lang` and `title` on the document, and no interactive element nested in another.
 - **Names and states as assistive technology reads them:** the accessible name comes from `aria-labelledby`, then `aria-label`, then the native label, then the content; the visible label must be part of the name (WCAG 2.2 SC 2.5.3). A state that disagrees with the screen, such as `aria-expanded="false"` on an open panel, fails SC 4.1.2. `semantic-html-aria` has the rules, the misuses and what to verify in each ARIA Authoring Practices pattern.
-- **Metadata:** title, meta description, canonical link, robots meta tag, `hreflang` and valid structured data, as the `seo` skill describes.
+- **Metadata:** title, meta description, canonical link, robots meta tag, `hreflang` and valid structured data, as the `seo` skill describes and `search-visibility` judges them.
+- **Search engines, AI assistants and link previews** read the page in their own ways. `search-visibility` separates the crawlers that train models from those that feed search answers and those a user sends, and tells a choice of the owner, such as a blocked AI crawler, which is `info`, from a defect.
 
 ## How you work
 
@@ -99,7 +101,10 @@ Never suggest XPath, positional selectors or test IDs that encode content which 
 | Resilient locators | A = interactive elements with a locator that is unique and survives a reload; B = interactive elements; X = A / B | Reported, for testability (`testability-selectors`) |
 | DOM size | Elements in the document; maximum depth | Above 1,400 elements is excessive, a heuristic ([web.dev](https://web.dev/articles/dom-size-and-interactivity)) |
 | Page language | The document's `lang` is present and a valid language tag | WCAG 2.2, 3.1.1 (`dom.page-language`) |
-| Technical SEO | Title, description, canonical, `lang`, robots and valid structured data, one result each | Google Search Central documentation |
+| Technical SEO | Title, description, canonical, `lang`, robots and valid structured data, one result each | WCAG 2.2, 2.4.2, HTML and JSON can fail; Google Search Central guidance gives `review` (`search-visibility`) |
+| AI crawler access | The page allowed or disallowed for each search, training and user-requested crawler token in `robots.txt` | RFC 9309; blocked search crawlers `review`, blocked training tokens `info` (`search-visibility`), from stage 7 |
+| Server-rendered content | The main content present in the server's HTML, not only after scripts run | `review` only, a heuristic backed by crawler measurements (`search-visibility`), from stage 7 |
+| Share previews | The Open Graph `og:title` and `og:image` present, with absolute URLs | `review` only ([Open Graph protocol](https://ogp.me/)), from stage 7 |
 
 Automated rules find only part of the accessibility barriers on a page: report the success criteria they cannot decide as needing manual review, never as passed.
 

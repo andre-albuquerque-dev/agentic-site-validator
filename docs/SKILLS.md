@@ -2,7 +2,7 @@
 
 Skills are the agents' expertise: what to look for, how to judge it and how to report it. This document describes every skill at a high level, which agent uses it, where its knowledge comes from, and the open-source tools behind the checks. It is the source of truth for third-party provenance.
 
-Research snapshot: **2026-12-13**. Star counts, install counts and commits were read on that date.
+Research snapshot: **2026-12-13**, reviewed on **2026-12-16** ([ADR-0024](adr/0024-second-skills-review.md)). Star counts, install counts and commits were read on those dates.
 
 ## How skills work
 
@@ -17,7 +17,7 @@ Research snapshot: **2026-12-13**. Star counts, install counts and commits were 
 |---|---|---|
 | **Loaded as-is** | Copied unchanged at a pinned commit, with its license, into `skills/` (roadmap stage 9), and loaded by agents | The six `addyosmani/web-quality-skills` |
 | **Adapted** | Ideas and rules rewritten into a project skill, with attribution in its References. The upstream text is not shipped | Vercel's Web Interface Guidelines in `interface-guidelines` |
-| **Development time** | Used by contributors working with Claude Code on this repository, never loaded by the tool's agents | `frontend-design`, `skill-creator`, `web-design-guidelines` |
+| **Development time** | Used by contributors working with Claude Code on this repository, never loaded by the tool's agents | `hallmark`, `skill-creator`, `web-design-guidelines` |
 
 ## Skills at a glance
 
@@ -64,6 +64,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | [`testability-selectors`](../skills/testability-selectors/SKILL.md) | `dom` | Locator ranking, resilience tests and attribute suggestions |
 | [`semantic-html-aria`](../skills/semantic-html-aria/SKILL.md) | `dom` | How accessible names are computed, label in name, ARIA misuses, the ARIA Authoring Practices patterns a run can verify, landmarks, headings, lists and tables |
 | [`forms-audit`](../skills/forms-audit/SKILL.md) | `dom`, when the page has forms | Labels, types, `autocomplete`, required fields and secure actions, without typing |
+| [`search-visibility`](../skills/search-visibility/SKILL.md) | `dom` | What search engines, AI assistants and link previews read from one page: title, canonical, robots directives, `hreflang`, structured data, the AI crawler tokens of `robots.txt` by purpose, content that exists only after scripts run, and Open Graph previews |
 | [`search-testing`](../skills/search-testing/SKILL.md) | `visual`, `dom`, `network`, when the page has search | Suggestions, empty states, the combobox pattern and requests per keystroke |
 | [`console-triage`](../skills/console-triage/SKILL.md) | `console` | What console entries mean, how to confirm and explain them |
 | [`framework-runtime-errors`](../skills/framework-runtime-errors/SKILL.md) | `console`, when the profile names a framework or jQuery | Minified React codes, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks lost in a deploy, development builds in production, jQuery load order and Migrate |
@@ -80,7 +81,9 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | Skill | Agent | What it covers |
 |---|---|---|
 | [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | Area scores, weights, grade bands, caps, benchmarks and the verdict |
+| [`results-communication`](../skills/results-communication/SKILL.md) | `judge` | The answer first, plain language as ISO 24495-1 defines it, numbers with units and denominators, ranked fixes with who usually makes them, and the same facts read by the owner, by design and by engineering |
 | [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards; for stores selling in Brazil, the price display, seller identification and withdrawal rules of consumer law |
+| [`conversion-blockers`](../skills/conversion-blockers/SKILL.md) | `visual`, on store and landing pages | The primary action outside the first screen of a device, overlays at load, competing primary actions, labels that do not say what happens and messages with no next step; always `review` |
 | [`nextjs-signals`](../skills/nextjs-signals/SKILL.md) | `network`, `performance`, on Next.js sites | Page data weight, RSC requests, `next/image` widths and lazy loading, `x-nextjs-cache`, version skew between deploys |
 | [`wordpress-signals`](../skills/wordpress-signals/SKILL.md) | `network`, `performance`, on WordPress sites | Version disclosure, weight per plugin and theme, jQuery Migrate, REST API discovery, `admin-ajax` calls and the LiteSpeed cache header, observed passively |
 | [`i18n-quality`](../skills/i18n-quality/SKILL.md) | `visual`, `responsive`, `dom`, on pages not in English | Language, encoding, locale formats, text expansion and right-to-left |
@@ -107,7 +110,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | `ui-design-review`, `ux-heuristics` | | ✓ | | | | | | |
 | `css-rendering-failures` | | ✓ | ✓ | | | | | |
 | `responsive-audit`, `mobile-browser-quirks` | | | ✓ | | | | | |
-| `testability-selectors`, `semantic-html-aria` | | | | ✓ | | | | |
+| `testability-selectors`, `semantic-html-aria`, `search-visibility` | | | | ✓ | | | | |
 | `forms-audit` | | | | ◐ | | | | |
 | `search-testing` | | ◐ | | ◐ | | ◐ | | |
 | `console-triage` | | | | | ✓ | | | |
@@ -115,8 +118,9 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
 | `performance-diagnosis`, `lab-measurement-method` | | | | | | | ✓ | |
 | `load-testing-safety` | | | | | | | ◐ | |
-| `site-rating-rubric` | | | | | | | | ✓ |
+| `site-rating-rubric`, `results-communication` | | | | | | | | ✓ |
 | `ecommerce-quality` | | ◐ | | ◐ | | | | |
+| `conversion-blockers` | | ◐ | | | | | | |
 | `i18n-quality` | | ◐ | ◐ | ◐ | | | | |
 | `nextjs-signals`, `wordpress-signals` | | | | | | ◐ | ◐ | |
 | `accessibility` V | | ✓ | ✓ | ✓ | | | | |
@@ -126,7 +130,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:pt`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `page-type:landing`, `language:pt`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|
@@ -174,11 +178,15 @@ Install counts are from [skills.sh](https://www.skills.sh/). These skills are wr
 | [diagnosing-bugs](https://github.com/mattpocock/skills/tree/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/diagnosing-bugs) (mattpocock/skills), ★346k; 1.04M installs | MIT | `dc4eb4d7e5e8` | `systematic-troubleshooting`, `evidence-and-reproduction` |
 | [skill-creator](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator) (anthropics/skills), ★208k; 461k installs | Apache-2.0 | `c82f95bc9d46` | `skill-authoring` |
 | [Playwright test planner and healer agents](https://github.com/microsoft/playwright/tree/dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a/packages/playwright/src/agents), ★102k | Apache-2.0 | `dcbcc870499b` | `qa-orchestration`, `systematic-troubleshooting` |
-| [debug-optimize-lcp](https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9/skills/debug-optimize-lcp) (Chrome DevTools MCP), ★63.6k | Apache-2.0 | `09ccf1c00bcb` | `performance-diagnosis` |
+| [debug-optimize-lcp](https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9/skills/debug-optimize-lcp) (Chrome DevTools MCP), ★63.6k | Apache-2.0 at the pinned commit; BSD-3-Clause since 2026-12-14 | `09ccf1c00bcb` | `performance-diagnosis` |
 | [web-perf](https://github.com/cloudflare/skills/tree/a1a43d22585a/skills/web-perf) (Cloudflare), ★3.7k; 155k installs | Apache-2.0 | `a1a43d22585a` | `performance-diagnosis` |
 | [Secure Headers Project data](https://github.com/OWASP/secure-headers-project/tree/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci) (OWASP) | Apache-2.0 | `3d1eecd06581` | `security-headers` |
+| [seo-audit, ai-seo and schema](https://github.com/coreyhaines31/marketingskills/tree/913b9028f339/skills) (coreyhaines31/marketingskills), ★66.7k | MIT | `913b9028f339` | `search-visibility` |
+| [cro and popups](https://github.com/coreyhaines31/marketingskills/tree/913b9028f339/skills), same repository | MIT | `913b9028f339` | `conversion-blockers` |
+| [status-report](https://github.com/anthropics/knowledge-work-plugins/tree/f25a35d97b8f/operations/skills/status-report) and [ux-copy](https://github.com/anthropics/knowledge-work-plugins/tree/f25a35d97b8f/design/skills/ux-copy) (anthropics/knowledge-work-plugins), ★38.3k | Apache-2.0 | `f25a35d97b8f` | `results-communication`, `conversion-blockers` |
+| [security-audit](https://github.com/cloudflare/security-audit-skill/tree/0f8d276b99c3) (Cloudflare), ★88.2k | MIT | `0f8d276b99c3` | `passive-security-review`: the evidence bar |
 
-These are adapted rather than loaded because they are written for a different setting: source code (Vercel), a developer's own bugs (superpowers, mattpocock), or specific tools (Chrome DevTools MCP, Cloudflare's skill, Playwright's agents).
+These are adapted rather than loaded because they are written for a different setting: source code (Vercel), a developer's own bugs (superpowers, mattpocock), or specific tools (Chrome DevTools MCP, Cloudflare's skill, Playwright's agents). The marketing skills help owners create and optimize their pages, the knowledge-work plugins serve a team's own documents, and Cloudflare's `security-audit` reviews source code: only their rules for judging what a page shows were kept.
 
 ### Methods and references cited
 
@@ -200,14 +208,25 @@ These are adapted rather than loaded because they are written for a different se
 | IETF RFCs 8246, 9110, 9111, 9211 and 9457; CDN documentation (Cloudflare, CloudFront, Fastly, Vercel, Netlify, Azure, Google Cloud) | `http-delivery` |
 | Lighthouse documentation and source, and the [web-vitals](https://github.com/GoogleChrome/web-vitals) library | `lab-measurement-method` |
 | Framework documentation and source code: React, Next.js, Vue, Nuxt, Angular, Svelte, jQuery Migrate and WordPress | `framework-runtime-errors`, `nextjs-signals`, `wordpress-signals` |
+| Google Search Central on title links, snippets, canonical URLs, the robots meta tag, localized versions, structured data, JavaScript, AI features and [intrusive interstitials](https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials); [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309); the crawler documentation of Google, OpenAI, Anthropic and Perplexity; Vercel, [The rise of the AI crawler](https://vercel.com/blog/the-rise-of-the-ai-crawler) (2024); the [Open Graph protocol](https://ogp.me/) | `search-visibility`, `conversion-blockers` |
+| Nielsen Norman Group, [Scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/) (2018) and [Inverted pyramid](https://www.nngroup.com/articles/inverted-pyramid/); web.dev, [the Vodafone case study](https://web.dev/case-studies/vodafone) (2021) | `conversion-blockers`, `results-communication` |
+| [ISO 24495-1:2023](https://www.iso.org/standard/78907.html), plain language, and GOV.UK, [Writing for GOV.UK](https://www.gov.uk/guidance/content-design/writing-for-gov-uk) | `results-communication` |
 
 ## Development time
 
 | Skill | Source | License | Purpose |
 |---|---|---|---|
-| `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) @ `c82f95bc9d46`; 1.25M installs | Apache-2.0 | Visual design of the report UI |
-| `skill-creator` | same repository | Apache-2.0 | Authoring and evaluating the project's skills |
+| `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator) @ `c82f95bc9d46`; ★208k | Apache-2.0 | Authoring and evaluating the project's skills, with its evaluation loop in stage 9 |
+| `mcp-builder` | [same repository](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/mcp-builder) | Apache-2.0 | The proposed MCP server after v1.0.0 |
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) @ `18e8440f8e9e`; ★35.9k; 978k installs | MIT, per its README | Reviewing the report UI's source code |
+| `hallmark` | [Nutlope/hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3df) @ `04977e15f3df`; ★70.7k | MIT | Building the report UI in stage 11 as app screens, inside a `DESIGN.md` locked from the results-model mockup, so that it looks designed, not generated |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable/tree/637e3adaa1ad) @ `637e3adaa1ad`; ★127k | Apache-2.0 | Auditing the report UI's accessibility, performance and responsiveness, and polishing it before it is published |
+| `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/c01848810e99) @ `c01848810e99`; ★214k | MIT | The smallest change that solves each task, and reviews of a change |
+| `tdd`, `diagnosing-bugs`, `writing-for-agents` and `code-review` | [mattpocock/skills](https://github.com/mattpocock/skills/tree/0cf239c83ccd) @ `0cf239c83ccd`; ★349k | MIT | Test first for new checks, diagnosing flaky tests, and editing agent definitions and skills |
+| `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill/tree/0f8d276b99c3) @ `0f8d276b99c3`; ★88.2k | MIT | Security review of the local server in stage 11, and of the engine before v1.0.0 |
+| Context7, an MCP server | [upstash/context7](https://github.com/upstash/context7) @ `c2b859dde4cb`; ★66.5k | MIT | Optional: documentation of a library not yet installed. Facts about installed libraries come from their own types and documentation, which match the pinned versions. Queries name public libraries only, and the tool never calls it |
+
+One skill per job: skills that overlap compete for the same task and cost tokens in every session ([ADR-0024](adr/0024-second-skills-review.md)).
 
 ## Tools and libraries
 
@@ -226,19 +245,31 @@ These are adapted rather than loaded because they are written for a different se
 | Pino | [pinojs/pino](https://github.com/pinojs/pino) | MIT | ★18.3k | Structured logs, with redaction |
 | Vitest | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) | MIT | ★17.7k | Unit and golden tests |
 
-**Reference integrations, evaluated but not bundled:** [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (Apache-2.0, ★63.6k) and [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Apache-2.0, ★41.0k). This project calls Playwright and the DevTools Protocol directly, through typed and gated tools, which keeps the security boundary and resource use under its control.
+**Reference integrations, evaluated but not bundled:** [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (BSD-3-Clause since 2026-12-14, ★63.8k) and [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Apache-2.0, ★41.0k). This project calls Playwright and the DevTools Protocol directly, through typed and gated tools, which keeps the security boundary and resource use under its control.
 
 ## Evaluated and rejected
 
 | Candidate | Reason |
 |---|---|
 | OpenAI `playwright` skill | Teaches driving a browser through a command-line tool. Our agents act only through typed, gated tools |
-| `anthropics/skills` `webapp-testing` | Built around Python scripts that start and drive local apps |
+| `anthropics/skills` `webapp-testing` | Built around Python scripts that start and drive local apps. Not needed at development time either: the repository's tests drive browsers with Playwright in TypeScript |
 | Chrome DevTools MCP skills `cookie-debugging`, `memory-leak-debugging` and others | Written for the MCP's own tools; `cookie-debugging` reads cookie values, which our privacy rules forbid |
 | `github/awesome-copilot` `gdpr-compliant` | GDPR practices for codebases, not for observing a third-party page; the LGPD rules are in `privacy-guard` |
 | `github/awesome-copilot` `scoutqa-test`, `quality-playbook`, `playwright-explore-website` | An external service, a codebase-oriented playbook, and a 681-byte MCP wrapper |
 | k6 ([grafana/k6](https://github.com/grafana/k6), ★32.5k) | AGPL-3.0, not accepted in the shipped app; autocannon covers the need |
 | `garrytan/gstack` `qa` and `design-review` (MIT, ★143.9k) | Tied to that toolkit, and designed to edit code. This project only observes and reports |
+| `anthropics/skills` `frontend-design` for the report UI | Hallmark does the same job, with rules for app screens and inside the locked `DESIGN.md` ([ADR-0024](adr/0024-second-skills-review.md)) |
+| [obra/superpowers](https://github.com/obra/superpowers) as a whole plugin (MIT, ★339k) | Three of its skills are adapted above. Installed for development, it overlaps Ponytail and Matt Pocock's skills and adds instructions to every session |
+| [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) (Apache-2.0, ★123k) | Runs a local worker and records prompts, tool inputs and tool results through hooks, with optional cloud sync. The handoff file and Claude Code's file memory already carry context, without a background service |
+| `anthropics/skills` `web-artifacts-builder`, `canvas-design`, `algorithmic-art`, `theme-factory`, `internal-comms`, `docx`, `pdf` and `xlsx` | They create artifacts, art, themes, messages and documents. The tool's exports are written in code in stage 11 |
+| [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) `programmatic-seo`, `ad-creative`, `marketing-psychology`, `social`, `copywriting`, `content-strategy`, `video`, `lead-magnets`, `emails` and `pricing` (MIT) | They create pages, campaigns and copy. What a page shows of them is judged by `search-visibility`, `conversion-blockers` and the deceptive patterns of `ux-heuristics` |
+| [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) finance (`financial-statements`, `variance-analysis`, `reconciliation`) and small-business (`cash-flow-snapshot`, `invoice-chase`) | Accounting work, with no signal on a web page |
+| The same repository's legal skills: `review-contract`, `triage-nda`, `legal-risk-assessment` and `compliance-check` | Contract and compliance work for a legal team, through its own systems. The legal signals a page shows are already in `privacy-guard`, `privacy-signals`, `ecommerce-quality` and `brazilian-conformance` |
+| The same repository's `process-doc`, `runbook` and `incident-response` | A team's internal operations. Its `status-report` is adapted into `results-communication` |
+| The same repository's `accessibility-review` | Written for WCAG 2.1; the project follows WCAG 2.2 |
+| Chrome DevTools MCP `a11y-debugging` | Written for the MCP's own tools |
+| `remotion-dev/skills` | No license |
+| `trailofbits/skills` (CC-BY-SA-4.0) | Not a software license, and share-alike; Cloudflare's `security-audit` covers the development review |
 | Community QA skills with fewer than 20 stars | No adoption evidence |
 | Skills without a license | Not usable, whatever their popularity |
 
@@ -250,5 +281,7 @@ The first version of this document (stage 1) contained four mistakes, corrected 
 2. **Cloudflare `web-perf` moved from loaded to adapted.** It depends on Chrome DevTools MCP tools and fetches web.dev pages at run time, which the tool does not allow.
 3. **The OpenAI `playwright` skill was rejected** for the reason above.
 4. **Locator priority.** Playwright does not publish a strict priority order; it recommends user-facing attributes and prioritizing role locators. The explicit priority list is Testing Library's. [AGENTS.md](AGENTS.md) now says so.
+
+On 2026-12-16 ([ADR-0024](adr/0024-second-skills-review.md)): Chrome DevTools MCP changed its license to BSD-3-Clause on 2026-12-14, in commit `24602a450a49`. The adapted `debug-optimize-lcp` stays at its pinned commit, which is Apache-2.0; both licenses are permissive, so nothing else changes.
 
 Also, the readiness ladder no longer relies on Playwright's `networkidle` state, which Playwright discourages; it uses a bounded quiet period measured by the tool and DOM stability ([ARCHITECTURE.md](ARCHITECTURE.md#troubleshooting-before-a-verdict)).

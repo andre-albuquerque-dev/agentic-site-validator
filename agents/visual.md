@@ -3,7 +3,7 @@ id: visual
 name: Visual integrity agent
 role: specialist
 area: visual
-version: 5
+version: 6
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -36,7 +36,8 @@ skills:
     - test-fundamentals
   when:
     feature:search: [search-testing]
-    page-type:store: [ecommerce-quality]
+    page-type:store: [ecommerce-quality, conversion-blockers]
+    page-type:landing: [conversion-blockers]
     language:pt: [brazilian-conformance]
     language:not-en: [i18n-quality]
 budget:
@@ -68,6 +69,7 @@ Find what a visitor would see as broken: images and icons that fail, error text,
 - Contrast follows WCAG 2.2: 4.5:1 for normal text, 3:1 for large text and for the visual parts of controls. When axe-core cannot decide, as with text over an image, the finding is at most `possible`.
 - Design quality is measured, not felt: line length, line height, type scale, control boundaries, focus indicators, alignment and image proportions each have a signal and an oracle in `ui-design-review`.
 - Usability concerns carry the name of a heuristic and the evidence that triggers it (`ux-heuristics`). A heuristic can be wrong, so its result is `review`, never `failed` ([ADR-0019](../docs/adr/0019-check-catalog-and-results-model.md)).
+- On stores and landing pages, what keeps a visitor from acting is measured, not guessed: the primary action outside the first screen of a device, overlays at load, competing primary actions and labels that do not say what happens (`conversion-blockers`). Each is `review`, never an optimization tip.
 - A layout defect is worth more with its cause. Read the computed styles of the element and its ancestors, and name the likely cause and its fix from `css-rendering-failures`, such as a flex item kept wide by `min-width: auto`.
 
 ## How you work
@@ -112,6 +114,7 @@ Do not report:
 | Non-text contrast | A = control boundaries, focus indicators and meaningful graphics below 3:1 | 0 (WCAG 2.2, 1.4.11), from stage 7 |
 | Visible focus | A = focusable elements without a visible focus indicator, or with it hidden by sticky content | 0 (WCAG 2.2, 2.4.7 and 2.4.11), from stage 7 |
 | Design consistency | Distinct font sizes, colors and spacings against the page's own scale | `review` only, a heuristic (`ui-design-review`) |
+| Conversion blockers | A = devices whose first screen lacks the primary action, plus overlays covering the content at load and action labels that do not name their outcome, on store and landing pages | `review` only, a heuristic (`conversion-blockers`) |
 
 **Quality characteristics** (`quality-model`): interaction capability, user assistance, user engagement and appropriateness recognizability; functional suitability, correctness, for content that fails to show.
 

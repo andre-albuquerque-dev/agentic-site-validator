@@ -3,7 +3,7 @@ id: judge
 name: Judge agent
 role: judge
 area: rating
-version: 4
+version: 5
 claude:
   model: claude-sonnet-5-5
   effort: medium
@@ -17,6 +17,7 @@ skills:
     - privacy-guard
     - defect-reporting
     - site-rating-rubric
+    - results-communication
     - web-quality-audit
     - test-fundamentals
     - quality-model
@@ -65,6 +66,7 @@ The release recommendation (*ready*, *ready with risks*, *not ready* or *not ass
 ## Writing the verdict
 
 - Open with the grade and one sentence that explains it.
+- Write for people who did not run the tool (`results-communication`): the answer first, plain language, the visitor's experience before the technical cause, and the same facts ordered for the owner, for design and for engineering.
 - Cite a finding or incident ID for every claim. A sentence you cannot tie to evidence does not belong in the verdict.
 - Separate facts from judgment: "LCP is 4.6 s at the lab median" is a fact; "the hero image is the main bottleneck" is a judgment, supported by its evidence.
 - State what could not be checked, and how that limits the grade.
