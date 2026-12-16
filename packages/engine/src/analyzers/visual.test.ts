@@ -322,6 +322,8 @@ describe('prices', () => {
             price('#nan', 'R$ NaN'),
             price('#empty', 'R$ --'),
             price('#float', 'R$ 19,990000000000002'),
+            // Redaction took the tail's digits for a card number; the capture marked it first.
+            price('#redacted', 'R$ 19,[REDACTED:card]', { tail: true }),
             price('#was', 'R$ 50,00', { old: true, group: 0 }),
             price('#now', 'R$ 80,00', { group: 0 }),
             price('#fine-was', 'R$ 1.299,00', { old: true, group: 1 }),
@@ -335,6 +337,7 @@ describe('prices', () => {
       'The price #nan shows a value the code never rendered',
       'The price #empty shows a currency with no amount',
       'The price #float shows a floating-point tail',
+      'The price #redacted shows a floating-point tail',
       'The old price #was is not higher than the price beside it',
     ]);
   });

@@ -11,6 +11,7 @@
 import {
   amountOf,
   CURRENCY,
+  FLOAT_TAIL,
   isErrorText,
   textDefectOf,
   UNRENDERED,
@@ -345,7 +346,10 @@ export function analyzeLazyMedia(capture: CaptureData): Analysis {
   });
   return conclude(check, capture, {
     problems,
-    measurements: [{ name: 'lazy images', value: lazy.length, unit: 'count' }],
+    measurements: [
+      { name: 'lazy images not loaded', value: problems.length, unit: 'count' },
+      { name: 'lazy images', value: lazy.length, unit: 'count' },
+    ],
   });
 }
 
@@ -372,7 +376,7 @@ function priceDefect(price: Price): { what: string; fix: string } | undefined {
       fix: 'Render the amount, or replace the price with a message such as "price on request".',
     };
   }
-  if (/[.,]\d{4,}/.test(price.text)) {
+  if (price.tail || FLOAT_TAIL.test(price.text)) {
     return {
       what: 'shows a floating-point tail',
       fix: "Format the amount with the currency's decimals, such as Intl.NumberFormat with style: 'currency'.",
@@ -436,7 +440,10 @@ export function analyzePrices(capture: CaptureData): Analysis {
   const problems = [...broken, ...invertedSales(prices)];
   return conclude(check, capture, {
     problems,
-    measurements: [{ name: 'prices', value: prices.length, unit: 'count' }],
+    measurements: [
+      { name: 'broken prices', value: problems.length, unit: 'count' },
+      { name: 'prices', value: prices.length, unit: 'count' },
+    ],
   });
 }
 

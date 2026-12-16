@@ -249,6 +249,8 @@ const VisualFacts = z.strictObject({
         selector: Text,
         /** Struck through, or named as the price before a discount. */
         old: z.literal(true).optional(),
+        /** Shows a floating-point tail, read before redaction could take its digits for a card number. */
+        tail: z.literal(true).optional(),
         /** Prices that share a container share a group. */
         group: z.int().nonnegative().optional(),
       }),

@@ -18,7 +18,14 @@ import {
   readTexts,
   VISUAL_HELPERS,
 } from './in-page-visual.ts';
-import { HOST_OR_FILE, PRICE_AMOUNT, PRICE_SELECTOR, PRICE_VALUE, TEXT_FILTER } from './visible-text.ts';
+import {
+  FLOAT_TAIL,
+  HOST_OR_FILE,
+  PRICE_AMOUNT,
+  PRICE_SELECTOR,
+  PRICE_VALUE,
+  TEXT_FILTER,
+} from './visible-text.ts';
 
 /** Elements whose backgrounds are read: enough for long pages, bounded for huge ones. */
 const MAX_ELEMENTS = 5_000;
@@ -56,6 +63,7 @@ const PRICE_ARGS: PriceArgs = {
   selector: PRICE_SELECTOR,
   value: PRICE_VALUE.source,
   amount: PRICE_AMOUNT.source,
+  tail: FLOAT_TAIL.source,
   groupMax: PRICE_GROUP_MAX,
   max: CAPTURE_LIMITS.prices,
   maxElements: MAX_PRICE_ELEMENTS,

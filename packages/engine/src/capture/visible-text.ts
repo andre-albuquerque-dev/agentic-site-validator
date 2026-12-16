@@ -81,6 +81,12 @@ export const CURRENCY = /[$€£¥₹]|R\$|\b(?:BRL|USD|EUR|GBP|MXN|ARS|CLP|COP|
 export const UNRENDERED = /NaN|undefined|\bnull\b|\[object/;
 /** What a price shows: a digit, a currency, or a value that failed to render. */
 export const PRICE_VALUE = new RegExp(`\\d|${UNRENDERED.source}|${CURRENCY.source}`);
+/**
+ * A floating-point tail, as 19.990000000000002: four decimals or more. Read
+ * in the page, since redaction takes a run of digits that long for a card
+ * number.
+ */
+export const FLOAT_TAIL = /[.,]\d{4,}/;
 /** One amount: digits with their thousands and decimal separators, a no-break space among them. */
 export const PRICE_AMOUNT = /\d(?:[\d.,\u00A0\u202F]*\d)?/;
 

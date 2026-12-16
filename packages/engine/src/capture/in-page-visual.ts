@@ -57,6 +57,8 @@ export interface FoundPrice {
   selector: string;
   /** Struck through or marked as the price before a discount. */
   old?: true;
+  /** Shows a floating-point tail, read before redaction can hide it. */
+  tail?: true;
   /** Prices that share a container, such as an old and a new one, share a group. */
   group?: number;
 }
@@ -421,6 +423,8 @@ export interface PriceArgs {
   value: string;
   /** One amount, thousands and decimals included: an element that shows two holds two prices. */
   amount: string;
+  /** A floating-point tail. */
+  tail: string;
   /** A container of more prices than this is a list, not one product's prices. */
   groupMax: number;
   max: number;
@@ -435,11 +439,12 @@ export interface PriceArgs {
  * new price in one container are two.
  */
 export function readPrices(
-  { selector, value, amount, groupMax, max, maxElements, textMax }: PriceArgs,
+  { selector, value, amount, tail, groupMax, max, maxElements, textMax }: PriceArgs,
   h: VisualHelpers,
 ): { prices: FoundPrice[]; total: number; lang?: string } {
   const shows = new RegExp(value);
   const amounts = new RegExp(amount, 'g');
+  const tails = new RegExp(tail);
   const visible = (el: Element) => (el instanceof HTMLElement ? el.innerText : el.textContent);
   const single = [...document.querySelectorAll(selector)]
     .slice(0, maxElements)
@@ -468,6 +473,7 @@ export function readPrices(
         text: visible(el).replace(/\s+/g, ' ').trim().slice(0, textMax),
         selector: h.selectorOf(el),
         ...(h.priceIsOld(el) ? { old: true as const } : {}),
+        ...(tails.test(visible(el)) ? { tail: true as const } : {}),
         ...(group === undefined ? {} : { group }),
       };
     }),
