@@ -2,7 +2,7 @@
 
 Skills are the agents' expertise: what to look for, how to judge it and how to report it. This document describes every skill at a high level, which agent uses it, where its knowledge comes from, and the open-source tools behind the checks. It is the source of truth for third-party provenance.
 
-Research snapshot: **2026-12-13**. Star counts, install counts and commits were read on that date.
+Research snapshot: **2026-12-13**, reviewed on **2026-12-16** ([ADR-0024](adr/0024-second-skills-review.md)). Star counts, install counts and commits were read on those dates.
 
 ## How skills work
 
@@ -178,7 +178,7 @@ Install counts are from [skills.sh](https://www.skills.sh/). These skills are wr
 | [diagnosing-bugs](https://github.com/mattpocock/skills/tree/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/diagnosing-bugs) (mattpocock/skills), ★346k; 1.04M installs | MIT | `dc4eb4d7e5e8` | `systematic-troubleshooting`, `evidence-and-reproduction` |
 | [skill-creator](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator) (anthropics/skills), ★208k; 461k installs | Apache-2.0 | `c82f95bc9d46` | `skill-authoring` |
 | [Playwright test planner and healer agents](https://github.com/microsoft/playwright/tree/dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a/packages/playwright/src/agents), ★102k | Apache-2.0 | `dcbcc870499b` | `qa-orchestration`, `systematic-troubleshooting` |
-| [debug-optimize-lcp](https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9/skills/debug-optimize-lcp) (Chrome DevTools MCP), ★63.6k | Apache-2.0 | `09ccf1c00bcb` | `performance-diagnosis` |
+| [debug-optimize-lcp](https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9/skills/debug-optimize-lcp) (Chrome DevTools MCP), ★63.6k | Apache-2.0 at the pinned commit; BSD-3-Clause since 2026-12-14 | `09ccf1c00bcb` | `performance-diagnosis` |
 | [web-perf](https://github.com/cloudflare/skills/tree/a1a43d22585a/skills/web-perf) (Cloudflare), ★3.7k; 155k installs | Apache-2.0 | `a1a43d22585a` | `performance-diagnosis` |
 | [Secure Headers Project data](https://github.com/OWASP/secure-headers-project/tree/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci) (OWASP) | Apache-2.0 | `3d1eecd06581` | `security-headers` |
 | [seo-audit, ai-seo and schema](https://github.com/coreyhaines31/marketingskills/tree/913b9028f339/skills) (coreyhaines31/marketingskills), ★66.7k | MIT | `913b9028f339` | `search-visibility` |
@@ -216,9 +216,18 @@ These are adapted rather than loaded because they are written for a different se
 
 | Skill | Source | License | Purpose |
 |---|---|---|---|
-| `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) @ `c82f95bc9d46`; 1.25M installs | Apache-2.0 | Visual design of the report UI |
-| `skill-creator` | same repository | Apache-2.0 | Authoring and evaluating the project's skills |
+| `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) @ `c82f95bc9d46`; 1.25M installs | Apache-2.0 | Reshaping the report UI once it exists; Hallmark builds it |
+| `skill-creator` | same repository | Apache-2.0 | Authoring and evaluating the project's skills, with its evaluation loop in stage 9 |
+| `mcp-builder` | [same repository](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/mcp-builder) | Apache-2.0 | The proposed MCP server after v1.0.0 |
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) @ `18e8440f8e9e`; ★35.9k; 978k installs | MIT, per its README | Reviewing the report UI's source code |
+| `hallmark` | [Nutlope/hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3df) @ `04977e15f3df`; ★70.7k | MIT | Building the report UI in stage 11 so that it looks designed, not generated |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable/tree/637e3adaa1ad) @ `637e3adaa1ad`; ★127k | Apache-2.0 | Reviewing the report UI's layout before it is published |
+| `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/c01848810e99) @ `c01848810e99`; ★214k | MIT | The smallest change that solves each task, and reviews of a change |
+| `tdd`, `diagnosing-bugs`, `writing-for-agents` and `code-review` | [mattpocock/skills](https://github.com/mattpocock/skills/tree/0cf239c83ccd) @ `0cf239c83ccd`; ★349k | MIT | Test first for new checks, diagnosing flaky tests, and editing agent definitions and skills |
+| `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill/tree/0f8d276b99c3) @ `0f8d276b99c3`; ★88.2k | MIT | Security review of the local server in stage 11, and of the engine before v1.0.0 |
+| Context7, an MCP server | [upstash/context7](https://github.com/upstash/context7) @ `c2b859dde4cb`; ★66.5k | MIT | Current documentation of Playwright, Lighthouse, Zod and the other libraries while coding. Queries name public libraries only, and the tool never calls it |
+
+One skill per job: skills that overlap compete for the same task and cost tokens in every session ([ADR-0024](adr/0024-second-skills-review.md)).
 
 ## Tools and libraries
 
@@ -237,19 +246,30 @@ These are adapted rather than loaded because they are written for a different se
 | Pino | [pinojs/pino](https://github.com/pinojs/pino) | MIT | ★18.3k | Structured logs, with redaction |
 | Vitest | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) | MIT | ★17.7k | Unit and golden tests |
 
-**Reference integrations, evaluated but not bundled:** [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (Apache-2.0, ★63.6k) and [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Apache-2.0, ★41.0k). This project calls Playwright and the DevTools Protocol directly, through typed and gated tools, which keeps the security boundary and resource use under its control.
+**Reference integrations, evaluated but not bundled:** [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (BSD-3-Clause since 2026-12-14, ★63.8k) and [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Apache-2.0, ★41.0k). This project calls Playwright and the DevTools Protocol directly, through typed and gated tools, which keeps the security boundary and resource use under its control.
 
 ## Evaluated and rejected
 
 | Candidate | Reason |
 |---|---|
 | OpenAI `playwright` skill | Teaches driving a browser through a command-line tool. Our agents act only through typed, gated tools |
-| `anthropics/skills` `webapp-testing` | Built around Python scripts that start and drive local apps |
+| `anthropics/skills` `webapp-testing` | Built around Python scripts that start and drive local apps. Not needed at development time either: the repository's tests drive browsers with Playwright in TypeScript |
 | Chrome DevTools MCP skills `cookie-debugging`, `memory-leak-debugging` and others | Written for the MCP's own tools; `cookie-debugging` reads cookie values, which our privacy rules forbid |
 | `github/awesome-copilot` `gdpr-compliant` | GDPR practices for codebases, not for observing a third-party page; the LGPD rules are in `privacy-guard` |
 | `github/awesome-copilot` `scoutqa-test`, `quality-playbook`, `playwright-explore-website` | An external service, a codebase-oriented playbook, and a 681-byte MCP wrapper |
 | k6 ([grafana/k6](https://github.com/grafana/k6), ★32.5k) | AGPL-3.0, not accepted in the shipped app; autocannon covers the need |
 | `garrytan/gstack` `qa` and `design-review` (MIT, ★143.9k) | Tied to that toolkit, and designed to edit code. This project only observes and reports |
+| [obra/superpowers](https://github.com/obra/superpowers) as a whole plugin (MIT, ★339k) | Three of its skills are adapted above. Installed for development, it overlaps Ponytail and Matt Pocock's skills and adds instructions to every session |
+| [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) (Apache-2.0, ★123k) | Runs a local worker and records prompts, tool inputs and tool results through hooks, with optional cloud sync. The handoff file and Claude Code's file memory already carry context, without a background service |
+| `anthropics/skills` `web-artifacts-builder`, `canvas-design`, `algorithmic-art`, `theme-factory`, `internal-comms`, `docx`, `pdf` and `xlsx` | They create artifacts, art, themes, messages and documents. The tool's exports are written in code in stage 11 |
+| [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) `programmatic-seo`, `ad-creative`, `marketing-psychology`, `social`, `copywriting`, `content-strategy`, `video`, `lead-magnets`, `emails` and `pricing` (MIT) | They create pages, campaigns and copy. What a page shows of them is judged by `search-visibility`, `conversion-blockers` and the deceptive patterns of `ux-heuristics` |
+| [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) finance (`financial-statements`, `variance-analysis`, `reconciliation`) and small-business (`cash-flow-snapshot`, `invoice-chase`) | Accounting work, with no signal on a web page |
+| The same repository's legal skills: `review-contract`, `triage-nda`, `legal-risk-assessment` and `compliance-check` | Contract and compliance work for a legal team, through its own systems. The legal signals a page shows are already in `privacy-guard`, `privacy-signals`, `ecommerce-quality` and `brazilian-conformance` |
+| The same repository's `process-doc`, `runbook` and `incident-response` | A team's internal operations. Its `status-report` is adapted into `results-communication` |
+| The same repository's `accessibility-review` | Written for WCAG 2.1; the project follows WCAG 2.2 |
+| Chrome DevTools MCP `a11y-debugging` | Written for the MCP's own tools |
+| `remotion-dev/skills` | No license |
+| `trailofbits/skills` (CC-BY-SA-4.0) | Not a software license, and share-alike; Cloudflare's `security-audit` covers the development review |
 | Community QA skills with fewer than 20 stars | No adoption evidence |
 | Skills without a license | Not usable, whatever their popularity |
 
@@ -261,5 +281,7 @@ The first version of this document (stage 1) contained four mistakes, corrected 
 2. **Cloudflare `web-perf` moved from loaded to adapted.** It depends on Chrome DevTools MCP tools and fetches web.dev pages at run time, which the tool does not allow.
 3. **The OpenAI `playwright` skill was rejected** for the reason above.
 4. **Locator priority.** Playwright does not publish a strict priority order; it recommends user-facing attributes and prioritizing role locators. The explicit priority list is Testing Library's. [AGENTS.md](AGENTS.md) now says so.
+
+On 2026-12-16 ([ADR-0024](adr/0024-second-skills-review.md)): Chrome DevTools MCP changed its license to BSD-3-Clause on 2026-12-14, in commit `24602a450a49`. The adapted `debug-optimize-lcp` stays at its pinned commit, which is Apache-2.0; both licenses are permissive, so nothing else changes.
 
 Also, the readiness ladder no longer relies on Playwright's `networkidle` state, which Playwright discourages; it uses a bounded quiet period measured by the tool and DOM stability ([ARCHITECTURE.md](ARCHITECTURE.md#troubleshooting-before-a-verdict)).
