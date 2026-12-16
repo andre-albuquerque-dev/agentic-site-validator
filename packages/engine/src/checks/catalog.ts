@@ -1185,6 +1185,94 @@ export const CHECKS: readonly CheckDefinition[] = [
     severity: 'info',
     devices: 'all',
   },
+  {
+    id: 'performance.inp',
+    agentId: 'performance',
+    scenarioId: 'performance.interaction',
+    verifies: "The page answers each of the safe interactions quickly, on a phone's slower CPU",
+    oracle: {
+      kind: 'standard',
+      rule: 'Interaction to Next Paint: good up to 200 ms, poor above 500 ms; measured in the lab, never a field verdict',
+      reference: { source: 'Core Web Vitals', clause: 'INP', url: 'https://web.dev/articles/inp' },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'time behaviour' },
+    threshold: { metric: 'INP', unit: 'ms', direction: 'at-most', pass: 200, review: 500 },
+    severity: 'major',
+    devices: 'mobile',
+  },
+  {
+    id: 'performance.image-size',
+    agentId: 'performance',
+    scenarioId: 'performance.media-weight',
+    verifies: 'No image sends 20 KB or more of pixels the screen cannot show at its pixel density',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'an image should be sent at about the size it shows, times the device pixel ratio',
+      reference: {
+        source: 'Lighthouse',
+        clause: 'Properly size images',
+        url: 'https://developer.chrome.com/docs/lighthouse/performance/uses-responsive-images',
+      },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'resource utilization' },
+    severity: 'minor',
+    devices: 'all',
+  },
+  {
+    id: 'performance.image-format',
+    agentId: 'performance',
+    scenarioId: 'performance.media-weight',
+    verifies: 'Images of 20 KB or more are sent as WebP or AVIF, not JPEG, PNG or GIF',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'WebP and AVIF carry the same image in fewer bytes than JPEG, PNG and GIF',
+      reference: {
+        source: 'Lighthouse',
+        clause: 'Serve images in modern formats',
+        url: 'https://developer.chrome.com/docs/lighthouse/performance/uses-webp-images',
+      },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'resource utilization' },
+    severity: 'minor',
+    devices: 'all',
+  },
+  {
+    id: 'performance.offscreen-images',
+    agentId: 'performance',
+    scenarioId: 'performance.media-weight',
+    verifies:
+      'Images of 20 KB or more two screens or more below the top wait until the visitor scrolls near them',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'images far below the fold should be lazy-loaded, so the first screen loads first',
+      reference: {
+        source: 'web.dev',
+        clause: 'Browser-level image lazy loading',
+        url: 'https://web.dev/articles/browser-level-image-lazy-loading',
+      },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'resource utilization' },
+    severity: 'minor',
+    devices: 'all',
+  },
+  {
+    id: 'performance.scroll-growth',
+    agentId: 'performance',
+    scenarioId: 'performance.infinite-scroll',
+    verifies: 'A feed that grows as it scrolls keeps its DOM and its memory bounded',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'a long feed should keep a window of its items, not every item it ever showed',
+      reference: {
+        source: 'Lighthouse',
+        clause: 'Avoid an excessive DOM size',
+        url: 'https://developer.chrome.com/docs/lighthouse/performance/dom-size',
+      },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'resource utilization' },
+    severity: 'minor',
+    devices: 'desktop',
+  },
 ];
 
 const BY_ID = new Map(CHECKS.map((c) => [c.id, c]));
