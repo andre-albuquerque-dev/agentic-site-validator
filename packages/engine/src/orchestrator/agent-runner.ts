@@ -131,6 +131,7 @@ const NO_CAPTURES: CaptureReader = {
   reproduction: () => Promise.resolve({ unavailable: 'this run has no captures' }),
   interaction: () => Promise.resolve({ unavailable: 'this run has no captures' }),
   interactionReplay: () => Promise.resolve({ unavailable: 'this run has no captures' }),
+  lab: () => Promise.resolve({ unavailable: 'this run has no captures' }),
   live: () => Promise.resolve({ unavailable: 'this run has no captures' }),
 };
 

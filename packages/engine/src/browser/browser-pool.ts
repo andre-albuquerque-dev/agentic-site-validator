@@ -4,6 +4,7 @@
  * device, within a bound on open contexts. Every browser goes through the
  * pool's egress proxy (ADR-0016), so none can run without it.
  */
+import { createServer } from 'node:net';
 import { chromium, webkit, type Browser, type BrowserContextOptions } from 'playwright';
 import { abortable } from '../core/abortable.ts';
 import { Semaphore } from '../core/semaphore.ts';
@@ -57,6 +58,7 @@ export function contextOptions(device: DeviceProfile): BrowserContextOptions {
 
 export class BrowserPool {
   readonly #proxy: EgressProxy;
+  #lab: Promise<{ browser: Browser; port: number }> | undefined;
   readonly #slots: Semaphore;
   readonly #gate: AdmissionGate;
   readonly #shares = new Map<string, Semaphore>();
@@ -142,7 +144,29 @@ export class BrowserPool {
     return share;
   }
 
+  /**
+   * The debugging port of the Chromium that lab runs use (ADR-0025): the full
+   * browser, which Lighthouse needs, launched once, through the egress proxy
+   * like every other browser of the pool.
+   */
+  labPort(): Promise<number> {
+    this.#lab ??= freePort().then(async (port) => {
+      const browser = await chromium.launch({
+        channel: 'chromium',
+        args: [`--remote-debugging-port=${String(port)}`],
+        proxy: { server: this.#proxy.url },
+      });
+      return { browser, port };
+    });
+    // A failed launch is not kept, so the next run tries again.
+    this.#lab.catch(() => (this.#lab = undefined));
+    return this.#lab.then(({ port }) => port);
+  }
+
   async close(): Promise<void> {
+    const lab = this.#lab;
+    this.#lab = undefined;
+    await lab?.then(({ browser }) => browser.close()).catch(() => undefined);
     const launched = [...this.#browsers.values()];
     this.#browsers.clear();
     await Promise.allSettled(launched.map(async (browser) => (await browser).close()));
@@ -162,4 +186,18 @@ export class BrowserPool {
     }
     return browser;
   }
+}
+
+/** A port no one listens on now, for the lab browser's debugging endpoint. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as { port: number };
+      server.close(() => {
+        resolve(port);
+      });
+    });
+  });
 }

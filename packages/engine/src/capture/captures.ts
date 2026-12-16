@@ -29,6 +29,8 @@ import { runProbeWith } from './in-page-layout.ts';
 import { VISUAL_HELPERS, type VisualHelpers } from './in-page-visual.ts';
 import { interact } from './interact.ts';
 import { OpenedReader } from './opened.ts';
+import type { RunLab } from './lab.ts';
+import type { LabPreset, LabRun } from '../schemas/lab.ts';
 import { measureLayout } from './layout.ts';
 import { LoadsStoppedError, type LoadOutcome, type TargetLoads } from './politeness.ts';
 import { recordPage } from './record.ts';
@@ -58,6 +60,9 @@ export interface LiveView {
 
 export type LiveOutcome<T> = { value: T } | { unavailable: string };
 
+/** A lab run (ADR-0025), or why it could not be had. */
+export type LabOutcome = { run: LabRun } | { unavailable: string };
+
 export interface LiveOptions {
   /** Ends the session when it aborts, such as the agent's attempt; the run's signal by default. */
   signal?: AbortSignal | undefined;
@@ -79,6 +84,8 @@ export interface CaptureReader {
   interactionReplay(): Promise<CaptureOutcome>;
   /** A live session on a device: one more load of the page, for what a capture cannot answer. */
   live<T>(id: DeviceId, use: (view: LiveView) => Promise<T>, options?: LiveOptions): Promise<LiveOutcome<T>>;
+  /** One Lighthouse run on a preset: one more load of the page, for the performance agent. */
+  lab(preset: LabPreset, options?: { signal?: AbortSignal | undefined }): Promise<LabOutcome>;
 }
 
 export interface TakeRequest {
@@ -116,6 +123,7 @@ export interface CapturesOptions {
   redactor: Redactor;
   take?: TakeCapture | undefined;
   drive?: Drive | undefined;
+  lab?: RunLab | undefined;
   signal?: AbortSignal | undefined;
 }
 
@@ -178,6 +186,27 @@ export class Captures implements CaptureReader {
       if (signal?.aborted) throw error;
       if (error instanceof LoadsStoppedError) return { unavailable: `no new loads: ${error.message}` };
       return { unavailable: `the live session on ${id} failed: ${errorMessage(error).split('\n')[0] ?? ''}` };
+    }
+  }
+
+  async lab(
+    preset: LabPreset,
+    { signal = this.#options.signal }: { signal?: AbortSignal | undefined } = {},
+  ): Promise<LabOutcome> {
+    const { lab, loads, url, redactor } = this.#options;
+    if (!lab) return { unavailable: 'this run has no browser for lab runs' };
+    try {
+      const { run } = await loads.run(async () => {
+        const measured = await lab({ url, preset, signal });
+        // A document the server refused, such as a 429, slows the next loads down like any other.
+        const status = /Status code: (\d{3})/.exec(measured.error ?? '')?.[1];
+        return { run: measured, ...(status ? { status: Number(status) } : {}) };
+      }, signal);
+      return { run: redactor.deep(run) };
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (error instanceof LoadsStoppedError) return { unavailable: `no new loads: ${error.message}` };
+      return { unavailable: `the lab run on ${preset} failed: ${errorMessage(error).split('\n')[0] ?? ''}` };
     }
   }
 

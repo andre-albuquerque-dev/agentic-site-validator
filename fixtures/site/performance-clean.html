@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mug shop: summer sale</title>
+    <meta name="description" content="Mugs on sale this summer." />
+    <!-- The clean twin of performance-defects.html: the script deferred, the hero image eager and given priority, room kept for the banner, no long task. -->
+    <script src="assets/render-blocking.js" defer></script>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .hero {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .banner {
+        height: 240px;
+        background: #ffe082;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="banner">Sign up for our newsletter</div>
+    <header><h1>Summer sale</h1></header>
+    <main>
+      <img
+        class="hero"
+        src="assets/hero.png"
+        width="600"
+        height="300"
+        fetchpriority="high"
+        alt="Mugs on a shelf"
+      />
+      <p>Every mug is 20% off until Sunday. Free returns within 30 days.</p>
+      <p>Handmade in small batches, glazed by hand, safe in the dishwasher.</p>
+    </main>
+  </body>
+</html>

@@ -221,7 +221,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Lighthouse performance on mobile and desktop presets: LCP, CLS, TBT (a lab proxy for INP), FCP and Speed Index.
 - In-page Core Web Vitals with the `web-vitals` library during a scripted interaction.
 - Resource breakdown, long main-thread tasks, DOM size, render-blocking resources.
-- Each measurement runs three times, and the report uses the median to reduce variance.
+- Each preset runs one to three times, more only when a metric is near a threshold or the runs disagree, and the report uses the median ([ADR-0025](adr/0025-adaptive-lab-runs.md)).
 
 **Load test (off by default):** only for `localhost` or a target with verified ownership ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). Concurrency ramps up in steps with a hard cap on connections and duration, records p50, p95 and p99 latency, throughput and error rate, and stops early when errors or latency cross a safety threshold.
 

@@ -53,14 +53,17 @@ export function obstructed(check: CheckDefinition, capture: CaptureData): Analys
   return inconclusive(check, capture, reason);
 }
 
-export function inconclusive(check: CheckDefinition, capture: CaptureData, reason: string): Analysis {
+/** What a result is read from: a capture, or a lab run on a preset (ADR-0025). */
+export type Source = Pick<CaptureData, 'id' | 'device'>;
+
+export function inconclusive(check: CheckDefinition, capture: Source, reason: string): Analysis {
   return {
     report: { checkId: check.id, status: 'inconclusive', reason, device: capture.device },
     findings: [],
   };
 }
 
-export function notApplicable(check: CheckDefinition, capture: CaptureData, reason: string): Analysis {
+export function notApplicable(check: CheckDefinition, capture: Source, reason: string): Analysis {
   return {
     report: { checkId: check.id, status: 'not-applicable', reason, device: capture.device },
     findings: [],
@@ -73,7 +76,7 @@ export function notApplicable(check: CheckDefinition, capture: CaptureData, reas
  * problem, up to MAX_FINDINGS, becomes a `possible` finding; the
  * agent confirms them on another load.
  */
-export function conclude(check: CheckDefinition, capture: CaptureData, conclusion: Conclusion): Analysis {
+export function conclude(check: CheckDefinition, capture: Source, conclusion: Conclusion): Analysis {
   const { value, problems } = conclusion;
   const device = capture.device;
   const judged = check.threshold && value !== undefined ? judgeCheck(check, value) : 'passed';

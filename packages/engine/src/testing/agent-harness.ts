@@ -5,6 +5,7 @@
  */
 import type { BrowserPool } from '../browser/browser-pool.ts';
 import { Captures, createCapturer, createDriver } from '../capture/captures.ts';
+import { createLab } from '../capture/lab.ts';
 import { TargetLoads } from '../capture/politeness.ts';
 import { systemClock } from '../core/clock.ts';
 import { EventBus } from '../messaging/event-bus.ts';
@@ -43,6 +44,7 @@ export async function runOnPage({ pool, agent, url, scenarios, budget }: AgentRu
     redactor: bus.redactor,
     take: createCapturer(pool),
     drive: createDriver(pool),
+    lab: createLab(pool),
   });
   if (captureA) captures.setA(captureA);
   return runAgent(agent, {

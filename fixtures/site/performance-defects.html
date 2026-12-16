@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mug shop: summer sale</title>
+    <meta name="description" content="Mugs on sale this summer." />
+    <!--
+      The performance agent's defects: a script in the head that blocks the
+      first paint, a hero image the server is slow to send and the page
+      lazy-loads, a banner that pushes the content down once it arrives, and a
+      long task on the main thread.
+    -->
+    <script src="assets/render-blocking.js?delay=800"></script>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .hero {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .banner {
+        height: 240px;
+        background: #ffe082;
+      }
+    </style>
+  </head>
+  <body>
+    <header><h1>Summer sale</h1></header>
+    <main>
+      <img
+        class="hero"
+        src="assets/hero.png?delay=1200"
+        width="600"
+        height="300"
+        loading="lazy"
+        alt="Mugs on a shelf"
+      />
+      <p>Every mug is 20% off until Sunday. Free returns within 30 days.</p>
+      <p>Handmade in small batches, glazed by hand, safe in the dishwasher.</p>
+    </main>
+    <script>
+      setTimeout(() => {
+        const banner = document.createElement('div');
+        banner.className = 'banner';
+        banner.textContent = 'Sign up for our newsletter';
+        document.body.prepend(banner);
+      }, 600);
+      setTimeout(() => {
+        const start = performance.now();
+        while (performance.now() - start < 450) {
+          // Busy: the main thread is held.
+        }
+      }, 100);
+    </script>
+  </body>
+</html>

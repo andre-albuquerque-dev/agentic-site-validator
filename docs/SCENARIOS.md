@@ -90,7 +90,7 @@ Reconnaissance records each signal with the evidence that produced it.
 
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
-| `performance.core` | Always | Lighthouse on mobile and desktop presets (median of three runs) and in-page Core Web Vitals | `passive` |
+| `performance.core` | Always | Lighthouse on mobile and desktop presets (median of one to three runs) and in-page Core Web Vitals | `passive` |
 | `performance.interaction` | Interactive controls | Measures the responsiveness of the safe interactions | `interactive` |
 | `performance.media-weight` | A media-heavy page | Image formats, intrinsic size compared with rendered size, lazy loading below the fold | `passive` |
 | `performance.infinite-scroll` | Infinite scroll | Scrolls a bounded number of times and tracks DOM size and JavaScript heap growth | `interactive` |
