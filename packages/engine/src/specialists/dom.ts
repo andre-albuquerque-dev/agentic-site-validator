@@ -5,8 +5,10 @@
  * the reload, before its findings are called confirmed (ADR-0022): a
  * locator kept on both loads survives a reload.
  *
- * Stages 7a and 7b run the scenarios that read the page as it loads, with
- * axe-core in dom.core; forms, dynamic content and search come with stage 7c.
+ * Forms are read on the same load, by their markup. Dynamic content and
+ * search read capture I, where the safe interactions of console's smoke test
+ * already ran, and confirm on capture R: the agent opens no session and types
+ * no term of its own.
  */
 import {
   analyzeAccessibleNames,
@@ -16,6 +18,13 @@ import {
   analyzeUniqueIds,
 } from '../analyzers/dom.ts';
 import { analyzeAxe } from '../analyzers/dom-a11y.ts';
+import {
+  analyzeInputPurpose,
+  analyzeRequiredFields,
+  analyzeVisibleLabels,
+  unlabeled,
+} from '../analyzers/dom-forms.ts';
+import { analyzeDynamicLocators, analyzeSearchSuggestions, appeared } from '../analyzers/dom-opened.ts';
 import {
   analyzeHeadingOutline,
   analyzePageLanguage,
@@ -28,9 +37,12 @@ import {
 import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import type { AgentOutput, Finding, ScenarioRef } from '../schemas/contract.ts';
-import { ON_LOAD, runChecks, type CheckRun } from './checks-on-captures.ts';
+import { ON_INTERACTIONS, ON_LOAD, runChecks, type CheckRun, type Loads } from './checks-on-captures.ts';
 
-/** The checks of each scenario this version runs. */
+/** The scenarios that read what the safe interactions opened: capture I, confirmed on R. */
+const ON_I = new Set(['dom.dynamic-content', 'dom.search']);
+
+/** The checks of each scenario. */
 function plans(planned: ReadonlySet<string>): Readonly<Record<string, readonly CheckRun[]>> {
   const itemsChecked = planned.has('dom.repeated-items');
   return {
@@ -51,10 +63,15 @@ function plans(planned: ReadonlySet<string>): Readonly<Record<string, readonly C
       { checkId: 'dom.share-preview', analyze: analyzeSharePreview },
       { checkId: 'dom.server-rendered', analyze: analyzeServerRendered },
     ],
+    'dom.forms': [
+      { checkId: 'dom.visible-labels', analyze: analyzeVisibleLabels },
+      { checkId: 'dom.required-fields', analyze: analyzeRequiredFields },
+      { checkId: 'dom.input-purpose', analyze: analyzeInputPurpose },
+    ],
+    'dom.dynamic-content': [{ checkId: 'dom.dynamic-locators', analyze: analyzeDynamicLocators }],
+    'dom.search': [{ checkId: 'dom.search-suggestions', analyze: analyzeSearchSuggestions }],
   };
 }
-
-const LATER = 'this version of the dom agent does not run it yet (stage 7c)';
 
 export const domAgent: SpecialistAgent = {
   id: 'dom',
@@ -67,21 +84,39 @@ export const domAgent: SpecialistAgent = {
     for (const { id } of scenarios) {
       const checks = byScenario[id];
       if (!checks) {
-        scenariosSkipped.push({ id, reason: id.startsWith('dom.') ? LATER : 'not a dom scenario' });
+        scenariosSkipped.push({ id, reason: 'not a dom scenario' });
         continue;
       }
       ctx.signal.throwIfAborted();
-      findings.push(...(await runChecks(ctx, ON_LOAD, checks)));
+      const loads: Loads = ON_I.has(id) ? ON_INTERACTIONS : ON_LOAD;
+      findings.push(...(await runChecks(ctx, loads, checks)));
       scenariosRun.push(id);
     }
     return {
       status: findings.length > 0 ? 'issues' : 'passed',
       findings,
-      metrics: { ...testabilityMetrics(ctx.captures.a), ...axeMetrics(ctx.captures.a) },
+      metrics: {
+        ...testabilityMetrics(ctx.captures.a),
+        ...axeMetrics(ctx.captures.a),
+        ...(scenariosRun.includes('dom.forms') ? formMetrics(ctx.captures.a) : {}),
+        ...(scenariosRun.includes('dom.dynamic-content') ? await dynamicMetrics(ctx) : {}),
+      },
       coverage: { scenariosRun, scenariosSkipped, capsReached: ctx.captures.a?.capsReached ?? [] },
     };
   },
 };
+
+/** Fields labeled only by a placeholder or a title. */
+function formMetrics(capture: CaptureData | undefined): Record<string, number> {
+  return capture?.forms ? { 'dom.unlabeled-fields': unlabeled(capture.forms).length } : {};
+}
+
+/** Controls that showed only after an interaction; capture I is taken already when the scenario ran. */
+async function dynamicMetrics(ctx: AgentContext): Promise<Record<string, number>> {
+  const outcome = await ctx.captures.interaction();
+  const opened = 'capture' in outcome ? outcome.capture.opened : undefined;
+  return opened ? { 'dom.dynamic-elements': appeared(opened).length } : {};
+}
 
 /** axe-core's counts: rules failed, and rules it could not decide, for manual review. */
 function axeMetrics(capture: CaptureData | undefined): Record<string, number> {

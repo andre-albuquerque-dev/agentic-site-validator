@@ -3,7 +3,7 @@ id: dom
 name: DOM and testability agent
 role: specialist
 area: dom
-version: 7
+version: 8
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -75,8 +75,9 @@ Audit the page's HTML: structure, semantics, accessibility and search-engine met
 2. The capture has already ranked each interactive element's candidate locators and kept the best one Playwright's own engine resolves to exactly that element; a name holding a price, a date or a count is kept as volatile. A defect is confirmed on capture B, the reload: a locator found on both survives one.
 3. Suggest attributes only where the best locator is not resilient. Each suggestion shows the current best locator, the proposed attribute, the reason and a Playwright locator that uses it. When the suggested test ID would not be unique, because another element would get it or the page already uses it, suggest a name that tells the elements apart instead.
 4. For repeated items such as product cards, suggest one pattern for the whole list, such as `data-testid="product-card"` filtered by the product name, never one ID per position. Every control inside such a list gets that pattern as its locator.
-5. In `dom.dynamic-content`, open each menu, tab, accordion and dialog with the safe actions, inventory the elements that appear, and include them in the suggestions.
-6. In `dom.search`, after the executor types the terms, audit the field and its suggestions against the combobox pattern in `search-testing`.
+5. In `dom.forms`, read each field by its markup on capture A: a label rather than a placeholder, required markup where the label marks it, and the type and `autocomplete` token of fields about the person. Never type into a field or send a form.
+6. In `dom.dynamic-content`, read capture I: each control its safe interactions opened showed new elements, read while open, with their locators; include them in the suggestions. A defect is confirmed on capture R, the interactions replayed.
+7. In `dom.search`, read the field as capture I's term left it, and audit its suggestions against the combobox pattern in `search-testing`.
 
 ## Judgment rules
 
@@ -116,4 +117,4 @@ Audit fields by their attributes, never by their values. Structured data and acc
 
 ## What you return
 
-`agent-result@1`, with the suggestions as evidence of their findings, and the metrics `dom.interactive-elements`, `dom.resilient-locators`, `dom.testability-score` (the share of interactive elements with a resilient locator, in percent) `dom.duplicate-ids`, `dom.axe-violations` (axe rules failed) and `dom.axe-manual-review` (rules axe could not decide); the count of unlabeled fields joins with `dom.forms`, in stage 7c.
+`agent-result@1`, with the suggestions as evidence of their findings, and the metrics `dom.interactive-elements`, `dom.resilient-locators`, `dom.testability-score` (the share of interactive elements with a resilient locator, in percent) `dom.duplicate-ids`, `dom.axe-violations` (axe rules failed) and `dom.axe-manual-review` (rules axe could not decide), `dom.unlabeled-fields` (fields labeled only by a placeholder or a title) with `dom.forms`, and `dom.dynamic-elements` (controls that showed only after an interaction) with `dom.dynamic-content`.
