@@ -13,7 +13,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 3 | Engine core | Done |
 | 4 | Browser layer and fixture site | Done |
 | 5 | `console` and `network` agents | Done |
-| 6 | `visual` and `responsive` agents | Planned |
+| 6 | `visual` and `responsive` agents | In progress |
 | 7 | `dom` agent | Planned |
 | 8 | `performance` agent | Planned |
 | 9 | Optional Claude layer and skills | Planned |
@@ -136,7 +136,7 @@ Delivered in three pull requests:
 | Part | Delivers |
 |---|---|
 | 6a | The `responsive` agent over one capture per device: sideways overflow and its cause on all eight, and the viewport meta tag, zoom, touch targets and text size on the phones and the tablet (`responsive.core`); what fixed and sticky elements cover while a phone scrolls (`responsive.sticky-coverage`). Each defect is one finding naming its devices, confirmed in a fresh live session, and the overflow is scanned to the width where it starts |
-| 6b | The `visual` agent over the same captures: broken images, visible error text, rendering failures, overlap and clipping (`visual.core`), price rendering (`visual.price-rendering`) and lazy media (`visual.lazy-media`) |
+| 6b | The `visual` agent over the same captures: broken images, visible error text, rendering failures, overlap and clipping (`visual.core`), price rendering (`visual.price-rendering`) and lazy media (`visual.lazy-media`). Text contrast and text alternatives come with axe-core and the `dom` agent in stage 7 |
 | 6c | The interactive scenarios, in live sessions through the safe action executor: carousels, tabs and accordions, dialogs and search for `visual`; mobile navigation and orientation for `responsive` |
 
 **Accepted when:** broken images, visible error text, overflow, small touch targets and a zoom-blocking viewport are found on the fixture site across all eight profiles, with screenshots within the size caps. The carousel, tab and dialog scenarios check every panel they open, and the overflow follow-up finds the width where the seeded overflow starts.

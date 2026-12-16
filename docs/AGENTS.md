@@ -105,11 +105,12 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Broken icons and fonts: icon fonts or SVG sprites that did not load, fonts that fell back.
 - Visible error text: multi-language patterns such as "error", "erro", "404", "500", "something went wrong", "algo deu errado", plus rendering bugs such as `undefined`, `NaN`, `[object Object]`, `null`, unresolved template syntax and leftover placeholder text.
 - Layout: overlapping text or interactive elements, clipped text (overflow hidden without an ellipsis), elements pushed outside the viewport, zero-size interactive elements, empty sections, broken embeds.
-- Accessibility signals that show as visual defects (axe-core): low contrast, images without text alternatives.
+- Prices: values that did not render, amounts missing, floating-point tails, sales whose old price is not the higher, and the format against the page's language.
+- Accessibility signals that show as visual defects (axe-core, from stage 7): low contrast, images without text alternatives.
 
 **Scenarios:** `visual.core` on every page; `visual.lazy-media`, `visual.carousel`, `visual.tabs-accordions`, `visual.dialogs`, `visual.price-rendering` and `visual.search` when the profile calls for them ([catalog](SCENARIOS.md#visual)).
 
-**Troubleshooting:** re-checks after scrolling and a short idle period to rule out lazy loading; takes two screenshots to rule out animation artifacts; re-checks a broken image at another pixel ratio and looks up its request on the board.
+**Troubleshooting:** judges media after the readiness scroll, so lazy images had their cue to load; reads one capture per device, so a `srcset` candidate that fails shows at the pixel ratios that ask for it; names each broken image's request; confirms each device's defects in a fresh live session.
 
 **Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 

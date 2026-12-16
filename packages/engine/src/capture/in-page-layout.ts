@@ -2,7 +2,8 @@
  * What a capture reads about the layout inside the page (responsive-audit):
  * the boxes of images and interactive elements, the viewport meta tag, what
  * makes the page wider than the viewport, the sizes of its text, and what
- * fixed and sticky elements cover while the page scrolls.
+ * fixed and sticky elements cover while the page scrolls. Images also say
+ * whether they show, decorate or load lazily (visual-defect-detection).
  *
  * Probes run in the browser. Each receives the helpers below as an object, and
  * every helper is self-contained: it calls only the helpers passed to it. So
@@ -22,6 +23,10 @@ export interface Helpers {
   textFacts(parent: Element, h: Helpers): { sizePx: number; shown: boolean };
   pinned(element: Element, cache: Map<Element, Element | null>): Element | null;
   coverage(cell: number, h: Helpers): { pct: number; elements: Element[] };
+  offscreen(element: Element): boolean;
+  isDecorative(element: Element): boolean;
+  lazyOf(img: HTMLImageElement): ImageFacts['lazy'];
+  imageFacts(img: HTMLImageElement, h: Helpers): ImageFacts;
 }
 
 /**
@@ -78,6 +83,67 @@ export function targetFlags(element: Element, h: Helpers): TargetFlags {
   return flags;
 }
 
+/**
+ * Outside what the page shows: beyond the viewport's sides, or wholly outside
+ * an ancestor that clips its content, as the hidden slides of a carousel are.
+ */
+export function offscreen(element: Element): boolean {
+  const box = element.getBoundingClientRect();
+  const outside = (c: { left: number; right: number; top: number; bottom: number }) =>
+    box.right <= c.left || box.left >= c.right || box.bottom <= c.top || box.top >= c.bottom;
+  const page = { left: 0, right: document.documentElement.clientWidth, top: -Infinity, bottom: Infinity };
+  if (outside(page)) return true;
+  for (let el = element.parentElement; el && el !== document.body; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+    if (clips && outside(el.getBoundingClientRect())) return true;
+  }
+  return false;
+}
+
+/** Decoration by its author's choice: an empty `alt`, a presentation role, or inside `aria-hidden`. */
+export function isDecorative(element: Element): boolean {
+  if (element.getAttribute('alt') === '') return true;
+  if (/^(presentation|none)$/.test(element.getAttribute('role') ?? '')) return true;
+  return element.closest('[aria-hidden="true"]') !== null;
+}
+
+/** How an image loads late: `loading="lazy"`, or a script that swaps in a `data-src` (lazysizes and the like). */
+export function lazyOf(img: HTMLImageElement): ImageFacts['lazy'] {
+  if (img.loading === 'lazy') return 'native';
+  const data = img.dataset;
+  const swapped = data.src ?? data.srcset ?? data.lazySrc ?? data.original ?? data.lazy;
+  return swapped !== undefined || /lazy/i.test(img.className) ? 'script' : undefined;
+}
+
+export interface ImageFacts {
+  selector: string;
+  hidden?: true;
+  offscreen?: true;
+  decorative?: true;
+  lazy?: 'native' | 'script';
+  /** A script-loaded image still showing its placeholder: no source, a data URL or a pixel. */
+  pending?: true;
+}
+
+/** What the visual agent needs to judge an image: whether it shows, decorates and has loaded. */
+export function imageFacts(img: HTMLImageElement, h: Helpers): ImageFacts {
+  const lazy = h.lazyOf(img);
+  const src = img.currentSrc || img.src;
+  const placeholder = !src || src.startsWith('data:') || (img.complete && img.naturalWidth <= 2);
+  const flags = {
+    hidden: !h.isShown(img),
+    offscreen: h.offscreen(img),
+    decorative: h.isDecorative(img),
+    pending: lazy === 'script' && placeholder,
+  };
+  return {
+    selector: h.selectorOf(img),
+    ...Object.fromEntries(Object.entries(flags).filter(([, on]) => on)),
+    ...(lazy ? { lazy } : {}),
+  };
+}
+
 export interface LayoutLimits {
   images: number;
   interactive: number;
@@ -90,7 +156,7 @@ export interface PageLayout {
   documentHeight: number;
   /** The viewport meta tag's content; absent without one. */
   viewportMeta?: string;
-  images: {
+  images: ({
     src: string;
     complete: boolean;
     naturalWidth: number;
@@ -99,7 +165,7 @@ export interface PageLayout {
     y: number;
     width: number;
     height: number;
-  }[];
+  } & ImageFacts)[];
   interactive: ({
     tag: string;
     role?: string;
@@ -133,13 +199,18 @@ export function readLayout(limits: LayoutLimits, h: Helpers): PageLayout {
     documentWidth: root.scrollWidth,
     documentHeight: root.scrollHeight,
     ...(meta === null || meta === undefined ? {} : { viewportMeta: meta.slice(0, limits.text) }),
-    images: images.slice(0, limits.images).map((img) => ({
-      src: img.currentSrc || img.src,
-      complete: img.complete,
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
-      ...box(img),
-    })),
+    images: images.slice(0, limits.images).map((img) => {
+      const src = img.currentSrc || img.src;
+      return {
+        // A data URL can hold a whole image: its type is enough.
+        src: src.startsWith('data:') ? src.slice(0, src.search(/[,;]/) + 1 || 40) : src.slice(0, 2_000),
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        ...box(img),
+        ...h.imageFacts(img, h),
+      };
+    }),
     interactive: interactive.slice(0, limits.interactive).map((el) => {
       const role = el.getAttribute('role') ?? undefined;
       const label = el.getAttribute('aria-label') ?? (el instanceof HTMLElement ? el.innerText : '');
@@ -393,15 +464,37 @@ const HELPERS: Helpers = {
   textFacts,
   pinned,
   coverage,
+  offscreen,
+  isDecorative,
+  lazyOf,
+  imageFacts,
 };
+
+/** The expression that runs `fn(arg, helpers)` in the page, with `helpers` passed by their source. */
+export function probeWith<H extends object, A>(helpers: H, fn: (arg: A, h: H) => unknown, arg: A): string {
+  const source = Object.entries(helpers).map(([name, helper]) => `${name}: ${String(helper)}`);
+  return `(${String(fn)})(${JSON.stringify(arg)}, { ${source.join(', ')} })`;
+}
+
+/** Runs a probe in the page and returns what it read. */
+export function runProbeWith<H extends object, A, R>(
+  page: Page,
+  helpers: H,
+  fn: (arg: A, h: H) => R | Promise<R>,
+  arg: A,
+): Promise<R> {
+  return page.evaluate<R>(probeWith(helpers, fn, arg));
+}
+
+/** The layout's helpers, for probes built on them. */
+export const LAYOUT_HELPERS: Helpers = HELPERS;
 
 /** The expression that runs `fn(arg, helpers)` in the page. */
 export function probe<A>(fn: (arg: A, h: Helpers) => unknown, arg: A): string {
-  const helpers = Object.entries(HELPERS).map(([name, helper]) => `${name}: ${String(helper)}`);
-  return `(${String(fn)})(${JSON.stringify(arg)}, { ${helpers.join(', ')} })`;
+  return probeWith(HELPERS, fn, arg);
 }
 
 /** Runs a probe in the page and returns what it read. */
 export function runProbe<A, R>(page: Page, fn: (arg: A, h: Helpers) => R | Promise<R>, arg: A): Promise<R> {
-  return page.evaluate<R>(probe(fn, arg));
+  return runProbeWith(page, HELPERS, fn, arg);
 }

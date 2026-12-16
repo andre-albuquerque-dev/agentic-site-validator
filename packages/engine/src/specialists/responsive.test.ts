@@ -15,14 +15,8 @@ import type { AgentResult, Budget } from '../schemas/contract.ts';
 import { runOnPage } from '../testing/agent-harness.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
-import {
-  engineNote,
-  MAX_SCAN_STEPS,
-  responsiveAgent,
-  scanOf,
-  scanWidths,
-  type Outcome,
-} from './responsive.ts';
+import { engineNote, type Outcome } from './across-devices.ts';
+import { MAX_SCAN_STEPS, responsiveAgent, scanOf, scanWidths } from './responsive.ts';
 
 let site: FixtureSite;
 let pool: BrowserPool;
@@ -262,7 +256,8 @@ describe('the width scan', () => {
         documentWidth: Math.max(width, starts + 1),
         viewportWidth: width,
       } as CaptureData['layout']);
-    return { view: { device: DEVICES['iphone-16-pro-max'], executor, layout }, widths };
+    const visual = () => Promise.reject(new Error('the width scan reads only the layout'));
+    return { view: { device: DEVICES['iphone-16-pro-max'], executor, layout, visual }, widths };
   }
 
   it('halves the interval until it is under 10 px, and returns the failing side', async () => {

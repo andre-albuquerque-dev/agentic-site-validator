@@ -42,9 +42,18 @@ Groups below follow the agents. Quality names the ISO/IEC 25010:2023 characteris
 
 ## Visual
 
+Each check runs on all eight devices and reports one result per device. A broken image is one the browser finished without a natural size; tracking pixels, hidden images and slides out of view do not count, and a request the egress proxy refused is the tool's doing, not the page's. Text is read outside code, form fields and editable areas. A rendering bug or an error phrase inside a long paragraph is content about it, not a defect, and on documentation pages only encoding errors and placeholders count. An error page's message is its content, so `visual.no-error-messages` does not apply to one. Cut text is a heuristic: an ellipsis, a line clamp, visually hidden text, a carousel or an expand control beside it cut on purpose. Prices are the elements the markup names as prices (schema.org `price`, or a class with the word), each with one amount; the decimal separator expected is the one Unicode CLDR gives the document's language. Text contrast (WCAG 2.2 1.4.3) and text alternatives (1.1.1) come with axe-core in stage 7, with the `dom` agent.
+
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
 | `visual.images-load` | Every image the page shows loads and decodes | consistency | Reliability: faultlessness | none | major | all | `visual.core` |
+| `visual.text-renders` | Visible text shows its values and characters, not code, keys or placeholders | consistency | Functional suitability: functional correctness | none | major | all | `visual.core` |
+| `visual.no-error-messages` | The page shows no error message in place of its content | consistency | Reliability: faultlessness | none | major | all | `visual.core` |
+| `visual.text-not-clipped` | No container cuts its text without an ellipsis or a way to show the rest | heuristic | Interaction capability: self-descriptiveness | none | minor | all | `visual.core` |
+| `visual.controls-uncovered` | No unrelated element covers the center of a control | consistency | Interaction capability: operability | none | minor | all | `visual.core` |
+| `visual.lazy-media-loads` | Images that load late have loaded once the page is scrolled through | consistency | Functional suitability: functional completeness | none | major | all | `visual.lazy-media` |
+| `visual.prices-render` | Every price shows an amount, and a sale's old price is higher than its new one | consistency | Functional suitability: functional correctness | none | major | all | `visual.price-rendering` |
+| `visual.price-format` | Prices are written the way the page's language writes money | heuristic | Interaction capability: inclusivity | none | minor | all | `visual.price-rendering` |
 
 ## Responsive
 

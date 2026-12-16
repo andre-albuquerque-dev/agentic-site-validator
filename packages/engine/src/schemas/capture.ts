@@ -38,6 +38,15 @@ export const CAPTURE_LIMITS = {
   textSamples: 5,
   /** Fixed and sticky elements covering the viewport. */
   stickyElements: 10,
+  /** Backgrounds, posters and icons that did not load. */
+  media: 100,
+  /** Texts that look like rendering bugs or error messages. */
+  visibleTexts: 50,
+  /** Containers that cut their text. */
+  clipped: 20,
+  /** Controls another element covers. */
+  covered: 20,
+  prices: 60,
 } as const;
 
 /**
@@ -182,6 +191,75 @@ const Target = z.strictObject({
   native: z.literal(true).optional(),
 });
 
+/** Where a text shows (visual-defect-detection): what tells an error message from content that mentions an error. */
+export const TEXT_CONTEXTS = ['alert', 'title', 'heading', 'main', 'other'] as const;
+
+/** What the page shows, for the visual agent (visual-defect-detection): taken for capture A and device captures. */
+const VisualFacts = z.strictObject({
+  /** Shown backgrounds, video posters and SVG icons whose image did not load. */
+  media: z
+    .array(
+      z.strictObject({
+        kind: z.enum(['background', 'poster', 'icon', 'sprite']),
+        url: z.string().max(2_000),
+        failed: Text,
+        selector: Text,
+        ...Box,
+      }),
+    )
+    .max(CAPTURE_LIMITS.media),
+  /** Backgrounds, posters and icons the page shows, loaded or not. */
+  mediaTotal: z.int().nonnegative(),
+  /** Visible texts that look like rendering bugs or error messages, outside code and form fields. */
+  texts: z
+    .array(
+      z.strictObject({
+        text: Text,
+        selector: Text,
+        context: z.enum(TEXT_CONTEXTS),
+        /** Characters in the block around it: a long paragraph is content, not a message. */
+        blockChars: z.int().nonnegative(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.visibleTexts),
+  /** The main content's text when it is short: an error message may have replaced it. */
+  mainText: Text.optional(),
+  /** Containers that cut their text without an ellipsis or a line clamp. */
+  clipped: z
+    .array(
+      z.strictObject({
+        selector: Text,
+        text: Text,
+        axis: z.enum(['x', 'y']),
+        cutPx: z.number().nonnegative(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.clipped),
+  /** Controls whose center an unrelated element covers. */
+  covered: z
+    .array(z.strictObject({ selector: Text, name: Text, by: Text, ...Box }))
+    .max(CAPTURE_LIMITS.covered),
+  /** Controls tested for that: the ones whose center came into view. */
+  coveredTested: z.int().nonnegative(),
+  /** Elements the markup names as prices that show a value. */
+  prices: z
+    .array(
+      z.strictObject({
+        text: Text,
+        selector: Text,
+        /** Struck through, or named as the price before a discount. */
+        old: z.literal(true).optional(),
+        /** Shows a floating-point tail, read before redaction could take its digits for a card number. */
+        tail: z.literal(true).optional(),
+        /** Prices that share a container share a group. */
+        group: z.int().nonnegative().optional(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.prices),
+  /** The document's `lang`, which says how its prices should be written. */
+  lang: Text.optional(),
+});
+
 export const Capture = z.strictObject({
   /** `A` (reconnaissance), `B` (reproduction), `I` (interactions), `R` (interactions replayed) or `device:<id>`. */
   id: z.string().regex(/^(A|B|I|R|device:[a-z0-9-]+)$/),
@@ -250,12 +328,23 @@ export const Capture = z.strictObject({
           naturalWidth: z.number(),
           naturalHeight: z.number(),
           ...Box,
+          selector: Text.optional(),
+          /** Not rendered, or invisible. */
+          hidden: z.literal(true).optional(),
+          /** Outside what the page shows, such as a carousel's hidden slide. */
+          offscreen: z.literal(true).optional(),
+          /** Decoration by its author's choice: an empty `alt`, a presentation role, or inside `aria-hidden`. */
+          decorative: z.literal(true).optional(),
+          lazy: z.enum(['native', 'script']).optional(),
+          /** Loaded by script and still showing its placeholder. */
+          pending: z.literal(true).optional(),
         }),
       )
       .max(CAPTURE_LIMITS.images),
     interactive: z.array(Target).max(CAPTURE_LIMITS.interactive),
     ...LayoutFacts,
   }),
+  visual: VisualFacts.optional(),
   timing: z.strictObject({
     /** From the start of the navigation, redirects included, to the first byte of the page (web.dev, TTFB). */
     timeToFirstByteMs: z.number().optional(),
