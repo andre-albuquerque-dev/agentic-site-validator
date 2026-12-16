@@ -33,12 +33,22 @@ afterAll(async () => {
 const LOAD = ['network.core', 'network.security-headers', 'network.redirects'];
 const loads = (path: string) => site.hits.filter((h) => h.path.split('?')[0] === path).length;
 
-const runNetwork = (
+const runNetwork = async (
   path: string,
   scenarios: readonly string[] = LOAD,
   budget?: Budget,
-): Promise<AgentResult> =>
-  runOnPage({ pool, agent: networkAgent, url: site.url(path), scenarios, ...(budget ? { budget } : {}) });
+): Promise<AgentResult> => {
+  const result = await runOnPage({
+    pool,
+    agent: networkAgent,
+    url: site.url(path),
+    scenarios,
+    ...(budget ? { budget } : {}),
+  });
+  // An agent that stopped says why, instead of leaving its checks missing.
+  expect({ status: result.status, reason: result.reason }).toEqual({ status: result.status });
+  return result;
+};
 
 const statusOf = (result: AgentResult) => Object.fromEntries(result.checks.map((c) => [c.checkId, c.status]));
 const titles = (result: AgentResult) =>
