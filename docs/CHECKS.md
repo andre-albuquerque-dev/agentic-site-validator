@@ -81,9 +81,20 @@ Navigation parity runs on one phone of each engine (Galaxy S25 and iPhone 17): t
 
 ## DOM
 
+The DOM checks read capture A, the desktop page load the agent shares with `console` and `network`, and confirm on capture B, the reload: a locator found on both survives one. For each shown interactive element the capture keeps the best Playwright locator, in the order of `testability-selectors` (role and name, the same within its landmark or its list item's test ID, label, placeholder, test ID, title, a stable id), and keeps it only if Playwright's own engine finds exactly that element with it. A name that holds a price, a date or a count finds the element today and breaks with the content, so it is not resilient. An element the capture's approximation of the accessible name calls unnamed fails `dom.accessible-names` only if Playwright's ARIA snapshot also shows a control of that role without a name. A duplicate id is `major` when a label, an ARIA attribute or a link points at it, and `minor` otherwise. With `dom.repeated-items` planned, the controls of a list without a test ID are left to it: one test ID for the list fixes them all. Links to `#top` and hash routes such as `#/cart` are not fragments. Every suggestion is a Playwright locator the report can be checked by: it is the code the capture ran.
+
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
 | `dom.page-language` | The document declares its language with a valid tag | standard: [WCAG 2.2 3.1.1](https://www.w3.org/TR/WCAG22/#language-of-page) | Interaction capability: user assistance | none | major | desktop | `dom.seo` |
+| `dom.page-title` | The document has a title that is not empty | standard: [WCAG 2.2 2.4.2](https://www.w3.org/TR/WCAG22/#page-titled) | Interaction capability: self-descriptiveness | none | major | desktop | `dom.seo` |
+| `dom.heading-outline` | The headings start at one level-1 heading and never skip a level going down | heuristic | Interaction capability: operability | none | minor | desktop | `dom.seo` |
+| `dom.structured-data` | Every JSON-LD block parses as JSON | standard: [JSON-LD 1.1 9. JSON-LD Grammar](https://www.w3.org/TR/json-ld11/#json-ld-grammar) | Compatibility: interoperability | none | minor | desktop | `dom.seo` |
+| `dom.search-metadata` | The page lets search engines index it, describes itself and names one canonical URL and valid language alternates | heuristic | Compatibility: interoperability | none | minor | desktop | `dom.seo` |
+| `dom.accessible-names` | Every shown button, link and form field has an accessible name | standard: [WCAG 2.2 4.1.2](https://www.w3.org/TR/WCAG22/#name-role-value) | Interaction capability: inclusivity | none | major | desktop | `dom.core` |
+| `dom.unique-ids` | No two elements share an id | standard: [HTML Living Standard The id attribute](https://html.spec.whatwg.org/multipage/dom.html#the-id-attribute) | Maintainability: testability | none | major | desktop | `dom.core` |
+| `dom.testable-locators` | Every shown interactive element can be found by a locator that is unique and does not depend on position, generated values or changing content | heuristic | Maintainability: testability | resilient locators ≥ 100 % | info | desktop | `dom.core` |
+| `dom.repeated-items` | The items of a repeated list share one test ID, so tests can pick an item by its content | heuristic | Maintainability: testability | none | info | desktop | `dom.repeated-items` |
+| `dom.fragment-targets` | Every link to a part of the page points to an element that exists | standard: [HTML Living Standard Scrolling to a fragment](https://html.spec.whatwg.org/multipage/browsing-the-web.html#scrolling-to-a-fragment) | Functional suitability: functional correctness | none | minor | desktop | `dom.in-page-links` |
 
 ## Console
 
