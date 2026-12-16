@@ -48,10 +48,16 @@ Groups below follow the agents. Quality names the ISO/IEC 25010:2023 characteris
 
 ## Responsive
 
+Each check runs on every device in its scope, and reports one result per device: overflow on all eight, the rest on the phones and the tablet, where the viewport meta tag and touch apply. A difference of 1 px between the document's width and the viewport's is subpixel rounding at a fractional pixel ratio, not an overflow. An overflow names the element where it starts and its likely cause, read from computed styles (`css-rendering-failures`). Touch targets follow WCAG 2.2 SC 2.5.8 with its exceptions for spacing, links inside sentences and controls the browser draws; the exception for an equivalent control elsewhere on the page cannot be read from the layout, so a finding says what to check. No WCAG rule sets a minimum text size, so legibility is a heuristic: the rule Lighthouse applied until version 13 removed it. Sizes are as they show on the screen: a page without a mobile viewport is shrunk to fit a phone, and its text with it. Emulation is not a device: browser toolbars and the operating system are not reproduced.
+
 | Check | Verifies | Oracle | Quality | Threshold | Severity | Devices | Scenario |
 |---|---|---|---|---|---|---|---|
 | `responsive.no-horizontal-scroll` | The page does not scroll sideways at the device width | standard: [WCAG 2.2 1.4.10](https://www.w3.org/TR/WCAG22/#reflow) | Flexibility: adaptability | horizontal overflow ≤ 0 px | major | all | `responsive.core` |
 | `responsive.sticky-coverage` | Fixed and sticky elements leave most of a phone's viewport to the content | heuristic | Interaction capability: operability | viewport covered ≤ 30 % | minor | mobile | `responsive.sticky-coverage` |
+| `responsive.viewport-meta` | The page tells phones to lay it out at the device width | heuristic | Flexibility: adaptability | none | major | mobile | `responsive.core` |
+| `responsive.zoom-allowed` | Visitors can zoom the page to 200% | standard: [WCAG 2.2 1.4.4](https://www.w3.org/TR/WCAG22/#resize-text) | Interaction capability: user assistance | none | major | mobile | `responsive.core` |
+| `responsive.touch-targets` | Touch targets are at least 24 × 24 CSS px, or far enough from others that a tap cannot miss | standard: [WCAG 2.2 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum) | Interaction capability: user assistance | targets too small ≤ 0 count | minor | mobile | `responsive.core` |
+| `responsive.legible-text` | Most of the visible text is at least 12 px on phones | heuristic | Interaction capability: user assistance | text below 12 px ≤ 40 % | minor | mobile | `responsive.core` |
 
 ## DOM
 
