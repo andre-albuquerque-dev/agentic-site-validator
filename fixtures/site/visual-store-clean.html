@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loja</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      .price-regular--hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tênis de corrida</h1>
+      <img src="/assets/photo.svg" alt="O tênis, de lado" style="width: 300px; height: 150px" />
+      <ul>
+        <!-- A sale, marked up as WooCommerce does: the symbol in its own span, the old price in del. -->
+        <li>
+          <span class="price">
+            <del
+              ><span class="woocommerce-Price-amount amount"
+                ><span class="woocommerce-Price-currencySymbol">R$</span>&nbsp;120,00</span
+              ></del
+            >
+            <ins
+              ><span class="woocommerce-Price-amount amount"
+                ><span class="woocommerce-Price-currencySymbol">R$</span>&nbsp;99,90</span
+              ></ins
+            >
+          </span>
+          <span class="price-discount">-17%</span>
+        </li>
+        <!-- A sale as Shopify's themes show it: the regular price hidden, the struck one beside the sale price. -->
+        <li>
+          <div class="price">
+            <div class="price-regular--hidden">
+              <span class="price-item price-item--regular">R$ 1.299,00</span>
+            </div>
+            <div class="price__sale">
+              <s class="price-item price-item--regular">R$ 1.299,00</s>
+              <span class="price-item price-item--sale">R$ 999,00</span>
+            </div>
+          </div>
+        </li>
+        <li><span class="price">R$ 1.299</span></li>
+        <li><span class="preco" data-price="89.9">R$ 89,90</span> ou 3x de R$ 29,97</li>
+        <li><span class="price">Preço sob consulta</span></li>
+      </ul>
+    </main>
+  </body>
+</html>

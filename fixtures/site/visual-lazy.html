@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lazy media</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      .spacer {
+        height: 1200px;
+      }
+      .rail {
+        width: 300px;
+        overflow: hidden;
+      }
+      .rail div {
+        display: flex;
+        width: 900px;
+      }
+      img {
+        width: 300px;
+        height: 150px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>A long article</h1>
+      <div class="spacer"></div>
+      <!-- Loads when the scroll reaches it. -->
+      <img id="native" src="/assets/photo.svg" alt="A photo further down" loading="lazy" />
+      <img
+        id="swapped"
+        class="lazyload"
+        data-src="/assets/photo.svg"
+        src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+        alt="Swapped in by script"
+      />
+      <!-- Seeded: the script never swaps this one in, so it keeps its placeholder. -->
+      <img
+        id="stuck"
+        class="lazyload"
+        data-src="/assets/photo.svg?never"
+        src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+        alt="Never swapped in"
+      />
+      <!-- Not a defect: a slide out of view, which loads when its slide shows. -->
+      <div class="rail">
+        <div>
+          <img src="/assets/photo.svg" alt="First slide" />
+          <img src="/assets/photo.svg?slide=2" alt="Second slide" loading="lazy" />
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </main>
+    <script>
+      // A lazy loader that swaps in every image but the one marked to stay.
+      const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const img = entry.target;
+          if (!entry.isIntersecting || img.dataset.src.endsWith('?never')) continue;
+          img.src = img.dataset.src;
+          img.classList.replace('lazyload', 'lazyloaded');
+          io.unobserve(img);
+        }
+      });
+      document.querySelectorAll('img.lazyload').forEach((img) => io.observe(img));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visual defects</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      .card {
+        position: relative;
+        width: 300px;
+      }
+      /* Seeded: a label cut by its box, without an ellipsis. */
+      #clip-box {
+        width: 120px;
+        height: 1.4em;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      /* Seeded: an invisible layer over the buy button, which takes its clicks. */
+      #overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 300px;
+        height: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Summer sale</h1>
+      <!-- Seeded: a broken hero image, and a broken decorative icon. -->
+      <img
+        id="hero"
+        src="/assets/missing-hero.jpg"
+        alt="The summer collection"
+        style="width: 300px; height: 150px"
+      />
+      <img id="deco" src="/assets/missing-icon.png" alt="" width="24" height="24" />
+      <!-- Not defects: a tracking pixel and a hidden image that do not load. -->
+      <img src="/assets/missing-pixel.gif" width="1" height="1" alt="" />
+      <img src="/assets/missing-hidden.png" alt="Hidden" style="display: none" />
+      <!-- Seeded: a background, a poster and an icon that do not load. -->
+      <div
+        id="banner"
+        style="width: 300px; height: 100px; background-image: url(/assets/missing-banner.jpg)"
+      ></div>
+      <video id="promo" poster="/assets/missing-poster.jpg" width="300" height="150"></video>
+      <svg id="cart-icon" width="24" height="24"><use href="#icon-cart"></use></svg>
+      <!-- Seeded: values the code never rendered, template syntax, a message key, mojibake and a placeholder. -->
+      <p id="total">Total: NaN</p>
+      <h2 id="greeting">Hello, undefined!</h2>
+      <p id="template">Welcome back, {{user.name}}</p>
+      <p id="key">home.hero.subtitle</p>
+      <p id="mojibake">Ships from SÃ£o Paulo</p>
+      <h3 id="todo">TODO</h3>
+      <!-- Seeded: an error message in an alert. -->
+      <div id="alert" role="alert">Something went wrong. Please try again.</div>
+      <div id="clip-box">Free shipping on every order over fifty dollars</div>
+      <div class="card">
+        <button id="buy">Add to cart</button>
+        <div id="overlay"></div>
+      </div>
+      <!-- Not defects: code, a hostname, and an error mentioned in a long paragraph. -->
+      <pre><code>{{ user.name }} is undefined: NaN</code></pre>
+      <p>www.example.com.br</p>
+      <p>
+        Our store has been online since 2010. Last year something went wrong with a storage disk, which kept
+        the checkout down for an hour, and we rebuilt the platform so that it never happens again. Every order
+        is now saved twice, in two regions, and the team rehearses a recovery every month, so a single failure
+        no longer stops anyone from buying what they came for.
+      </p>
+    </main>
+  </body>
+</html>

@@ -23,6 +23,7 @@ import {
 } from '../schemas/capture.ts';
 import { readScripts, readTiming, serializeDom } from './in-page.ts';
 import { measureLayout } from './layout.ts';
+import { failuresOf, measureVisual } from './visual.ts';
 
 export interface FinishArgs {
   id: Capture['id'];
@@ -56,6 +57,9 @@ export interface PageRecorder {
   chooseConsent(): Promise<ConsentOutcome>;
   finish(session: BrowserSession, args: FinishArgs): Promise<Capture>;
 }
+
+/** The captures the visual agent reads: A, which doubles as the desktop's, and one per device. */
+const VISUAL_CAPTURE = /^(A|device:.+)$/;
 
 /** Headers a capture never keeps: they carry session state. */
 const PRIVATE_HEADERS = new Set(['cookie', 'set-cookie', 'authorization', 'proxy-authorization']);
@@ -138,14 +142,16 @@ class PageRecording implements PageRecorder {
     });
     const secureContext = await page.evaluate(() => isSecureContext).catch(() => undefined);
     const refused = new Map(refusals.map((r) => [r.host, r.reason]));
+    const described = await Promise.all(requested.map((request) => describeRequest(request, refused)));
     // On touch devices the layout scrolls through the page to measure sticky
-    // coverage, and returns to the top before the screenshot.
-    const [layout, dom, screenshot] = [
+    // coverage, and the visual facts scroll it to test controls for cover;
+    // both return to the top before the screenshot.
+    const [layout, visual, dom, screenshot] = [
       await this.#layout(session.device.hasTouch),
+      VISUAL_CAPTURE.test(id) ? await this.#visual(described) : undefined,
       await this.#dom(),
       await screenshotOf(page, this.#caps),
     ];
-    const described = await Promise.all(requested.map((request) => describeRequest(request, refused)));
     const scripts = await page.evaluate(readScripts, CAPTURE_LIMITS.scripts).catch(() => null);
     if (scripts && scripts.total > CAPTURE_LIMITS.scripts) this.#caps.add('scripts');
     return {
@@ -164,6 +170,7 @@ class PageRecording implements PageRecorder {
       pageErrors: this.#pageErrors,
       dom,
       layout,
+      ...optional({ visual }),
       timing: await page.evaluate(readTiming).catch(() => ({})),
       ...(Object.keys(this.#marks).length > 0 ? { marks: { ...this.#marks } } : {}),
       // Read last, so trackers that ignore a rejection have had the whole capture to set their cookies.
@@ -188,6 +195,17 @@ class PageRecording implements PageRecorder {
     const { layout, capsReached } = await measureLayout(this.#page, { sweep });
     for (const cap of capsReached) this.#caps.add(cap);
     return layout;
+  }
+
+  async #visual(requests: readonly CapturedRequest[]): Promise<Capture['visual']> {
+    try {
+      const { visual, capsReached } = await measureVisual(this.#page, failuresOf(requests));
+      for (const cap of capsReached) this.#caps.add(cap);
+      return visual;
+    } catch (error) {
+      this.#caps.add(`visual: ${errorMessage(error).split('\n')[0] ?? ''}`);
+      return undefined;
+    }
   }
 
   async #dom(): Promise<Capture['dom']> {

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visual clean</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        height: 48px;
+        background: #fff;
+      }
+      .ellipsis {
+        width: 120px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .carousel {
+        width: 300px;
+        overflow: hidden;
+      }
+      .track {
+        display: flex;
+        width: 900px;
+      }
+      .excerpt {
+        max-height: 2.6em;
+        overflow: hidden;
+      }
+      /* Links 40 px apart: as the page scrolls, some pass under the sticky header, which covers them by design. */
+      .related a {
+        display: block;
+        line-height: 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <header><a href="/">Home</a> <button>Menu</button></header>
+    <main>
+      <h1>How we handle HTTP errors</h1>
+      <img src="/assets/photo.svg" alt="A diagram of the request path" style="width: 300px; height: 150px" />
+      <img src="/assets/pixel.svg" alt="" width="24" height="24" />
+      <div style="width: 300px; height: 100px; background-image: url(/assets/photo.svg)"></div>
+      <svg width="0" height="0" style="position: absolute">
+        <symbol id="icon-cart" viewBox="0 0 10 10"><rect width="10" height="10" /></symbol>
+      </svg>
+      <svg width="24" height="24"><use href="#icon-cart"></use></svg>
+      <p>
+        When a server fails it answers 500 Internal Server Error, and a page that cannot be found answers 404.
+        This article explains how our platform shows a friendly message instead of a bare error, how it
+        retries a request that failed for a moment, and why a page should never show undefined or NaN where a
+        value belongs. Read on for the details of each case and the code we use.
+      </p>
+      <pre><code>const greeting = `Hello, ${user.name}`; // {{ user.name }} in templates</code></pre>
+      <p>Version v1.2.3 is out. Visit www.example.com.br or read app.config.js.</p>
+      <div class="ellipsis">A label shortened with an ellipsis on purpose</div>
+      <span class="sr-only">Text for screen readers only</span>
+      <div class="carousel">
+        <div class="track">
+          <img src="/assets/photo.svg" alt="Slide one" style="width: 300px; height: 150px" />
+          <img src="/assets/photo.svg" alt="Slide two" style="width: 300px; height: 150px" />
+          <img src="/assets/photo.svg" alt="Slide three" style="width: 300px; height: 150px" />
+        </div>
+      </div>
+      <div>
+        <p class="excerpt">
+          A long excerpt that is cut on purpose: the button below shows the rest of it, the way news sites and
+          stores show the start of a description and let the visitor expand it.
+        </p>
+        <button aria-expanded="false">Read more</button>
+      </div>
+      <img src="/assets/photo.svg" alt="Further down" loading="lazy" style="width: 300px; height: 150px" />
+      <nav class="related">
+        <a href="/article-1">Related article 1</a>
+        <a href="/article-2">Related article 2</a>
+        <a href="/article-3">Related article 3</a>
+        <a href="/article-4">Related article 4</a>
+        <a href="/article-5">Related article 5</a>
+        <a href="/article-6">Related article 6</a>
+        <a href="/article-7">Related article 7</a>
+        <a href="/article-8">Related article 8</a>
+        <a href="/article-9">Related article 9</a>
+        <a href="/article-10">Related article 10</a>
+        <a href="/article-11">Related article 11</a>
+        <a href="/article-12">Related article 12</a>
+        <a href="/article-13">Related article 13</a>
+        <a href="/article-14">Related article 14</a>
+        <a href="/article-15">Related article 15</a>
+        <a href="/article-16">Related article 16</a>
+        <a href="/article-17">Related article 17</a>
+        <a href="/article-18">Related article 18</a>
+        <a href="/article-19">Related article 19</a>
+        <a href="/article-20">Related article 20</a>
+        <a href="/article-21">Related article 21</a>
+        <a href="/article-22">Related article 22</a>
+        <a href="/article-23">Related article 23</a>
+        <a href="/article-24">Related article 24</a>
+        <a href="/article-25">Related article 25</a>
+        <a href="/article-26">Related article 26</a>
+        <a href="/article-27">Related article 27</a>
+        <a href="/article-28">Related article 28</a>
+        <a href="/article-29">Related article 29</a>
+        <a href="/article-30">Related article 30</a>
+        <a href="/article-31">Related article 31</a>
+        <a href="/article-32">Related article 32</a>
+        <a href="/article-33">Related article 33</a>
+        <a href="/article-34">Related article 34</a>
+        <a href="/article-35">Related article 35</a>
+        <a href="/article-36">Related article 36</a>
+        <a href="/article-37">Related article 37</a>
+        <a href="/article-38">Related article 38</a>
+        <a href="/article-39">Related article 39</a>
+        <a href="/article-40">Related article 40</a>
+      </nav>
+      <a href="/contact">Contact us</a>
+    </main>
+  </body>
+</html>

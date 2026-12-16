@@ -13,6 +13,7 @@
  * and reads its layout as a capture would. It is a load of its own, under the
  * same politeness, and what it returns is redacted too.
  */
+import type { Page } from 'playwright';
 import type { BrowserPool, ContextHolder } from '../browser/browser-pool.ts';
 import { handleConsent } from '../browser/consent.ts';
 import { DESKTOP, DEVICES, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
@@ -28,6 +29,7 @@ import { interact } from './interact.ts';
 import { measureLayout } from './layout.ts';
 import { LoadsStoppedError, type LoadOutcome, type TargetLoads } from './politeness.ts';
 import { recordPage } from './record.ts';
+import { measureVisual } from './visual.ts';
 
 export type CaptureOutcome = { capture: Capture } | { unavailable: string };
 
@@ -38,6 +40,8 @@ export interface LiveView {
   readonly executor: SafeActionExecutor;
   /** The page's layout now, read as a capture reads it; `sweep` scrolls through it to measure sticky coverage. */
   layout(options?: { sweep?: boolean }): Promise<Capture['layout']>;
+  /** What the page shows now, read as a capture reads it (capture/visual.ts). */
+  visual(): Promise<NonNullable<Capture['visual']>>;
 }
 
 export type LiveOutcome<T> = { value: T } | { unavailable: string };
@@ -240,6 +244,7 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
     pool.withSession(
       device,
       async (session) => {
+        const failures = recordFailures(session.page);
         const response = await session.page.goto(url, {
           waitUntil: 'commit',
           timeout: readiness.loadTimeoutMs,
@@ -254,10 +259,36 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
           device,
           executor: new SafeActionExecutor(session),
           layout: async ({ sweep = false } = {}) => (await measureLayout(session.page, { sweep })).layout,
+          visual: async () => {
+            // As in a capture: a request the egress proxy refused is the tool's doing.
+            const refused = new Set(pool.refusals.map((r) => r.host));
+            const own = [...failures].filter(([at]) => !refused.has(hostOf(at)));
+            return (await measureVisual(session.page, new Map(own))).visual;
+          },
         };
         return { status, retryAfter, value: await use(view) };
       },
       signal,
       holder,
     );
+}
+
+/** Why each request of the page did not load, by URL, as a capture records it (capture/visual.ts, failuresOf). */
+function recordFailures(page: Page): Map<string, string> {
+  const failures = new Map<string, string>();
+  page.on('requestfailed', (request) => {
+    failures.set(request.url(), request.failure()?.errorText ?? 'failed');
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) failures.set(response.url(), `HTTP ${String(response.status())}`);
+  });
+  return failures;
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
 }

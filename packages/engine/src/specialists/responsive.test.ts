@@ -256,7 +256,8 @@ describe('the width scan', () => {
         documentWidth: Math.max(width, starts + 1),
         viewportWidth: width,
       } as CaptureData['layout']);
-    return { view: { device: DEVICES['iphone-16-pro-max'], executor, layout }, widths };
+    const visual = () => Promise.reject(new Error('the width scan reads only the layout'));
+    return { view: { device: DEVICES['iphone-16-pro-max'], executor, layout, visual }, widths };
   }
 
   it('halves the interval until it is under 10 px, and returns the failing side', async () => {

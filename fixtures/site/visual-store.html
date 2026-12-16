@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loja com defeitos de preço</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tênis de corrida</h1>
+      <img src="/assets/photo.svg" alt="O tênis, de lado" style="width: 300px; height: 150px" />
+      <ul>
+        <!-- Seeded: a price the code never computed. -->
+        <li id="nan"><span class="price">R$ NaN</span></li>
+        <!-- Seeded: an "old" price lower than the new one. -->
+        <li id="sale">
+          <div class="price-box"><s class="price">R$ 50,00</s> <span class="price">R$ 80,00</span></div>
+        </li>
+        <!-- Seeded: a floating-point artifact. -->
+        <li id="float"><span class="price">R$ 19,990000000000002</span></li>
+        <!-- Seeded: a currency with no amount. -->
+        <li id="empty"><span class="price">R$ --</span></li>
+        <!-- Seeded, for review: a dot as the decimal separator, no currency, and a single decimal. -->
+        <li id="dot"><span class="price">R$ 10.99</span></li>
+        <li id="bare"><span class="price">49,90</span></li>
+        <li id="one-decimal"><span class="price">R$ 10,5</span></li>
+      </ul>
+    </main>
+  </body>
+</html>
