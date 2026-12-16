@@ -36,6 +36,8 @@ export interface InteractHooks {
   afterSearch?: (term: string) => Promise<void>;
   /** The run's search terms (ADR-0011). */
   terms?: TermCounter | undefined;
+  /** Whether to type into the search field after the controls; true unless a scenario has no use for it. */
+  search?: boolean;
 }
 
 /**
@@ -44,7 +46,7 @@ export interface InteractHooks {
  */
 export async function interact(
   session: BrowserSession,
-  { beforeSearch, afterControl, afterSearch, terms }: InteractHooks = {},
+  { beforeSearch, afterControl, afterSearch, terms, search: typing = true }: InteractHooks = {},
 ): Promise<ActionRecord[]> {
   const { page } = session;
   const executor = new SafeActionExecutor(session, terms ? { runTerms: terms } : {});
@@ -59,14 +61,25 @@ export async function interact(
     // Close what the control opened, so it does not cover the next one.
     await executor.pressEscape();
   }
-  const search = page.locator(SEARCH_FIELDS).filter({ visible: true }).first();
-  if ((await search.count()) > 0) {
-    beforeSearch?.();
-    const term = await page.evaluate(pickTerm);
-    await executor.typeSearch(search, term, afterSearch ? () => afterSearch(term) : undefined);
-    await executor.wait(SETTLE_MS);
-  }
+  if (typing) await searchOnce(session, executor, { beforeSearch, afterSearch });
   return [...executor.actions];
+}
+
+/** Types one term into the page's first search field, when it has one. */
+async function searchOnce(
+  { page }: BrowserSession,
+  executor: SafeActionExecutor,
+  {
+    beforeSearch,
+    afterSearch,
+  }: { beforeSearch?: (() => void) | undefined; afterSearch?: InteractHooks['afterSearch'] | undefined },
+): Promise<void> {
+  const search = page.locator(SEARCH_FIELDS).filter({ visible: true }).first();
+  if ((await search.count()) === 0) return;
+  beforeSearch?.();
+  const term = await page.evaluate(pickTerm);
+  await executor.typeSearch(search, term, afterSearch ? () => afterSearch(term) : undefined);
+  await executor.wait(SETTLE_MS);
 }
 
 /**

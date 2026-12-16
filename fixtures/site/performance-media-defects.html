@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mug shop: the collection</title>
+    <!--
+      performance.media-weight's defects: an image far larger than it shows,
+      heavy PNG photos that WebP or AVIF would make lighter, and a heavy image
+      far below the fold that loads with the page. /img/made.png makes each
+      image on request (packages/engine/src/testing/png.ts).
+    -->
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      .spacer {
+        height: 3200px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The collection</h1>
+      <!-- 1200 by 600 pixels, shown at 320 by 160. -->
+      <img
+        class="oversized"
+        src="/img/made.png?w=1200&h=600&seed=1"
+        width="320"
+        height="160"
+        alt="Mugs on a shelf"
+      />
+      <!-- The size it shows on a desktop, but a heavy PNG. -->
+      <img class="photo" src="/img/made.png?w=320&h=160&seed=2" width="320" height="160" alt="A blue mug" />
+      <div class="spacer"></div>
+      <!-- Far below the fold, and loaded with the page. -->
+      <img
+        class="footer-photo"
+        src="/img/made.png?w=320&h=200&seed=3"
+        width="320"
+        height="200"
+        alt="The shop front"
+      />
+    </main>
+  </body>
+</html>

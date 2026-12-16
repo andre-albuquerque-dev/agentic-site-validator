@@ -152,5 +152,16 @@ A loopback target such as `http://127.0.0.1` is a secure context, so `network.ht
 | `performance.fcp` | The page shows its first content quickly | standard: [web.dev FCP](https://web.dev/articles/fcp) | Performance efficiency: time behaviour | FCP ≤ 1800 ms; review ≤ 3000 ms | minor | all | `performance.core` |
 | `performance.lcp-request` | The image that is the largest content is requested early: not lazy-loaded, and found in the HTML the server sends | heuristic | Performance efficiency: time behaviour | none | minor | all | `performance.core` |
 | `performance.savings` | No fix Lighthouse estimates would save 100 ms or more, or 0.05 of layout shift, is left undone | heuristic | Performance efficiency: time behaviour | none | info | all | `performance.core` |
+| `performance.inp` | The page answers each of the safe interactions quickly, on a phone's slower CPU | standard: [Core Web Vitals INP](https://web.dev/articles/inp) | Performance efficiency: time behaviour | INP ≤ 200 ms; review ≤ 500 ms | major | mobile | `performance.interaction` |
+| `performance.image-size` | No image sends 20 KB or more of pixels the screen cannot show at its pixel density | heuristic | Performance efficiency: resource utilization | none | minor | all | `performance.media-weight` |
+| `performance.image-format` | Images of 20 KB or more are sent as WebP or AVIF, not JPEG, PNG or GIF | heuristic | Performance efficiency: resource utilization | none | minor | all | `performance.media-weight` |
+| `performance.offscreen-images` | Images of 20 KB or more two screens or more below the top wait until the visitor scrolls near them | heuristic | Performance efficiency: resource utilization | none | minor | all | `performance.media-weight` |
+| `performance.scroll-growth` | A feed that grows as it scrolls keeps its DOM and its memory bounded | heuristic | Performance efficiency: resource utilization | none | minor | desktop | `performance.infinite-scroll` |
 
 The performance checks judge Lighthouse lab runs, on the mobile preset and on the desktop one, each on its own and never averaged across them ([ADR-0025](adr/0025-adaptive-lab-runs.md)). A preset is judged by the median of one to three runs, and a finding is confirmed when every run shows it. A result's device is `lighthouse:mobile` or `lighthouse:desktop`. Time to first byte is judged once, by `network.ttfb`.
+
+The other performance checks use what the browser reports ([ADR-0026](adr/0026-performance-live-measurements.md)):
+
+- **Images:** the images of capture A, confirmed on capture B, and of the Galaxy S25 capture, with no load of their own. Only an image of 20 KB or more counts, and an oversized one only when the pixels it wastes weigh 20 KB or more. An image both devices show is one finding.
+- **Interactions:** `performance.inp` judges the slowest of the safe interactions in one session on the Galaxy S25, with its CPU slowed 4 times. It is confirmed when the same control is slow again, and it is never the page's field INP.
+- **Scrolling:** `performance.scroll-growth` scrolls a desktop session to the end five times and measures the DOM and the JavaScript heap after a garbage collection at each step.

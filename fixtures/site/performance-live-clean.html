@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mug shop: reviews</title>
+    <!--
+      The clean twin of performance-live-defects.html: the tab shows its panel
+      at once, and the feed keeps only the last 60 cards as it grows, with
+      nothing held after a card leaves.
+    -->
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+      .card {
+        padding: 8px;
+        border-bottom: 1px solid #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Reviews</h1>
+      <div role="tablist">
+        <button role="tab" id="tab-summary" aria-selected="true" aria-controls="summary">Summary</button>
+        <button role="tab" id="tab-reviews" aria-selected="false" aria-controls="reviews">All reviews</button>
+      </div>
+      <section id="summary" role="tabpanel">4.6 out of 5 from 212 reviews.</section>
+      <section id="reviews" role="tabpanel" hidden>Every review, newest first.</section>
+      <details>
+        <summary>Shipping</summary>
+        <p>Free over 50 euros.</p>
+      </details>
+      <div id="feed" class="infinite-scroll"></div>
+      <div id="more">Loading more…</div>
+    </main>
+    <script>
+      const tabs = document.querySelectorAll('[role="tab"]');
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => {
+          for (const other of tabs) {
+            other.setAttribute('aria-selected', String(other === tab));
+            document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab;
+          }
+        });
+      }
+      const feed = document.getElementById('feed');
+      let page = 0;
+      function addPage() {
+        page += 1;
+        for (let i = 0; i < 20; i++) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.innerHTML = `<h2>Review ${page}.${i}</h2><p>Great mug.</p>`;
+          feed.append(card);
+        }
+        // A window over the feed: the cards scrolled far past leave the page.
+        while (feed.children.length > 60) feed.firstElementChild.remove();
+      }
+      addPage();
+      new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) addPage();
+      }).observe(document.getElementById('more'));
+    </script>
+  </body>
+</html>
