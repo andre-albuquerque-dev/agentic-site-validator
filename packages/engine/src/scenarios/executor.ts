@@ -41,6 +41,14 @@ export interface ExecutorOptions {
 export const MAX_INTERACTIONS = 20;
 export const TERMS_PER_LOAD = 2;
 export const TERMS_PER_RUN = 4;
+/**
+ * How long the executor waits after the last keystroke, and after the last
+ * request the typing caused, before it clears the field. Many searches wait
+ * for a pause in typing before they ask; one that has asked for nothing a
+ * second later is past the one-second limit for staying in the flow (NN/g,
+ * Response Times), so it is treated as a search that answers on submission.
+ */
+export const SEARCH_PAUSE_MS = 1_000;
 
 export class SafeActionExecutor {
   readonly #session: BrowserSession;
@@ -123,7 +131,7 @@ export class SafeActionExecutor {
         const { keyboard } = this.#session.page;
         await handle.focus();
         await keyboard.type(term, { delay: this.#delay });
-        await this.#session.quiet(500, 3_000);
+        await this.#session.quiet(SEARCH_PAUSE_MS, 3_000, { fromNow: true });
         await keyboard.press('Escape');
         await handle.fill('');
       });

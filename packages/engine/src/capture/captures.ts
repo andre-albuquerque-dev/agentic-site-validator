@@ -9,7 +9,6 @@
  * inconclusive with it, never findings.
  */
 import type { BrowserPool } from '../browser/browser-pool.ts';
-import { handleConsent } from '../browser/consent.ts';
 import { DESKTOP, DEVICES, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
 import { escalateReadiness, waitForReady } from '../browser/readiness.ts';
 import { errorMessage } from '../core/errors.ts';
@@ -138,12 +137,20 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
           waitUntil: 'commit',
           timeout: readiness.loadTimeoutMs,
         });
-        await waitForReady(session, new StepRecorder(), readiness);
-        await handleConsent(session.page).catch(() => undefined);
+        await waitForReady(session, new StepRecorder(), readiness, {
+          beforeScroll: () => {
+            recorder.markPhase('scroll');
+          },
+        });
+        await recorder.chooseConsent().catch(() => undefined);
         const refusals = pool.refusals;
         if (id !== 'I' && id !== 'R') return recorder.finish(session, { id, url, response, refusals });
         const mark = recorder.mark();
-        const actions = await interact(session);
+        const actions = await interact(session, {
+          beforeSearch: () => {
+            recorder.markPhase('search');
+          },
+        });
         return recorder.finish(session, {
           id,
           url,

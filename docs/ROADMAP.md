@@ -12,7 +12,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 2 | Tooling and CI | Done |
 | 3 | Engine core | Done |
 | 4 | Browser layer and fixture site | Done |
-| 5 | `console` and `network` agents | In progress |
+| 5 | `console` and `network` agents | Done |
 | 6 | `visual` and `responsive` agents | Planned |
 | 7 | `dom` agent | Planned |
 | 8 | `performance` agent | Planned |

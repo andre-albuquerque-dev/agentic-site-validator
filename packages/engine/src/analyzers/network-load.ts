@@ -19,14 +19,18 @@ import type { CaptureData, CapturedRequest } from '../schemas/capture.ts';
 import type { Analysis } from './confirm.ts';
 import {
   conclude,
+  distinct,
   documentRequest,
   inconclusive,
   kb,
+  KEEP_ALL,
   notApplicable,
   note,
   obstructed,
   partyOf,
   request,
+  requestLine,
+  type Leave,
   type Problem,
 } from './network-shared.ts';
 
@@ -39,17 +43,12 @@ const checks = {
   ttfb: requireCheck('network.ttfb'),
 };
 
-/** The same request asked again: reported once. */
-function distinct<T>(items: readonly T[], key: (item: T) => string): T[] {
-  return [...new Map(items.map((item) => [key(item), item])).values()];
-}
-
-const describe = (r: CapturedRequest) => `${r.method} ${r.url}`;
+const describe = requestLine;
 
 // ---------------------------------------------------------------- failed requests
 
 /** What a status says, in the terms of network-triage. */
-function statusMeaning(status: number): { says: string; fix: string } {
+export function statusMeaning(status: number): { says: string; fix: string } {
   if (status === 404 || status === 410) {
     return {
       says: `The server says the resource does not exist (${String(status)}): a broken reference.`,
@@ -85,18 +84,23 @@ function statusMeaning(status: number): { says: string; fix: string } {
  * from a script's call, which on a public page is usually an optional
  * personalization check with nobody logged in.
  */
-function excused(r: CapturedRequest): boolean {
+export function excused(r: CapturedRequest): boolean {
   if (/\/favicon\.ico$/i.test(withoutQuery(r.url))) return true;
   return r.status === 401 && (r.resourceType === 'fetch' || r.resourceType === 'xhr');
 }
 
-/** `network.no-failed-requests`: the page's own requests that ended in a 4xx or 5xx. */
-export function analyzeFailedRequests(capture: CaptureData): Analysis {
+/**
+ * `network.no-failed-requests`: the page's own requests that ended in a 4xx
+ * or 5xx, except those `leave` gives to a more specific check.
+ */
+export function analyzeFailedRequests(capture: CaptureData, leave: Leave = KEEP_ALL): Analysis {
   const check = checks.failed;
   const blocked = obstructed(check, capture);
   if (blocked) return blocked;
   const party = partyOf(capture);
-  const errors = capture.requests.filter((r) => r.status !== undefined && r.status >= 400 && !excused(r));
+  const errors = capture.requests.filter(
+    (r, i) => r.status !== undefined && r.status >= 400 && !excused(r) && !leave(r, i),
+  );
   const own = errors.filter((r) => party(r.url) === 'first');
   const page = documentRequest(capture);
   const problems = distinct(own, describe).map((r): Problem => {
@@ -144,7 +148,7 @@ export function failureOf(r: CapturedRequest): Failure | undefined {
   return 'connection';
 }
 
-const UNREACHABLE = {
+export const UNREACHABLE = {
   dns: {
     label: 'DNS lookup failed',
     says: 'The domain does not resolve: a typo in the address, or a service that no longer exists.',
@@ -168,18 +172,22 @@ const UNREACHABLE = {
 } as const;
 
 /** A failure that leaves the request with no answer at all, for `network.requests-complete`. */
-const isUnanswered = (failure: Failure | undefined): failure is keyof typeof UNREACHABLE =>
+export const isUnanswered = (failure: Failure | undefined): failure is keyof typeof UNREACHABLE =>
   failure !== undefined && failure in UNREACHABLE;
 
-/** `network.requests-complete`: requests that never got an answer: DNS, connection, TLS or a port browsers refuse. */
-export function analyzeIncompleteRequests(capture: CaptureData): Analysis {
+/**
+ * `network.requests-complete`: requests that never got an answer: DNS,
+ * connection, TLS or a port browsers refuse, except those `leave` gives to a
+ * more specific check.
+ */
+export function analyzeIncompleteRequests(capture: CaptureData, leave: Leave = KEEP_ALL): Analysis {
   const check = checks.complete;
   const blocked = obstructed(check, capture);
   if (blocked) return blocked;
   const party = partyOf(capture);
-  const failed = capture.requests.flatMap((r) => {
+  const failed = capture.requests.flatMap((r, i) => {
     const failure = failureOf(r);
-    return isUnanswered(failure) ? [{ r, failure }] : [];
+    return isUnanswered(failure) && !leave(r, i) ? [{ r, failure }] : [];
   });
   const problems = distinct(failed, ({ r }) => describe(r)).map(({ r, failure }): Problem => {
     const { label, says, fix } = UNREACHABLE[failure];

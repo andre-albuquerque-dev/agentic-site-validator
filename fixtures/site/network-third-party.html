@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widgets</title>
+  </head>
+  <body>
+    <main><h1>News with widgets</h1></main>
+    <script>
+      // A third-party widget (the same server under another host name) that
+      // holds the main thread for 120 ms at once.
+      const widget = globalThis.document.createElement('script');
+      widget.src = `http://localhost:${location.port}/assets/heavy-widget.js`;
+      globalThis.document.body.append(widget);
+    </script>
+  </body>
+</html>

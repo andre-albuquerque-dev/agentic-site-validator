@@ -59,7 +59,9 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 
 - Your brief, the site profile and the board, including `console.error`.
 - For every request: method, redacted URL, resource type, initiator, status, protocol, timing phases, sizes, redacted request and response headers, and whether the network guard blocked it.
-- Cookies by name, domain, flags and expiry, never values. Response bodies are never stored; an API error may keep a redacted snippet of up to 300 characters.
+- Cookies by name, domain, flags and expiry, never values: before the consent choice and, when the tool rejected, after it, with what the banner offered.
+- Facts read from API response bodies: whether JSON parses and how many GraphQL `errors` came back. The bodies are never stored; a failed call may keep a redacted snippet of up to 300 characters.
+- Where each of the tool's own steps began among the requests (the scroll, the consent choice, the search typing), and the main-thread time of each script, from the browser's Long Animation Frames entries (Chromium only).
 
 ## What you know
 
@@ -69,17 +71,21 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 - **Delivery,** in `http-delivery`: what each `Cache-Control` policy means under RFC 9111 and which one fits a hashed file, the HTML document or a response that sets a cookie; whether a CDN served a response from its cache; redirect status codes and hops; the CDN or firewall behind a response, so an edge block is reported as blocked, never as the site failing. Runs never use HTTP/3, so its support is read from `alt-svc`.
 - **Headers:** the OWASP Secure Headers Project's recommendations, and the headers that reveal software versions, in `security-headers`.
 - **Privacy signals:** cookies and third-party domains present before any consent choice, and what the consent banner offers, compared with the ANPD's cookie guide, in `privacy-signals`. These are signals for review, never a legal verdict.
+- **Third parties by name:** the Third Party Web dataset (the one Lighthouse uses) names the service behind a domain and its category; advertising, analytics and social media count as tracking.
 
 ## How you work
 
 1. Record every request during the page load and the readiness ladder.
 2. Re-observe each failed `GET` on a second page load. Requests are never replayed: anything that could change data is never sent twice, or sent at all after the initial load.
-3. Group API calls by endpoint and report each endpoint once, with its count, status distribution and latency.
+3. Group API calls by endpoint, with numeric, UUID and token segments of the path folded together, and report each endpoint once, with its count and what failed. When `network.api-health` runs, it owns the API calls' statuses, so `network.no-failed-requests` does not report them again.
 4. Publish `network.request.failed` observations, so `visual` can link a broken image, `console` a CORS error and `performance` a slow paint to the request behind it.
-5. In `network.search`, analyze the requests made while `dom` types: status, latency per keystroke and requests per character typed.
-6. A request that the network guard blocked during an interaction is reported as blocked by the safety policy, never as a failure.
-7. Some statuses are not failures: a missing `favicon.ico`, and a `401` answered to a `fetch` or `XMLHttpRequest`, which is how a signed-out page asks who is there. A request with no answer is classified before it is reported: DNS, TLS, a port browsers refuse, the connection, a client blocker, or the run's own policy. Only the first four reach visitors; the last two are counted, not reported.
-8. Counts are per request: an image that fails twice is two failed requests. Requests made by the evidence screenshot are not the page's and are never counted.
+5. In `network.search`, analyze the requests made while the tool types one safe term: failures, latency and requests per character typed. A search that asks for nothing a second after the last keystroke answers on submission, which the tool never does (ADR-0011), so it is not applicable.
+6. In `network.lazy-requests`, judge the requests that started during the readiness ladder's scroll. When it runs, what fails while scrolling is its own, so `network.core` does not report it again.
+7. In `network.privacy-signals`, compare the cookies and tracking requests before the consent choice with those after the tool rejected through the banner; a cookie counts once, by name and domain.
+8. In `network.third-party-budget`, sum the main-thread time of each third party's scripts. A browser that reports no script time leaves the check inconclusive.
+9. A request that the network guard blocked during an interaction is reported as blocked by the safety policy, never as a failure.
+10. Some statuses are not failures: a missing `favicon.ico`, and a `401` answered to a `fetch` or `XMLHttpRequest`, which is how a signed-out page asks who is there. A request with no answer is classified before it is reported: DNS, TLS, a port browsers refuse, the connection, a client blocker, or the run's own policy. Only the first four reach visitors; the last two are counted, not reported.
+11. Counts are per request: an image that fails twice is two failed requests. Requests made by the evidence screenshot are not the page's and are never counted.
 
 ## Judgment rules
 
@@ -106,8 +112,17 @@ Find broken APIs and requests that fail, are slow or are heavier than they need 
 | Version disclosure | A = response headers that reveal a software version | 0, the OWASP Secure Headers Project's headers to remove (`network.no-version-disclosure`) |
 | Redirect hops | Redirects before the page, not counting the browser's own internal upgrades | 2 or fewer, or `review`: a heuristic (`network.redirect-chain`) |
 | Mixed content | A = HTTP subresources on an HTTPS page, blocked, loaded or upgraded by the browser | 0 (W3C Mixed Content, section 3; `network.no-mixed-content`) |
-| Trackers before consent | A = third-party cookies and tracker requests before any consent choice | 0, for review against the ANPD cookie guide (`privacy-signals`) |
-| Third-party share and weight | Third-party requests over all requests; transferred bytes | Reported, with a market baseline only when the run has one |
+| Failing API endpoints | A = endpoints with an error status, GraphQL `errors` or JSON that does not parse; B = endpoints called | 0 (RFC 9110, section 15; `network.api-errors`) |
+| API latency | Milliseconds of the slowest API call | 1,000 ms or less, or `review`: the limit for staying in the flow (NN/g, a heuristic; `network.api-latency`) |
+| Reject option | Whether the consent banner offers a reject or necessary-only control on its first level | Present, or `review` against the ANPD cookie guide (`network.consent-reject-option`) |
+| Trackers before consent | A = third-party cookies and tracking services contacted before any consent choice | 0, or `review` against the ANPD cookie guide (`network.no-tracking-before-consent`) |
+| Rejection honored | A = third-party cookies and tracking requests that appear after the rejection | 0, or `review` against the ANPD cookie guide (`network.rejection-honored`) |
+| Search requests | A = search requests that failed or got no answer while typing | 0, the catalog's consistency oracle (`network.search-requests`) |
+| Requests per character | A = search requests; B = characters typed; X = A / B | 0.5 or less, or `review`: a heuristic for debouncing (`network.search-debounce`) |
+| Search latency | Milliseconds of the slowest search request | 1,000 ms or less, or `review` (NN/g, a heuristic; `network.search-latency`) |
+| Failures while scrolling | A = requests started by the scroll that failed or got no answer | 0, the catalog's consistency oracle (`network.lazy-requests`) |
+| Third-party long runs | A = third-party services with a script run of 50 ms or more at once | 0, or `review`: a long task (W3C Long Animation Frames; `network.third-party-main-thread`) |
+| Third-party share and weight | Third-party requests, bytes and main-thread time, per service | Reported, with a market baseline only when the run has one |
 
 **Quality characteristics** (`quality-model`): reliability, availability and faultlessness; performance efficiency, time behaviour and resource utilization; security, confidentiality and integrity; compatibility, interoperability.
 
@@ -117,4 +132,4 @@ URLs, headers and snippets are redacted before you see them. Report cookies by n
 
 ## What you return
 
-`agent-result@1`, with the metrics `network.requests`, `network.failed-requests` (4xx and 5xx that are not excused, plus requests without an answer), `network.transferred-bytes` (response bodies as received, so compressed), `network.uncompressed-text-bytes` and `network.third-party-sites` (registrable domains). The API and cookie metrics arrive with their scenarios in stage 5c.
+`agent-result@1`, with the metrics `network.requests`, `network.failed-requests` (4xx and 5xx that are not excused, plus requests without an answer), `network.transferred-bytes` (response bodies as received, so compressed), `network.uncompressed-text-bytes`, `network.third-party-sites` (registrable domains), `network.api-calls`, `network.failed-api-calls`, and, when the browser and the page provide them, `network.cookies-before-consent` and `network.script-main-thread-ms` (all scripts, first and third party).

@@ -8,7 +8,9 @@
  * left the browser. Every response is `no-store` and uncompressed unless
  * HEADERS says otherwise for its path, `?delay=ms` holds any answer back,
  * and a path under `/drop/` gets no answer: the connection closes, as when a
- * server crashes.
+ * server crashes. The API paths in API_PATHS answer JSON, with the status in
+ * `?status=`, after `?ms=` milliseconds, or as HTML under a JSON type with
+ * `?html=1`; any other path under `/api/` is a 404, like a missing file.
  */
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -45,6 +47,37 @@ const json = (value: unknown, status = 200): Reply => ({
   body: JSON.stringify(value),
 });
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The network pages' API, by path prefix. */
+const API_PATHS = [
+  '/api/products/',
+  '/api/cart',
+  '/api/recommendations',
+  '/api/stock',
+  '/api/me',
+  '/api/stories',
+];
+
+/** An API path: JSON by default, shaped by the query (see the module comment). */
+async function api(url: URL): Promise<Reply> {
+  await sleep(Number(url.searchParams.get('ms') ?? 0));
+  const status = Number(url.searchParams.get('status') ?? 200);
+  if (url.searchParams.has('html')) {
+    return {
+      status,
+      type: 'application/json',
+      body: '<!doctype html><title>Error</title><p>Upstream error</p>',
+    };
+  }
+  return json(
+    status < 400 ? { ok: true } : { error: 'Internal error', trace: 'contact admin@example.com' },
+    status,
+  );
+}
+
+/** The pages of one network scenario: compressed, so only what they test shows. */
+const COMPRESSED = { 'content-encoding': 'gzip' };
 const CLEAN_ASSET = { 'cache-control': 'public, max-age=31536000, immutable', 'content-encoding': 'gzip' };
 
 /**
@@ -62,6 +95,11 @@ const HEADERS: Readonly<Record<string, Record<string, string>>> = {
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
     'cross-origin-opener-policy': 'same-origin',
   },
+  '/network-api.html': COMPRESSED,
+  '/network-privacy.html': COMPRESSED,
+  '/network-search.html': COMPRESSED,
+  '/network-lazy.html': COMPRESSED,
+  '/network-third-party.html': COMPRESSED,
   '/assets/app.3f9a1c7e.js': CLEAN_ASSET,
   '/assets/site.8b2d4e6f.css': CLEAN_ASSET,
   '/network-defects.html': { server: 'Apache/2.4.41 (Ubuntu)', 'x-powered-by': 'PHP/7.4.3' },
@@ -77,7 +115,36 @@ const HEADERS: Readonly<Record<string, Record<string, string>>> = {
 const ENDPOINTS: Readonly<Record<string, (url: URL) => Promise<Reply>>> = {
   '/api/echo': () => Promise.resolve(json({ ok: true })),
   '/api/cookie': () => Promise.resolve(json({ ok: true })),
-  '/graphql': () => Promise.resolve(json({ data: {} })),
+  /** `?errors=1` answers 200 with errors, as GraphQL servers do for a failed field. */
+  '/graphql': (url) =>
+    Promise.resolve(
+      json(
+        url.searchParams.has('errors')
+          ? { data: null, errors: [{ message: 'Cart is unavailable' }] }
+          : { data: {} },
+      ),
+    ),
+  /** A tracking pixel that sets the cookie named in `?name=`: a third-party cookie when asked from another host. */
+  '/track': (url) =>
+    Promise.resolve({
+      status: 200,
+      type: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+      headers: {
+        'set-cookie': `${url.searchParams.get('name') ?? 'id'}=fixture; SameSite=None; Secure; Path=/; Max-Age=86400`,
+      },
+    }),
+  /**
+   * Search suggestions. Unless `?steady`, the fourth character fails and the
+   * sixth is slow, as an overloaded suggestions service would be.
+   */
+  '/api/suggest': async (url) => {
+    const length = (url.searchParams.get('q') ?? '').length;
+    const steady = url.searchParams.has('steady');
+    if (!steady && length === 6) await sleep(1_100);
+    if (!steady && length === 4) return json({ error: 'Search unavailable' }, 503);
+    return json({ suggestions: ['one', 'two'] });
+  },
   /** A redirect to `to`, a path on this site. */
   '/go': (url) =>
     Promise.resolve({
@@ -116,7 +183,8 @@ export class FixtureSite {
         req.socket.destroy();
         return;
       }
-      const endpoint = ENDPOINTS[url.pathname];
+      const endpoint =
+        ENDPOINTS[url.pathname] ?? (API_PATHS.some((p) => url.pathname.startsWith(p)) ? api : undefined);
       const status = Number(url.searchParams.get('status') ?? 200);
       const delay = Number(url.searchParams.get('delay') ?? 0);
       void new Promise((resolve) => setTimeout(resolve, delay))

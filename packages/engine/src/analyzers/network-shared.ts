@@ -57,6 +57,41 @@ export function documentRequest(capture: CaptureData): CapturedRequest | undefin
   );
 }
 
+/**
+ * Requests another planned check reports, by the request and its index in the
+ * capture: a defect is reported once, by the most specific check that runs.
+ */
+export type Leave = (r: CapturedRequest, index: number) => boolean;
+
+export const KEEP_ALL: Leave = () => false;
+
+/** A script's own call to a server: an API call. */
+export const isApiCall = (r: CapturedRequest) => r.resourceType === 'fetch' || r.resourceType === 'xhr';
+
+/**
+ * The requests made while the tool scrolled through the page, by index: from
+ * the scroll to the consent choice (capture/record.ts marks both).
+ */
+export function scrollWindow(capture: CaptureData): { from: number; to: number } | undefined {
+  const from = capture.marks?.scroll;
+  if (from === undefined) return undefined;
+  return { from, to: capture.marks?.choice ?? capture.requests.length };
+}
+
+/** The same request asked again: reported once. */
+export function distinct<T>(items: readonly T[], key: (item: T) => string): T[] {
+  return [...new Map(items.map((item) => [key(item), item])).values()];
+}
+
+export const requestLine = (r: CapturedRequest) => `${r.method} ${r.url}`;
+
+/** The median of a non-empty list. */
+export function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? (sorted[middle] ?? 0) : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+}
+
 /** Kilobytes with one decimal, for descriptions. */
 export const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 

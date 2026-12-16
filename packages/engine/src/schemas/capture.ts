@@ -4,7 +4,8 @@
  * metadata and a redacted snapshot, never response bodies or form values, and
  * every list has a cap. A capture can be stored as JSON and read back, so
  * analyzers run in golden tests without a browser; the masked screenshot is
- * the one part kept only in memory.
+ * the one part kept only in memory. Cookies are kept by name and flags, never
+ * values, and an API response only by what its body showed.
  */
 import { z } from 'zod';
 
@@ -22,6 +23,15 @@ export const CAPTURE_LIMITS = {
   interactions: 40,
   /** Chromium stops following redirects after 20. */
   redirects: 20,
+  cookies: 200,
+  /** The consent banner's controls, by name. */
+  consentControls: 20,
+  /** Scripts with main-thread time. */
+  scripts: 100,
+  /** The start of a failed API response's body, redacted (network-triage). */
+  apiSnippet: 300,
+  /** API response bodies larger than this are not read. */
+  apiBodyBytes: 512 * 1024,
 } as const;
 
 /**
@@ -58,8 +68,35 @@ export const CapturedRequest = z.strictObject({
   headers: z.record(z.string(), Text).optional(),
   /** Why the egress proxy refused the request's host, when it did (ADR-0016). */
   refusal: Text.optional(),
+  /** For a `fetch` or XHR call: what its response body showed, never the body itself. */
+  api: z
+    .strictObject({
+      /** A GraphQL call, with its operation's name when the request gives one. */
+      graphql: z.strictObject({ operation: Text.optional() }).optional(),
+      /** The body was declared JSON and does not parse (RFC 8259). */
+      invalidJson: z.literal(true).optional(),
+      /** Entries in a GraphQL response's `errors` list (GraphQL specification, section 7.1.2). */
+      graphqlErrors: z.int().positive().optional(),
+      /** The start of the body when the call failed, for the report: redacted before any agent reads it. */
+      snippet: z.string().max(CAPTURE_LIMITS.apiSnippet).optional(),
+    })
+    .optional(),
 });
 export type CapturedRequest = z.infer<typeof CapturedRequest>;
+
+/** A cookie by name and flags: its value is never read into a capture (ADR-0013). */
+export const CapturedCookie = z.strictObject({
+  name: Text,
+  domain: z.string(),
+  secure: z.boolean(),
+  httpOnly: z.boolean(),
+  sameSite: z.enum(['Strict', 'Lax', 'None']).optional(),
+  /** Days until it expires; absent for a session cookie. */
+  expiresInDays: z.number().optional(),
+});
+export type CapturedCookie = z.infer<typeof CapturedCookie>;
+
+const Cookies = z.array(CapturedCookie).max(CAPTURE_LIMITS.cookies);
 
 const Box = { x: z.number(), y: z.number(), width: z.number(), height: z.number() };
 
@@ -147,6 +184,52 @@ export const Capture = z.strictObject({
     largestContentfulPaintMs: z.number().optional(),
     cumulativeLayoutShift: z.number().optional(),
   }),
+  /**
+   * Where the request log stood when each of the tool's own phases began: the
+   * scroll through the page, the consent choice and the typing in the search
+   * field. Requests from that index on came after it.
+   */
+  marks: z
+    .strictObject({
+      scroll: z.int().nonnegative().optional(),
+      choice: z.int().nonnegative().optional(),
+      search: z.int().nonnegative().optional(),
+    })
+    .optional(),
+  /** The privacy signals of the load (privacy-signals): cookies before and after the consent choice, and the banner. */
+  privacy: z
+    .strictObject({
+      /** Cookies in the browser before any consent choice. */
+      cookiesBefore: Cookies,
+      consent: z.strictObject({
+        action: z.enum(['none', 'rejected', 'hidden']),
+        banner: z.string().optional(),
+        /** The control chosen, or why the banner was hidden instead. */
+        control: Text.optional(),
+        reason: Text.optional(),
+        /** The banner's controls by name: what it offers on its first level. */
+        offered: z.array(Text).max(CAPTURE_LIMITS.consentControls),
+      }),
+      /** Cookies when the capture ended, read only when the banner was rejected. */
+      cookiesAfter: Cookies.optional(),
+    })
+    .optional(),
+  /**
+   * Main-thread time by script during long animation frames (W3C Long
+   * Animation Frames API), where the browser reports it: Chromium only.
+   */
+  scripts: z
+    .array(
+      z.strictObject({
+        url: z.string(),
+        /** Milliseconds the script ran, over all long frames. */
+        totalMs: z.number().nonnegative(),
+        /** The longest single run, which held the main thread for that long. */
+        longestMs: z.number().nonnegative(),
+      }),
+    )
+    .max(CAPTURE_LIMITS.scripts)
+    .optional(),
   /** The caps this capture reached, such as `requests` or `screenshot`. */
   capsReached: z.array(z.string()),
   /**

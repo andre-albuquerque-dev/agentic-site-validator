@@ -79,11 +79,11 @@ Reconnaissance records each signal with the evidence that produced it.
 |---|---|---|---|
 | `network.core` | Always | Failed requests, 4xx and 5xx responses, slow and heavy responses, compression, caching, mixed content | `passive` |
 | `network.security-headers` | An HTML main document | Compares the main document's response headers with the OWASP Secure Headers Project, and flags headers that reveal software versions | `passive` |
-| `network.privacy-signals` | Always | Lists the cookies (names, domains and flags, never values) and third-party domains present before any consent choice, and checks whether a consent banner offers a reject option. Signals for review, not a legal assessment | `passive` |
-| `network.api-health` | `fetch`, XHR or GraphQL calls | Groups calls by endpoint and flags errors, GraphQL `errors`, invalid JSON and slow responses | `passive` |
-| `network.search` | Search | Analyzes the requests made while `dom.search` types: status, latency per keystroke, requests per character typed, and requests blocked by the safety policy | `passive` |
-| `network.lazy-requests` | Lazy content or infinite scroll | Captures the requests triggered by a bounded scroll | `interactive` |
-| `network.third-party-budget` | A high share of third-party requests | Measures requests, bytes and blocking time per third-party domain | `passive` |
+| `network.privacy-signals` | Always | Lists the cookies (names, domains and flags, never values) and the tracking services contacted before any consent choice, checks whether a consent banner offers a reject option, and, after the tool rejects through it, what is still set or contacted. Signals for review, not a legal assessment | `passive` |
+| `network.api-health` | `fetch`, XHR or GraphQL calls | Groups calls by endpoint, with identifiers in the path folded together, and flags error statuses, GraphQL `errors`, JSON that does not parse and calls slower than a second | `passive` |
+| `network.search` | Search | Analyzes the requests made while the tool types one safe term in the search field (ADR-0011): failures, latency and requests per character typed. Requests the safety policy blocked are counted, never reported | `passive` |
+| `network.lazy-requests` | Lazy content or infinite scroll | Judges the requests triggered by the readiness ladder's bounded scroll: what fails to arrive | `interactive` |
+| `network.third-party-budget` | A high share of third-party requests | Names each third-party service, with the Third Party Web dataset, and measures its requests, bytes and main-thread time; flags a script that holds the main thread for 50 ms or more at once | `passive` |
 | `network.redirects` | A redirected main document | Checks the chain length and the upgrade to HTTPS | `passive` |
 
 ### `performance`

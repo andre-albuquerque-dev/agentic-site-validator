@@ -121,12 +121,18 @@ export class BrowserSession {
     await this.page.context().route('**/*', (route) => this.#guard(route));
   }
 
-  /** Resolves true once no request has started for `quietMs`, or false at `maxMs`. */
-  async quiet(quietMs: number, maxMs: number): Promise<boolean> {
-    const deadline = systemClock.now() + maxMs;
+  /**
+   * Resolves true once no request has started for `quietMs`, or false at
+   * `maxMs`. With `fromNow`, the quiet is counted from this call at the
+   * earliest: what the page does next may not have asked for anything yet,
+   * like a search that waits for a pause in typing.
+   */
+  async quiet(quietMs: number, maxMs: number, { fromNow = false } = {}): Promise<boolean> {
+    const start = systemClock.now();
+    const deadline = start + maxMs;
     for (;;) {
       const now = systemClock.now();
-      const idle = now - this.#lastRequestAt;
+      const idle = now - (fromNow ? Math.max(start, this.#lastRequestAt) : this.#lastRequestAt);
       if (idle >= quietMs) return true;
       if (now >= deadline) return false;
       await systemClock.sleep(Math.min(quietMs - idle, deadline - now));

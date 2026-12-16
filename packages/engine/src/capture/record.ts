@@ -1,17 +1,27 @@
 /**
  * Records one load of the page as a capture (ADR-0018). Start recording before
  * the navigation, so the request log and the console cover the whole load;
- * finish after readiness, which reads the rest from the settled page.
+ * finish after readiness, which reads the rest from the settled page. Mark the
+ * tool's own phases as they begin, and make the consent choice through the
+ * recording, so the capture tells what each phase caused and which cookies
+ * were there before any choice.
  */
-import type { Page, Request, Response } from 'playwright';
+import type { BrowserContext, Page, Request, Response } from 'playwright';
+import { handleConsent, type ConsentOutcome } from '../browser/consent.ts';
 import { maskedScreenshot } from '../browser/screenshot.ts';
 import type { BrowserSession } from '../browser/session.ts';
 import { iso, systemClock } from '../core/clock.ts';
 import { errorMessage } from '../core/errors.ts';
 import { obstacleOf } from '../profile/classify.ts';
 import { readSignals, type PageSignals } from '../profile/signals.ts';
-import { CAPTURE_LIMITS, DELIVERY_HEADERS, type Capture, type CapturedRequest } from '../schemas/capture.ts';
-import { readLayout, readTiming, serializeDom } from './in-page.ts';
+import {
+  CAPTURE_LIMITS,
+  DELIVERY_HEADERS,
+  type Capture,
+  type CapturedCookie,
+  type CapturedRequest,
+} from '../schemas/capture.ts';
+import { readLayout, readScripts, readTiming, serializeDom } from './in-page.ts';
 
 export interface FinishArgs {
   id: Capture['id'];
@@ -30,9 +40,19 @@ export interface FinishArgs {
 /** Where a recording stands: the console, page errors and requests recorded so far. */
 export type RecordingMark = Omit<NonNullable<Capture['interactions']>, 'actions'>;
 
+/** A phase of the tool's own that the capture marks: the scroll through the page or the typing in search. */
+export type Phase = 'scroll' | 'search';
+
 export interface PageRecorder {
   /** Where the recording stands now, to tell what happens next from what came before. */
   mark(): RecordingMark;
+  /** Marks where the request log stands as one of the tool's phases begins. */
+  markPhase(phase: Phase): void;
+  /**
+   * Reads the cookies set so far, marks the request log, then handles the
+   * consent banner (browser/consent.ts): the privacy signals of the capture.
+   */
+  chooseConsent(): Promise<ConsentOutcome>;
   finish(session: BrowserSession, args: FinishArgs): Promise<Capture>;
 }
 
@@ -53,6 +73,8 @@ class PageRecording implements PageRecorder {
   readonly #requests: Request[] = [];
   readonly #console: Capture['console'] = [];
   readonly #pageErrors: Capture['pageErrors'] = [];
+  readonly #marks: NonNullable<Capture['marks']> = {};
+  #consent: { outcome: ConsentOutcome; cookiesBefore: CapturedCookie[] } | undefined;
 
   constructor(page: Page) {
     this.#page = page;
@@ -84,6 +106,18 @@ class PageRecording implements PageRecorder {
     };
   }
 
+  markPhase(phase: Phase): void {
+    this.#marks[phase] ??= this.#requests.length;
+  }
+
+  async chooseConsent(): Promise<ConsentOutcome> {
+    const cookiesBefore = await readCookies(this.#page.context(), this.#caps);
+    this.#marks.choice = this.#requests.length;
+    const outcome = await handleConsent(this.#page);
+    this.#consent = { outcome, cookiesBefore };
+    return outcome;
+  }
+
   async finish(
     session: BrowserSession,
     { id, url, response, signals, interactions, refusals = [] }: FinishArgs,
@@ -108,6 +142,9 @@ class PageRecording implements PageRecorder {
       await this.#dom(),
       await screenshotOf(page, this.#caps),
     ];
+    const described = await Promise.all(requested.map((request) => describeRequest(request, refused)));
+    const scripts = await page.evaluate(readScripts, CAPTURE_LIMITS.scripts).catch(() => null);
+    if (scripts && scripts.total > CAPTURE_LIMITS.scripts) this.#caps.add('scripts');
     return {
       id,
       device: session.device.id,
@@ -119,14 +156,28 @@ class PageRecording implements PageRecorder {
       ...optional({ secureContext }),
       takenAt: iso(this.#startedAt),
       durationMs: systemClock.now() - this.#startedAt,
-      requests: await Promise.all(requested.map((request) => describeRequest(request, refused))),
+      requests: await withApiFacts(requested, described, this.#caps),
       console: this.#console,
       pageErrors: this.#pageErrors,
       dom,
       layout,
       timing: await page.evaluate(readTiming).catch(() => ({})),
+      ...(Object.keys(this.#marks).length > 0 ? { marks: { ...this.#marks } } : {}),
+      // Read last, so trackers that ignore a rejection have had the whole capture to set their cookies.
+      ...optional({ privacy: await this.#privacy(), scripts: scripts?.scripts }),
       capsReached: [...this.#caps],
       ...optional({ screenshot, interactions }),
+    };
+  }
+
+  async #privacy(): Promise<Capture['privacy']> {
+    if (!this.#consent) return undefined;
+    const { outcome, cookiesBefore } = this.#consent;
+    const rejected = outcome.action === 'rejected';
+    return {
+      cookiesBefore,
+      consent: consentFacts(outcome),
+      ...(rejected ? { cookiesAfter: await readCookies(this.#page.context(), this.#caps) } : {}),
     };
   }
 
@@ -199,13 +250,15 @@ async function describeRequest(
   refused: ReadonlyMap<string, string>,
 ): Promise<CapturedRequest> {
   const failed = request.failure()?.errorText;
-  const { responseEnd } = request.timing();
   const refusal = failed === undefined ? undefined : refused.get(hostOf(request.url()));
+  const facts = failed === undefined ? await responseFacts(request) : { failure: clip(failed) };
+  // Read after the response's facts, which wait for it to end: a slow call may still be running at readiness.
+  const { responseEnd } = request.timing();
   return {
     method: request.method(),
     url: request.url(),
     resourceType: request.resourceType(),
-    ...(failed === undefined ? await responseFacts(request) : { failure: clip(failed) }),
+    ...facts,
     ...(refusal === undefined ? {} : { refusal: clip(refusal) }),
     ...(responseEnd >= 0 ? { durationMs: responseEnd } : {}),
   };
@@ -273,4 +326,152 @@ async function screenshotOf(page: Page, caps: Set<string>): Promise<Capture['scr
     caps.add(`screenshot: ${errorMessage(error).split('\n')[0] ?? ''}`);
   }
   return undefined;
+}
+
+/** The context's cookies by name and flags; their values are never read into the capture. */
+async function readCookies(context: BrowserContext, caps: Set<string>): Promise<CapturedCookie[]> {
+  const all = await context.cookies().catch(() => []);
+  if (all.length > CAPTURE_LIMITS.cookies) caps.add('cookies');
+  const now = systemClock.now();
+  return all.slice(0, CAPTURE_LIMITS.cookies).map((cookie) => ({
+    name: clip(cookie.name),
+    domain: cookie.domain,
+    secure: cookie.secure,
+    httpOnly: cookie.httpOnly,
+    sameSite: cookie.sameSite,
+    // Playwright gives -1 for a session cookie, otherwise seconds since the epoch.
+    ...(cookie.expires > 0
+      ? { expiresInDays: Math.round((cookie.expires * 1_000 - now) / 8_640_000) / 10 }
+      : {}),
+  }));
+}
+
+function consentFacts(outcome: ConsentOutcome): NonNullable<Capture['privacy']>['consent'] {
+  if (outcome.action === 'none') return { action: 'none', offered: [] };
+  const offered = outcome.offered.slice(0, CAPTURE_LIMITS.consentControls).map(clip);
+  return outcome.action === 'rejected'
+    ? { action: 'rejected', banner: outcome.banner, control: clip(outcome.control), offered }
+    : { action: 'hidden', banner: outcome.banner, reason: clip(outcome.reason), offered };
+}
+
+/** API calls whose body is read, at most, and how many at once: bounded memory and time. */
+const API_BODIES = 40;
+const API_BODIES_AT_ONCE = 8;
+
+/**
+ * Adds what the bodies of the page's `fetch` and XHR calls showed: JSON that
+ * does not parse, GraphQL errors behind a success status, and the start of a
+ * failed call's body. Bodies are read in small batches and never kept.
+ */
+async function withApiFacts(
+  requests: readonly Request[],
+  described: CapturedRequest[],
+  caps: Set<string>,
+): Promise<CapturedRequest[]> {
+  const calls = requests.flatMap((request, i) => {
+    const facts = described[i];
+    return facts && isApiCall(facts) ? [{ i, request, facts }] : [];
+  });
+  if (calls.length > API_BODIES) caps.add('api-bodies');
+  const read = calls.slice(0, API_BODIES);
+  for (let from = 0; from < read.length; from += API_BODIES_AT_ONCE) {
+    await Promise.all(
+      read.slice(from, from + API_BODIES_AT_ONCE).map(async ({ i, request, facts }) => {
+        const api = await apiFacts(request, facts);
+        if (api) described[i] = { ...facts, api };
+      }),
+    );
+  }
+  return described;
+}
+
+const isApiCall = (facts: CapturedRequest) =>
+  (facts.resourceType === 'fetch' || facts.resourceType === 'xhr') && facts.status !== undefined;
+
+const JSON_TYPE = /[/+]json\b/i;
+const TEXT_TYPE = /^text\/|[/+](json|xml)\b/i;
+
+async function apiFacts(request: Request, facts: CapturedRequest): Promise<CapturedRequest['api']> {
+  const graphql = graphqlOf(request);
+  const status = facts.status ?? 0;
+  const json = JSON_TYPE.test(facts.headers?.['content-type'] ?? '');
+  const body = worthReading(facts, graphql !== undefined) ? await bodyOf(request) : undefined;
+  const api = {
+    ...(graphql ? { graphql } : {}),
+    ...(body === undefined ? {} : bodyFacts(body, { status, json, graphql: graphql !== undefined })),
+  };
+  return Object.keys(api).length > 0 ? api : undefined;
+}
+
+/** JSON and GraphQL bodies, and text bodies of failed calls, when small enough to read. */
+function worthReading(facts: CapturedRequest, graphql: boolean): boolean {
+  const type = facts.headers?.['content-type'] ?? '';
+  const failed = (facts.status ?? 0) >= 400;
+  const readable = graphql || JSON_TYPE.test(type) || (failed && TEXT_TYPE.test(type));
+  return readable && (facts.bodyBytes ?? 0) <= CAPTURE_LIMITS.apiBodyBytes;
+}
+
+/** What a body shows: JSON that does not parse, GraphQL errors, and its start when the call failed. */
+function bodyFacts(
+  body: string,
+  { status, json, graphql }: { status: number; json: boolean; graphql: boolean },
+): Omit<NonNullable<CapturedRequest['api']>, 'graphql'> {
+  const parsed = json || graphql ? parseJson(body) : undefined;
+  const facts = {
+    ...(json && parsed === INVALID ? { invalidJson: true as const } : {}),
+    ...(graphql && graphqlErrors(parsed) > 0 ? { graphqlErrors: graphqlErrors(parsed) } : {}),
+  };
+  const failed = status >= 400 || Object.keys(facts).length > 0;
+  return failed && body !== '' ? { ...facts, snippet: body.slice(0, CAPTURE_LIMITS.apiSnippet) } : facts;
+}
+
+async function bodyOf(request: Request): Promise<string | undefined> {
+  const response = await within(request.response(), null);
+  const body = response ? await within(response.body(), null) : null;
+  if (!body || body.length > CAPTURE_LIMITS.apiBodyBytes) return undefined;
+  return body.toString('utf8');
+}
+
+const INVALID = Symbol('invalid JSON');
+
+/** The parsed body; an empty body, as a 204 has, is not invalid JSON. */
+function parseJson(body: string): unknown {
+  if (body.trim() === '') return undefined;
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return INVALID;
+  }
+}
+
+function graphqlErrors(parsed: unknown): number {
+  if (typeof parsed !== 'object' || parsed === null || !('errors' in parsed)) return 0;
+  return Array.isArray(parsed.errors) ? parsed.errors.length : 0;
+}
+
+/** A request body's top-level JSON fields; none when it is not a small JSON object. */
+function jsonFields(body: string | null): { query?: unknown; operationName?: unknown } {
+  if (!body || body.length > GRAPHQL_BODY_CHARS) return {};
+  try {
+    const parsed = JSON.parse(body) as unknown;
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Request bodies larger than this are not inspected for a GraphQL query. */
+const GRAPHQL_BODY_CHARS = 64 * 1024;
+
+/**
+ * A GraphQL call (GraphQL over HTTP): a `query` in the JSON body or the URL,
+ * or a `/graphql` path. Only the operation's name is kept, never variables.
+ */
+export function graphqlOf(request: Pick<Request, 'url' | 'postData'>): { operation?: string } | undefined {
+  const url = new URL(request.url());
+  const fields = jsonFields(request.postData());
+  const query = fields.query ?? url.searchParams.get('query');
+  if (typeof query !== 'string' && !/\/graphql\b/i.test(url.pathname)) return undefined;
+  const operation = fields.operationName ?? url.searchParams.get('operationName');
+  return typeof operation === 'string' && operation !== '' ? { operation: clip(operation) } : {};
 }

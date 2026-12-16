@@ -10,6 +10,7 @@ import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner
 import { runValidation } from '../orchestrator/run-validation.ts';
 import { createReconnaissance } from '../profile/reconnaissance.ts';
 import { Redactor } from '../safety/redaction.ts';
+import type { Capture } from '../schemas/capture.ts';
 import type { AgentOutput, SpecialistId } from '../schemas/contract.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
@@ -161,6 +162,92 @@ describe('how a capture records delivery', () => {
     expect(request('/assets/missing-photo.png')?.status).toBe(404);
     // Once: the full-page screenshot makes Chromium ask for the broken image again, after the recording.
     expect(capture.requests.filter((r) => r.url.endsWith('/assets/missing-photo.png'))).toHaveLength(1);
+  });
+});
+
+describe("how a capture records APIs, privacy and the tool's own phases", () => {
+  const at = (capture: Capture, path: string) => capture.requests.find((r) => r.url.endsWith(path));
+  const after = (capture: Capture, from: number | undefined) =>
+    capture.requests
+      .slice(from ?? capture.requests.length)
+      .map(
+        (r) =>
+          new URL(r.url.replace(/\[REDACTED:ip\]/, 'ip')).pathname +
+          new URL(r.url.replace(/\[REDACTED:ip\]/, 'ip')).search,
+      );
+
+  it('keeps what an API body showed, never the body: invalid JSON, GraphQL errors and a redacted snippet of a failure', async () => {
+    const capture = captured(await storeFor('/network-api.html').reproduction());
+    expect(at(capture, '/api/products/42')).toMatchObject({ status: 200, resourceType: 'fetch' });
+    expect(at(capture, '/api/products/42')?.api).toBeUndefined();
+    expect(at(capture, '/api/cart?status=500')).toMatchObject({
+      status: 500,
+      api: { snippet: '{"error":"Internal error","trace":"contact [REDACTED:email]"}' },
+    });
+    expect(at(capture, '/api/recommendations?html=1')?.api).toEqual({
+      invalidJson: true,
+      snippet: '<!doctype html><title>Error</title><p>Upstream error</p>',
+    });
+    expect(at(capture, '/graphql?errors=1')).toMatchObject({
+      method: 'POST',
+      status: 200,
+      api: { graphql: { operation: 'CartSummary' }, graphqlErrors: 1 },
+    });
+    expect(at(capture, '/api/stock?ms=1100')?.durationMs).toBeGreaterThanOrEqual(1_100);
+  });
+
+  it('keeps the cookies before and after the consent choice by name and flags, and what the banner offered', async () => {
+    const capture = captured(await storeFor('/network-privacy.html').reproduction());
+    const { privacy, marks } = capture;
+    expect(privacy?.cookiesBefore).toEqual([
+      {
+        name: 'ad_id',
+        domain: 'localhost',
+        secure: true,
+        httpOnly: false,
+        sameSite: 'None',
+        expiresInDays: 1,
+      },
+    ]);
+    expect(privacy?.consent).toEqual({
+      action: 'rejected',
+      banner: 'generic',
+      control: 'Rejeitar todos',
+      offered: ['Aceitar todos', 'Rejeitar todos'],
+    });
+    expect(privacy?.cookiesAfter?.map((c) => c.name).sort()).toEqual(['ad_after_reject', 'ad_id', 'consent']);
+    // No value is ever read into the capture.
+    expect(JSON.stringify(privacy)).not.toContain('fixture');
+    // Query values are redacted like every URL a capture keeps.
+    expect(after(capture, marks?.choice)).toEqual(['/track?name=[REDACTED:url-param]']);
+  });
+
+  it('marks the scroll through the page, so the requests it triggered are told from the load', async () => {
+    const capture = captured(await storeFor('/network-lazy.html').reproduction());
+    const scrolled = after(capture, capture.marks?.scroll);
+    expect(scrolled).toEqual(
+      expect.arrayContaining(['/assets/missing-lazy-photo.png', '/api/stories?page=2&status=500']),
+    );
+    expect(capture.requests.slice(0, capture.marks?.scroll).map((r) => r.url)).not.toContainEqual(
+      expect.stringContaining('/api/stories') as string,
+    );
+  });
+
+  it('marks the typing in the search field, so the suggestions requests are told from the clicks', async () => {
+    const capture = captured(await storeFor('/network-search.html').interaction());
+    expect(capture.interactions?.actions).toContainEqual(
+      expect.objectContaining({ action: 'type', outcome: 'done', detail: 'produtos' }),
+    );
+    expect(after(capture, capture.marks?.search)).toEqual(
+      ['p', 'pr', 'pro', 'prod', 'produ', 'produt', 'produto', 'produtos'].map((q) => `/api/suggest?q=${q}`),
+    );
+  });
+
+  it("records each script's main-thread time in long frames, with its longest run", async () => {
+    const capture = captured(await storeFor('/network-third-party.html').reproduction());
+    const widget = capture.scripts?.find((s) => s.url.endsWith('/assets/heavy-widget.js'));
+    expect(widget?.url).toMatch(/^http:\/\/localhost:\d+\//);
+    expect(widget?.longestMs).toBeGreaterThanOrEqual(100);
   });
 });
 
