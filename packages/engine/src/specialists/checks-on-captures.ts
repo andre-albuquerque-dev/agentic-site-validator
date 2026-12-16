@@ -41,6 +41,9 @@ export interface CheckRun {
   analyze: Analyze;
 }
 
+/** Reports one analysis and returns the findings it adds; by default, as they are. */
+export type Report = (analysis: Analysis) => Finding[];
+
 /**
  * Runs checks that read the same capture, reports each as it concludes, and
  * returns their findings. When the capture cannot be had, every check is
@@ -50,6 +53,10 @@ export async function runChecks(
   ctx: AgentContext,
   loads: Loads,
   checks: readonly CheckRun[],
+  report: Report = (analysis) => {
+    ctx.check(analysis.report);
+    return analysis.findings;
+  },
 ): Promise<Finding[]> {
   const outcome = await loads.first(ctx);
   if (!('capture' in outcome)) {
@@ -65,8 +72,7 @@ export async function runChecks(
       // One follow-up per load taken to confirm, however many checks read it.
       followUp: (what) => ctx.followUp(what, loads.againId),
     });
-    ctx.check(analysis.report);
-    findings.push(...analysis.findings);
+    findings.push(...report(analysis));
   }
   return findings;
 }

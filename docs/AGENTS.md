@@ -219,7 +219,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Passive measurements (always):**
 - Lighthouse performance on mobile and desktop presets: LCP, CLS, TBT (a lab proxy for INP), FCP and Speed Index.
-- In-page Core Web Vitals with the `web-vitals` library during a scripted interaction.
+- The safe interactions on a phone with its CPU slowed 4 times: the slowest one, its phases and the script behind it, from the browser's Event Timing and Long Animation Frames ([ADR-0026](adr/0026-performance-live-measurements.md)).
 - Resource breakdown, long main-thread tasks, DOM size, render-blocking resources.
 - Each preset runs one to three times, more only when a metric is near a threshold or the runs disagree, and the report uses the median ([ADR-0025](adr/0025-adaptive-lab-runs.md)).
 

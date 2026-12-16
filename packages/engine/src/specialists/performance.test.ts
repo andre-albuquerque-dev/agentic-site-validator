@@ -2,7 +2,9 @@
  * The performance agent with real Lighthouse on the fixture site (ROADMAP,
  * stage 8a): the seeded defects are found and confirmed by every run, the LCP
  * element and the chain it waits on are named, the clean twin passes with one
- * run per preset, and every run is one load of the page.
+ * run per preset, and every run is one load of the page. Stage 8b: images
+ * weighed on the captures with no load of their own, the slow tab confirmed
+ * by a second tap, and a feed that keeps everything, each beside its twin.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
@@ -72,12 +74,13 @@ describe('the performance agent', { timeout: 240_000 }, () => {
     expect(result.metrics['performance.mobile.runs']).toBeLessThanOrEqual(3);
     // Reconnaissance's load and one load per Lighthouse run, nothing more.
     expect(loads('/performance-defects.html')).toBe(1 + runs(result));
+    // Both presets find layout shifts: two findings, each with its own ID.
+    expect(new Set(result.findings.map((f) => f.id)).size).toBe(result.findings.length);
   });
 
   it('passes the clean twin with one run per preset', async () => {
     const result = await runPerformance('/performance-clean.html', [
       'performance.core',
-      'performance.interaction',
       'performance.load-test',
     ]);
 
@@ -90,13 +93,75 @@ describe('the performance agent', { timeout: 240_000 }, () => {
     expect(result.coverage.scenariosRun).toEqual(['performance.core']);
     expect(result.coverage.scenariosSkipped).toEqual([
       {
-        id: 'performance.interaction',
-        reason: 'this version of the performance agent does not run it yet (stage 8b)',
-      },
-      {
         id: 'performance.load-test',
         reason: 'this version of the performance agent does not run it yet (stage 8c)',
       },
     ]);
+  });
+});
+
+const findingsOf = (result: AgentResult) =>
+  result.findings.map(
+    (f) => `${f.checkId ?? ''}: ${f.confidence}: ${f.title} [${(f.devices ?? []).join(', ')}]`,
+  );
+const statusOn = (result: AgentResult) =>
+  Object.fromEntries(result.checks.map((c) => [`${c.checkId} ${c.device ?? ''}`, c.status]));
+
+describe('the performance agent, stage 8b', { timeout: 240_000 }, () => {
+  it('weighs the images of capture A, confirmed on B, and the phone capture, each image once', async () => {
+    const result = await runPerformance('/performance-media-defects.html', ['performance.media-weight']);
+    const at = (img: string) => `body > main > img.${img}`;
+    expect(findingsOf(result)).toEqual([
+      `performance.image-size: confirmed: An image is sent far larger than it shows: ${at('oversized')} [desktop-24, galaxy-s25]`,
+      `performance.image-format: confirmed: A heavy image is sent as PNG: ${at('oversized')} [desktop-24, galaxy-s25]`,
+      `performance.image-format: confirmed: A heavy image is sent as PNG: ${at('footer-photo')} [desktop-24, galaxy-s25]`,
+      `performance.image-format: confirmed: A heavy image is sent as PNG: ${at('photo')} [desktop-24, galaxy-s25]`,
+      `performance.offscreen-images: confirmed: A heavy image far below the fold loads with the page: ${at('footer-photo')} [desktop-24, galaxy-s25]`,
+    ]);
+    expect(new Set(result.findings.map((f) => f.id)).size).toBe(result.findings.length);
+    // Capture A and its reload B on the desktop, and the phone's capture: no load of the agent's own.
+    expect(loads('/performance-media-defects.html')).toBe(3);
+  });
+
+  it('passes the light, lazy-loaded twin', async () => {
+    const result = await runPerformance('/performance-media-clean.html', ['performance.media-weight']);
+    expect(result.findings).toEqual([]);
+    expect(Object.values(statusOn(result)).every((s) => s === 'passed')).toBe(true);
+  });
+
+  it('finds the slow tab, confirmed by a second tap, and the feed that keeps everything', async () => {
+    const result = await runPerformance('/performance-live-defects.html', [
+      'performance.interaction',
+      'performance.infinite-scroll',
+    ]);
+    expect(statusOn(result)).toEqual({
+      'performance.inp galaxy-s25': 'review',
+      'performance.scroll-growth desktop-24': 'review',
+    });
+    expect(findingsOf(result)).toEqual([
+      'performance.inp: confirmed: The page is slow to answer a tap on #tab-reviews on the galaxy-s25 [galaxy-s25]',
+      'performance.scroll-growth: possible: The feed keeps every item it has shown as it scrolls [desktop-24]',
+      'performance.scroll-growth: possible: Memory grows at every scroll and is never released [desktop-24]',
+    ]);
+    const [inp] = result.findings;
+    expect(inp?.description).toContain('Most of the wait is the processing.');
+    expect(inp?.evidence).toContainEqual(
+      expect.objectContaining({ kind: 'note', text: expect.stringContaining('Longest script:') as string }),
+    );
+    // Reconnaissance, then one session for the taps and one for the scroll.
+    expect(loads('/performance-live-defects.html')).toBe(3);
+  });
+
+  it('passes the twin whose tab answers at once and whose feed keeps a window', async () => {
+    const result = await runPerformance('/performance-live-clean.html', [
+      'performance.interaction',
+      'performance.infinite-scroll',
+    ]);
+    expect(statusOn(result)).toEqual({
+      'performance.inp galaxy-s25': 'passed',
+      'performance.scroll-growth desktop-24': 'passed',
+    });
+    expect(result.findings).toEqual([]);
+    expect(result.metrics['performance.inp-ms']).toBeLessThan(200);
   });
 });

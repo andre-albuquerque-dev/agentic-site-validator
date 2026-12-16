@@ -4,7 +4,7 @@ description: How the tool's lab performance numbers are produced and how far the
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Lab measurement method
@@ -50,11 +50,12 @@ Runs reach sites through the egress proxy ([ADR-0016](../../docs/adr/0016-addres
 - No run uses HTTP/3, as `http-delivery` explains.
 - Time to first byte and total times include the hop through the proxy on the same machine; report them as measured.
 
-## web-vitals in a scripted page
+## Interactions in a scripted page
 
-- The library reports CLS and INP when the page's `visibilityState` turns `hidden`, and some metrics only after an interaction or when the page unloads. Read final values after hiding the page, not while it is visible.
-- `reportAllChanges` reports each change of a metric, not each input to it: useful for debugging, not for the final value.
-- The attribution build adds what `performance-diagnosis` works with: LCP subparts, INP phases and the elements behind layout shifts.
+- The tool reads the browser's Event Timing entries (interactions of 16 ms or more) and Long Animation Frames entries directly, the APIs the `web-vitals` library reads ([ADR-0026](../../docs/adr/0026-performance-live-measurements.md)).
+- A tap is several events with one interaction ID: pointerdown, then pointerup and click in the same frame. Its duration is its slowest event's. Its phases span every event from that one on: input delay to the first handler, processing to the last, presentation to the next paint, as the `web-vitals` attribution build measures them. A pointerup is often the slowest event, while the click's handler is the work.
+- The session's CPU runs 4 times slower, as Lighthouse's mobile preset simulates, so a handler that is quick on the machine shows what a mid-range phone feels.
+- With fewer than 50 interactions the slowest is the INP, so the slowest is judged, and tapped again to confirm.
 - A scripted interaction yields one sample on one emulated device. Report it as interaction latency measured in the lab, never as the page's INP.
 
 ## What lab results cannot claim

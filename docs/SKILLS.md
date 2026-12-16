@@ -235,7 +235,7 @@ One skill per job: skills that overlap compete for the same task and cost tokens
 | Playwright | [microsoft/playwright](https://github.com/microsoft/playwright) | Apache-2.0 | ★102.4k | Browser automation, device emulation (WebKit and Chromium) |
 | Lighthouse | [GoogleChrome/lighthouse](https://github.com/GoogleChrome/lighthouse) | Apache-2.0 | ★31.4k | Performance, best-practices and accessibility audits |
 | axe-core | [dequelabs/axe-core](https://github.com/dequelabs/axe-core) | MPL-2.0 (unmodified dependency) | ★8.0k | Accessibility rules engine |
-| web-vitals | [GoogleChrome/web-vitals](https://github.com/GoogleChrome/web-vitals) | Apache-2.0 | ★8.7k | In-page LCP, INP and CLS |
+| web-vitals | [GoogleChrome/web-vitals](https://github.com/GoogleChrome/web-vitals) | Apache-2.0 | ★8.7k | Reference only, not a dependency: the performance agent reads the same browser APIs and measures INP phases as its attribution build does ([ADR-0026](adr/0026-performance-live-measurements.md)) |
 | autocannon | [mcollina/autocannon](https://github.com/mcollina/autocannon) | MIT | ★8.6k | Gated HTTP load testing |
 | pixelmatch | [mapbox/pixelmatch](https://github.com/mapbox/pixelmatch) | ISC | ★7.0k | Screenshot comparison for animation checks |
 | Anthropic TypeScript SDK | [anthropics/anthropic-sdk-typescript](https://github.com/anthropics/anthropic-sdk-typescript) | Apache-2.0 | ★2.2k, official SDK | Optional Claude integration |
