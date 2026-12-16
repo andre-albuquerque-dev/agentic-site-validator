@@ -4,7 +4,7 @@ description: How the tool's lab performance numbers are produced and how far the
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Lab measurement method
@@ -38,7 +38,8 @@ Lighthouse clears the origin's storage and the browser cache before each run, so
 ## Variance
 
 - Lighthouse's variability guide rates page nondeterminism (ads, A/B tests, rotating content) and resource contention on the machine as high-impact sources, and no throttling method removes page nondeterminism.
-- The guide reports that the median of 5 runs is about twice as stable as one run. The tool's default is three runs: report the median and the spread, and lower the confidence when the spread is wide, by the rule in `performance-diagnosis`.
+- The guide reports that the median of 5 runs is about twice as stable as one run. The tool runs each preset one to three times ([ADR-0025](../../docs/adr/0025-adaptive-lab-runs.md)): once when every metric is clearly good, twice when one is not or sits within 10% of a threshold's limit, and three times when the first two disagree on a metric's band. Report the median and the spread, and lower the confidence when the spread is wide, by the rule in `performance-diagnosis`.
+- A finding is confirmed only when every run shows it. One run's findings stay possible.
 - Performance runs alone, in the quiet phase of [ADR-0020](../../docs/adr/0020-resource-aware-admission.md), so the tool's own work does not compete for the CPU. Other programs on the machine still can: when the CPU gate saw the machine busy during a run, say so.
 
 ## The egress proxy

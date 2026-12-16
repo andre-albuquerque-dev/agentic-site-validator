@@ -28,6 +28,7 @@ export { timelineFromLog } from './report/timeline.ts';
 export { consolidate } from './report/incidents.ts';
 export { consoleAgent } from './specialists/console.ts';
 export { domAgent } from './specialists/dom.ts';
+export { performanceAgent } from './specialists/performance.ts';
 export { networkAgent } from './specialists/network.ts';
 export { responsiveAgent } from './specialists/responsive.ts';
 export { visualAgent } from './specialists/visual.ts';

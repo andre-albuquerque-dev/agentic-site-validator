@@ -15,7 +15,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 5 | `console` and `network` agents | Done |
 | 6 | `visual` and `responsive` agents | Done |
 | 7 | `dom` agent | Done |
-| 8 | `performance` agent | Planned |
+| 8 | `performance` agent | In progress |
 | 9 | Optional Claude layer and skills | Planned |
 | 10 | `judge` agent | Planned |
 | 11 | Server, UI and report | Planned |
@@ -155,8 +155,16 @@ Delivered in three pull requests:
 
 ## 8. `performance` agent
 
-- Lighthouse on mobile and desktop presets, median of three runs, and `web-vitals` in the page.
+- Lighthouse on mobile and desktop presets, median of one to three runs ([ADR-0025](adr/0025-adaptive-lab-runs.md)), and `web-vitals` in the page.
 - Gated load test with ramp, ceilings and safety stop ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)).
+
+Delivered in three pull requests:
+
+| Part | Delivers |
+|---|---|
+| 8a | Lighthouse 13.8 in its own Chromium through the egress proxy, one to three runs per preset, each run counted as a load (`performance.core`): LCP with its element, subparts and request chain, CLS with the elements that moved, TBT with its long tasks, FCP, the LCP image's request, and the fixes Lighthouse estimates save the most |
+| 8b | `web-vitals` in the page during a scripted interaction (`performance.interaction`), image weight against rendered size (`performance.media-weight`) and growth while scrolling (`performance.infinite-scroll`) |
+| 8c | The load test on verified targets only: ramp, ceilings and safety stop (`performance.load-test`) |
 
 **Accepted when:** metrics are reported for the fixture site, the LCP element and its resource chain are identified, a load test against an unverified remote target is refused (tested), and the safety stop triggers against a deliberately slow local endpoint.
 
