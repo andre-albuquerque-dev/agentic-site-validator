@@ -50,4 +50,4 @@ A run goes through the same politeness rules as a capture ([ADR-0018](0018-captu
 - On the fixture site the agent takes about 14 seconds on the clean page (one run per preset) and 40 to 50 seconds on the defects page (two runs per preset).
 - Lab results are reported as lab results. They never claim a Core Web Vitals verdict, and Total Blocking Time is never reported as INP.
 - The lab browser stays open until the run ends, so later presets and retries do not pay for a new launch.
-- Stage 8b adds the in-page `web-vitals` measurement and the other scenarios; stage 8c adds the load test.
+- Stage 8b adds the other scenarios, measured with what the browser reports ([ADR-0026](0026-performance-live-measurements.md)); stage 8c adds the load test.

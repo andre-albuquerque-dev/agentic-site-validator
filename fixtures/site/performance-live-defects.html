@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mug shop: reviews</title>
+    <!--
+      The defects of performance.interaction and performance.infinite-scroll:
+      a tab whose click handler holds the main thread for 300 ms before the
+      panel shows, and a feed that adds 120 cards at each scroll and keeps
+      every card, with 2 MB of data per page, for good.
+    -->
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+      .card {
+        padding: 8px;
+        border-bottom: 1px solid #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Reviews</h1>
+      <div role="tablist">
+        <button role="tab" id="tab-summary" aria-selected="true" aria-controls="summary">Summary</button>
+        <button role="tab" id="tab-reviews" class="slow-tab" aria-selected="false" aria-controls="reviews">
+          All reviews
+        </button>
+      </div>
+      <section id="summary" role="tabpanel">4.6 out of 5 from 212 reviews.</section>
+      <section id="reviews" role="tabpanel" hidden>Every review, newest first.</section>
+      <details>
+        <summary>Shipping</summary>
+        <p>Free over 50 euros.</p>
+      </details>
+      <div id="feed" class="infinite-scroll"></div>
+      <div id="more">Loading more…</div>
+    </main>
+    <script>
+      const tabs = document.querySelectorAll('[role="tab"]');
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => {
+          if (tab.classList.contains('slow-tab')) {
+            // Sorting the reviews on the main thread, all at once.
+            const end = performance.now() + 300;
+            while (performance.now() < end);
+          }
+          for (const other of tabs) {
+            other.setAttribute('aria-selected', String(other === tab));
+            document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab;
+          }
+        });
+      }
+      const feed = document.getElementById('feed');
+      window.feedPages = [];
+      let page = 0;
+      function addPage() {
+        page += 1;
+        const cards = document.createDocumentFragment();
+        for (let i = 0; i < 120; i++) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.innerHTML = `<h2>Review ${page}.${i}</h2><p>Great mug, <em>very</em> sturdy.</p><span>5 stars</span>`;
+          cards.append(card);
+        }
+        feed.append(cards);
+        window.feedPages.push(new Array(512 * 1024).fill(page));
+      }
+      addPage();
+      new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) addPage();
+      }).observe(document.getElementById('more'));
+    </script>
+  </body>
+</html>

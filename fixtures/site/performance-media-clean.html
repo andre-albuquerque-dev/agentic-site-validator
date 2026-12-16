@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mug shop: the collection</title>
+    <!--
+      The clean twin of performance-media-defects.html: light images at the
+      size they show, and the image far below the fold lazy-loaded.
+    -->
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      .spacer {
+        height: 3200px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The collection</h1>
+      <img
+        class="oversized"
+        src="/img/made.png?w=320&h=160&kind=gradient"
+        width="320"
+        height="160"
+        alt="Mugs on a shelf"
+      />
+      <img
+        class="photo"
+        src="/img/made.png?w=320&h=160&kind=gradient&seed=2"
+        width="320"
+        height="160"
+        alt="A blue mug"
+      />
+      <div class="spacer"></div>
+      <img
+        class="footer-photo"
+        src="/img/made.png?w=320&h=200&kind=gradient&seed=3"
+        width="320"
+        height="200"
+        loading="lazy"
+        alt="The shop front"
+      />
+    </main>
+  </body>
+</html>

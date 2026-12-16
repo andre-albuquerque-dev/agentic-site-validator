@@ -29,3 +29,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0023](0023-quality-foundations-and-measures.md) | Agents test on published quality foundations, and the report measures the result | Accepted |
 | [0024](0024-second-skills-review.md) | Knowledge from marketing, operations and security sources, and one development skill per job | Accepted |
 | [0025](0025-adaptive-lab-runs.md) | Lighthouse runs in its own browser through the egress proxy, one to three times per preset | Accepted |
+| [0026](0026-performance-live-measurements.md) | The performance agent measures interactions, images and scrolling with what the browser reports | Accepted |

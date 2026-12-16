@@ -11,12 +11,14 @@
  * server crashes. The API paths in API_PATHS answer JSON, with the status in
  * `?status=`, after `?ms=` milliseconds, or as HTML under a JSON type with
  * `?html=1`; any other path under `/api/` is a 404, like a missing file.
+ * `/img/made.png` makes a PNG of the size and kind a page asks for (png.ts).
  */
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { makePng } from './png.ts';
 
 const ROOT = new URL('../../../../fixtures/site/', import.meta.url);
 
@@ -152,6 +154,18 @@ const ENDPOINTS: Readonly<Record<string, (url: URL) => Promise<Reply>>> = {
       type: 'text/plain',
       body: '',
       headers: { location: url.searchParams.get('to') ?? '/' },
+    }),
+  /** A PNG of `?w=` by `?h=` pixels, `?kind=noise` (heavy) or `gradient` (light), made on request. */
+  '/img/made.png': (url) =>
+    Promise.resolve({
+      status: 200,
+      type: 'image/png',
+      body: makePng({
+        width: Number(url.searchParams.get('w') ?? 100),
+        height: Number(url.searchParams.get('h') ?? 100),
+        kind: url.searchParams.get('kind') === 'gradient' ? 'gradient' : 'noise',
+        seed: Number(url.searchParams.get('seed') ?? 1),
+      }),
     }),
   '/api/slow': async (url) => {
     await new Promise((resolve) => setTimeout(resolve, Number(url.searchParams.get('ms') ?? 100)));

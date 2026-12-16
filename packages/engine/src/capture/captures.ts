@@ -24,7 +24,8 @@ import { readSignals } from '../profile/signals.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import type { Redactor } from '../safety/redaction.ts';
 import type { Capture } from '../schemas/capture.ts';
-import { SafeActionExecutor, type TermCounter } from '../scenarios/executor.ts';
+import { SafeActionExecutor, type ActionRecord, type TermCounter } from '../scenarios/executor.ts';
+import type { BrowserSession } from '../browser/session.ts';
 import { runProbeWith } from './in-page-layout.ts';
 import { VISUAL_HELPERS, type VisualHelpers } from './in-page-visual.ts';
 import { interact } from './interact.ts';
@@ -56,6 +57,18 @@ export interface LiveView {
    * without `cover`, it does not scroll, for a state that scrolling would close.
    */
   visual(options?: { cover?: boolean }): Promise<NonNullable<Capture['visual']>>;
+  /** Clicks the page's first controls as capture I does (capture/interact.ts), and types no search. */
+  interactions(): Promise<readonly ActionRecord[]>;
+  /** Chromium's DevTools protocol, for what the page cannot measure itself; undefined in WebKit. */
+  readonly chromium: ChromiumTools | undefined;
+}
+
+/** What a live session in Chromium can ask the browser itself. */
+export interface ChromiumTools {
+  /** Runs the page's CPU this many times slower, as Lighthouse's mobile preset simulates (ADR-0025). */
+  slowCpu(rate: number): Promise<void>;
+  /** The page's DOM nodes and its JavaScript heap in use, after a garbage collection. */
+  memory(): Promise<{ domNodes: number; heapBytes: number }>;
 }
 
 export type LiveOutcome<T> = { value: T } | { unavailable: string };
@@ -324,12 +337,38 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
             const own = [...failures].filter(([at]) => !refused.has(hostOf(at)));
             return (await measureVisual(session.page, new Map(own), options)).visual;
           },
+          interactions: () => interact(session, { search: false }),
+          chromium: device.engine === 'chromium' ? chromiumTools(session) : undefined,
         };
         return { status, retryAfter, value: await use(view) };
       },
       signal,
       holder,
     );
+}
+
+/** The DevTools protocol on a Chromium session, opened on first use. */
+function chromiumTools(session: BrowserSession): ChromiumTools {
+  let opened: ReturnType<typeof open> | undefined;
+  const open = async () => {
+    const cdp = await session.page.context().newCDPSession(session.page);
+    await cdp.send('Performance.enable');
+    return cdp;
+  };
+  const cdp = () => (opened ??= open());
+  return {
+    slowCpu: async (rate) => {
+      await (await cdp()).send('Emulation.setCPUThrottlingRate', { rate });
+    },
+    memory: async () => {
+      const client = await cdp();
+      // Garbage the page no longer holds is not growth: collect it first.
+      await client.send('HeapProfiler.collectGarbage');
+      const { metrics } = await client.send('Performance.getMetrics');
+      const value = (name: string) => metrics.find((m) => m.name === name)?.value ?? 0;
+      return { domNodes: value('Nodes'), heapBytes: value('JSHeapUsedSize') };
+    },
+  };
 }
 
 /** Why each request of the page did not load, by URL, as a capture records it (capture/visual.ts, failuresOf). */
