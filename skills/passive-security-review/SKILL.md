@@ -4,7 +4,7 @@ description: Maps what a passive look at a page's responses, certificate, cookie
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Passive security review
@@ -34,6 +34,13 @@ Passive only: read what the page already sent to an ordinary visitor. Never send
 - **A09 Security Logging and Alerting Failures:** logs and alerts are not visible from outside.
 - A version disclosed by a header can be wrong or patched by a distribution: confidence is `likely` at most, unless the library itself reports its version.
 
+## Evidence bar
+
+A signal becomes a security finding only when the evidence names what it exposes, to whom, and with what outcome: a session cookie that scripts can read, a page that other sites can frame, a library inside a published advisory's range. When a passive look cannot name the outcome, report `info`, with the test the site's team could run.
+
+- **Look for what neutralizes it.** A missing `HttpOnly` matters only on a session-like cookie; a library version counts only when the library itself reports it.
+- **Claim only what the evidence shows.** Likelihood, impact and confidence follow the passive evidence. Confirming a flaw takes an active test: name it as the next step for the site's team, never run it.
+
 ## Reporting
 
 - Reference the category, such as `{ source: 'OWASP Top 10:2025', clause: 'A04', url: 'https://owasp.org/Top10/2025/' }`, and the CVE or the specification behind the signal.
@@ -46,3 +53,4 @@ Passive only: read what the page already sent to an ordinary visitor. Never send
 - OWASP, [Application Security Verification Standard 5.0.0](https://owasp.org/www-project-application-security-verification-standard/), May 2025: the detailed requirements behind each signal.
 - NVD, [CVE-2020-11022](https://nvd.nist.gov/vuln/detail/CVE-2020-11022) and [CVE-2020-11023](https://nvd.nist.gov/vuln/detail/CVE-2020-11023), jQuery before 3.5.0.
 - MDN, [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity), [Mixed content](https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content) and [CORS errors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors).
+- Adapted from the validation phase of [`security-audit`](https://github.com/cloudflare/security-audit-skill/tree/0f8d276b99c3) (Cloudflare, MIT): a candidate becomes a finding only with a concrete affected party and outcome, and its likelihood, impact and confidence stay within the evidence.

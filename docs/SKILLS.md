@@ -64,6 +64,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | [`testability-selectors`](../skills/testability-selectors/SKILL.md) | `dom` | Locator ranking, resilience tests and attribute suggestions |
 | [`semantic-html-aria`](../skills/semantic-html-aria/SKILL.md) | `dom` | How accessible names are computed, label in name, ARIA misuses, the ARIA Authoring Practices patterns a run can verify, landmarks, headings, lists and tables |
 | [`forms-audit`](../skills/forms-audit/SKILL.md) | `dom`, when the page has forms | Labels, types, `autocomplete`, required fields and secure actions, without typing |
+| [`search-visibility`](../skills/search-visibility/SKILL.md) | `dom` | What search engines, AI assistants and link previews read from one page: title, canonical, robots directives, `hreflang`, structured data, the AI crawler tokens of `robots.txt` by purpose, content that exists only after scripts run, and Open Graph previews |
 | [`search-testing`](../skills/search-testing/SKILL.md) | `visual`, `dom`, `network`, when the page has search | Suggestions, empty states, the combobox pattern and requests per keystroke |
 | [`console-triage`](../skills/console-triage/SKILL.md) | `console` | What console entries mean, how to confirm and explain them |
 | [`framework-runtime-errors`](../skills/framework-runtime-errors/SKILL.md) | `console`, when the profile names a framework or jQuery | Minified React codes, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks lost in a deploy, development builds in production, jQuery load order and Migrate |
@@ -80,7 +81,9 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | Skill | Agent | What it covers |
 |---|---|---|
 | [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | Area scores, weights, grade bands, caps, benchmarks and the verdict |
+| [`results-communication`](../skills/results-communication/SKILL.md) | `judge` | The answer first, plain language as ISO 24495-1 defines it, numbers with units and denominators, ranked fixes with who usually makes them, and the same facts read by the owner, by design and by engineering |
 | [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards; for stores selling in Brazil, the price display, seller identification and withdrawal rules of consumer law |
+| [`conversion-blockers`](../skills/conversion-blockers/SKILL.md) | `visual`, on store and landing pages | The primary action outside the first screen of a device, overlays at load, competing primary actions, labels that do not say what happens and messages with no next step; always `review` |
 | [`nextjs-signals`](../skills/nextjs-signals/SKILL.md) | `network`, `performance`, on Next.js sites | Page data weight, RSC requests, `next/image` widths and lazy loading, `x-nextjs-cache`, version skew between deploys |
 | [`wordpress-signals`](../skills/wordpress-signals/SKILL.md) | `network`, `performance`, on WordPress sites | Version disclosure, weight per plugin and theme, jQuery Migrate, REST API discovery, `admin-ajax` calls and the LiteSpeed cache header, observed passively |
 | [`i18n-quality`](../skills/i18n-quality/SKILL.md) | `visual`, `responsive`, `dom`, on pages not in English | Language, encoding, locale formats, text expansion and right-to-left |
@@ -107,7 +110,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | `ui-design-review`, `ux-heuristics` | | ✓ | | | | | | |
 | `css-rendering-failures` | | ✓ | ✓ | | | | | |
 | `responsive-audit`, `mobile-browser-quirks` | | | ✓ | | | | | |
-| `testability-selectors`, `semantic-html-aria` | | | | ✓ | | | | |
+| `testability-selectors`, `semantic-html-aria`, `search-visibility` | | | | ✓ | | | | |
 | `forms-audit` | | | | ◐ | | | | |
 | `search-testing` | | ◐ | | ◐ | | ◐ | | |
 | `console-triage` | | | | | ✓ | | | |
@@ -115,8 +118,9 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
 | `performance-diagnosis`, `lab-measurement-method` | | | | | | | ✓ | |
 | `load-testing-safety` | | | | | | | ◐ | |
-| `site-rating-rubric` | | | | | | | | ✓ |
+| `site-rating-rubric`, `results-communication` | | | | | | | | ✓ |
 | `ecommerce-quality` | | ◐ | | ◐ | | | | |
+| `conversion-blockers` | | ◐ | | | | | | |
 | `i18n-quality` | | ◐ | ◐ | ◐ | | | | |
 | `nextjs-signals`, `wordpress-signals` | | | | | | ◐ | ◐ | |
 | `accessibility` V | | ✓ | ✓ | ✓ | | | | |
@@ -126,7 +130,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | `core-web-vitals` V | | | | | | | ✓ | |
 | `web-quality-audit` V | ✓ | | | | | | | ✓ |
 
-The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `language:pt`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
+The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `page-type:landing`, `language:pt`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
 | Condition | Met when |
 |---|---|
@@ -177,8 +181,12 @@ Install counts are from [skills.sh](https://www.skills.sh/). These skills are wr
 | [debug-optimize-lcp](https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9/skills/debug-optimize-lcp) (Chrome DevTools MCP), ★63.6k | Apache-2.0 | `09ccf1c00bcb` | `performance-diagnosis` |
 | [web-perf](https://github.com/cloudflare/skills/tree/a1a43d22585a/skills/web-perf) (Cloudflare), ★3.7k; 155k installs | Apache-2.0 | `a1a43d22585a` | `performance-diagnosis` |
 | [Secure Headers Project data](https://github.com/OWASP/secure-headers-project/tree/3d1eecd0658159f73716afdbf346c86f4214cbcc/ci) (OWASP) | Apache-2.0 | `3d1eecd06581` | `security-headers` |
+| [seo-audit, ai-seo and schema](https://github.com/coreyhaines31/marketingskills/tree/913b9028f339/skills) (coreyhaines31/marketingskills), ★66.7k | MIT | `913b9028f339` | `search-visibility` |
+| [cro and popups](https://github.com/coreyhaines31/marketingskills/tree/913b9028f339/skills), same repository | MIT | `913b9028f339` | `conversion-blockers` |
+| [status-report](https://github.com/anthropics/knowledge-work-plugins/tree/f25a35d97b8f/operations/skills/status-report) and [ux-copy](https://github.com/anthropics/knowledge-work-plugins/tree/f25a35d97b8f/design/skills/ux-copy) (anthropics/knowledge-work-plugins), ★38.3k | Apache-2.0 | `f25a35d97b8f` | `results-communication`, `conversion-blockers` |
+| [security-audit](https://github.com/cloudflare/security-audit-skill/tree/0f8d276b99c3) (Cloudflare), ★88.2k | MIT | `0f8d276b99c3` | `passive-security-review`: the evidence bar |
 
-These are adapted rather than loaded because they are written for a different setting: source code (Vercel), a developer's own bugs (superpowers, mattpocock), or specific tools (Chrome DevTools MCP, Cloudflare's skill, Playwright's agents).
+These are adapted rather than loaded because they are written for a different setting: source code (Vercel), a developer's own bugs (superpowers, mattpocock), or specific tools (Chrome DevTools MCP, Cloudflare's skill, Playwright's agents). The marketing skills help owners create and optimize their pages, the knowledge-work plugins serve a team's own documents, and Cloudflare's `security-audit` reviews source code: only their rules for judging what a page shows were kept.
 
 ### Methods and references cited
 
@@ -200,6 +208,9 @@ These are adapted rather than loaded because they are written for a different se
 | IETF RFCs 8246, 9110, 9111, 9211 and 9457; CDN documentation (Cloudflare, CloudFront, Fastly, Vercel, Netlify, Azure, Google Cloud) | `http-delivery` |
 | Lighthouse documentation and source, and the [web-vitals](https://github.com/GoogleChrome/web-vitals) library | `lab-measurement-method` |
 | Framework documentation and source code: React, Next.js, Vue, Nuxt, Angular, Svelte, jQuery Migrate and WordPress | `framework-runtime-errors`, `nextjs-signals`, `wordpress-signals` |
+| Google Search Central on title links, snippets, canonical URLs, the robots meta tag, localized versions, structured data, JavaScript, AI features and [intrusive interstitials](https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials); [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309); the crawler documentation of Google, OpenAI, Anthropic and Perplexity; Vercel, [The rise of the AI crawler](https://vercel.com/blog/the-rise-of-the-ai-crawler) (2024); the [Open Graph protocol](https://ogp.me/) | `search-visibility`, `conversion-blockers` |
+| Nielsen Norman Group, [Scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/) (2018) and [Inverted pyramid](https://www.nngroup.com/articles/inverted-pyramid/); web.dev, [the Vodafone case study](https://web.dev/case-studies/vodafone) (2021) | `conversion-blockers`, `results-communication` |
+| [ISO 24495-1:2023](https://www.iso.org/standard/78907.html), plain language, and GOV.UK, [Writing for GOV.UK](https://www.gov.uk/guidance/content-design/writing-for-gov-uk) | `results-communication` |
 
 ## Development time
 
