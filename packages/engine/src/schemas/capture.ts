@@ -47,6 +47,8 @@ export const CAPTURE_LIMITS = {
   /** Controls another element covers. */
   covered: 20,
   prices: 60,
+  /** Links in the page's navigation. */
+  navigation: 100,
 } as const;
 
 /**
@@ -176,6 +178,18 @@ const LayoutFacts = {
     })
     .optional(),
 };
+
+/**
+ * A destination the page's navigation offers (responsive-audit, Navigation
+ * parity): a link in `nav`, a `navigation` landmark or the header, by where it
+ * leads, and whether it shows now.
+ */
+const NavigationLink = z.strictObject({
+  name: Text,
+  /** Where it leads: the path and query, or the fragment of a link within the page. */
+  to: Text,
+  shown: z.boolean(),
+});
 
 /** An interactive element as a target (WCAG 2.2 SC 2.5.8): its box, and what exempts it. */
 const Target = z.strictObject({
@@ -342,6 +356,8 @@ export const Capture = z.strictObject({
       )
       .max(CAPTURE_LIMITS.images),
     interactive: z.array(Target).max(CAPTURE_LIMITS.interactive),
+    /** The navigation's destinations; absent in captures taken before stage 6c. */
+    navigation: z.array(NavigationLink).max(CAPTURE_LIMITS.navigation).optional(),
     ...LayoutFacts,
   }),
   visual: VisualFacts.optional(),

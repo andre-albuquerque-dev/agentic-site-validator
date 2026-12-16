@@ -21,6 +21,8 @@ const checks = {
   targets: requireCheck('responsive.touch-targets'),
   text: requireCheck('responsive.legible-text'),
   sticky: requireCheck('responsive.sticky-coverage'),
+  navigation: requireCheck('responsive.navigation-parity'),
+  landscape: requireCheck('responsive.landscape-fits'),
 };
 
 /**
@@ -96,37 +98,40 @@ export function analyzeOverflow(capture: CaptureData): Analysis {
   const check = checks.overflow;
   const blocked = obstructed(check, capture);
   if (blocked) return blocked;
-  const { layout } = capture;
+  const value = overflowPx(capture.layout);
+  return conclude(check, capture, { value, problems: overflowProblems(capture.layout) });
+}
+
+/** Why the page scrolls sideways: each element that passes the viewport, with its likely cause and fix. */
+export function overflowProblems(layout: Layout): Problem[] {
   const value = overflowPx(layout);
   const causes = layout.overflow ?? [];
-  const problems: Problem[] =
-    value === 0
-      ? []
-      : causes.length > 0
-        ? causes.map((cause) => {
-            const { why, fix } = CAUSES[cause.cause];
-            const past = Math.round(cause.right - layout.viewportWidth);
-            return {
-              title: `The page scrolls sideways: ${cause.selector} is wider than the screen`,
-              description: `Likely cause: ${fill(why, cause.selector)}. It ends ${String(past)} px past the ${String(layout.viewportWidth)} px screen.`,
-              recommendation: fill(fix, cause.selector),
-              evidence: [selector(cause.selector)],
-            };
-          })
-        : [
-            {
-              title: 'The page scrolls sideways',
-              description: `The page is ${String(value)} px wider than the ${String(layout.viewportWidth)} px screen, and no visible element in the flow explains it.`,
-              recommendation:
-                "Find the element whose right edge passes the screen in the browser's device mode.",
-              evidence: [
-                note(
-                  `document ${String(layout.documentWidth)} px, viewport ${String(layout.viewportWidth)} px`,
-                ),
-              ],
-            },
-          ];
-  return conclude(check, capture, { value, problems });
+  return value === 0
+    ? []
+    : causes.length > 0
+      ? causes.map((cause) => {
+          const { why, fix } = CAUSES[cause.cause];
+          const past = Math.round(cause.right - layout.viewportWidth);
+          return {
+            title: `The page scrolls sideways: ${cause.selector} is wider than the screen`,
+            description: `Likely cause: ${fill(why, cause.selector)}. It ends ${String(past)} px past the ${String(layout.viewportWidth)} px screen.`,
+            recommendation: fill(fix, cause.selector),
+            evidence: [selector(cause.selector)],
+          };
+        })
+      : [
+          {
+            title: 'The page scrolls sideways',
+            description: `The page is ${String(value)} px wider than the ${String(layout.viewportWidth)} px screen, and no visible element in the flow explains it.`,
+            recommendation:
+              "Find the element whose right edge passes the screen in the browser's device mode.",
+            evidence: [
+              note(
+                `document ${String(layout.documentWidth)} px, viewport ${String(layout.viewportWidth)} px`,
+              ),
+            ],
+          },
+        ];
 }
 
 /** The viewport meta tag's directives, by name, lowercased. */
@@ -314,4 +319,61 @@ export function analyzeStickyCoverage(capture: CaptureData): Analysis {
           },
         ];
   return conclude(check, capture, { value, problems });
+}
+
+type NavigationLink = NonNullable<Layout['navigation']>[number];
+
+/** What a phone's navigation reached (responsive-audit, Navigation parity). */
+export interface NavigationRun {
+  /** The destinations the desktop navigation shows. */
+  desktop: readonly NavigationLink[];
+  /** Where the phone's links lead: those shown at load, and those its menu showed once open. */
+  reached: readonly string[];
+  /** The menu toggle that was opened, by selector. */
+  toggle?: string;
+  /** Why the menu toggle was not opened, when the executor refused or failed it. */
+  notOpened?: string;
+}
+
+/**
+ * `responsive.navigation-parity`: the share of the desktop navigation's
+ * destinations a phone reaches, shown at load or behind its menu. When the
+ * menu could not be opened, the destinations behind it are unknown: the check
+ * is inconclusive rather than a finding.
+ */
+export function analyzeNavigationParity(capture: CaptureData, run: NavigationRun): Analysis {
+  const check = checks.navigation;
+  const blocked = obstructed(check, capture);
+  if (blocked) return blocked;
+  if (run.desktop.length === 0) return notApplicable(check, capture, 'the desktop navigation shows no links');
+  const reached = new Set(run.reached);
+  const missing = run.desktop.filter((link) => !reached.has(link.to));
+  if (missing.length > 0 && run.notOpened !== undefined) {
+    return inconclusive(check, capture, `the menu was not opened: ${run.notOpened}`);
+  }
+  const value = Math.round(((run.desktop.length - missing.length) / run.desktop.length) * 100);
+  const where = run.toggle ? `, even with the menu ${run.toggle} open` : ', and no menu toggle was found';
+  const problems = missing.map((link): Problem => ({
+    title: `The navigation on phones does not reach "${link.name || link.to}"`,
+    description: `The desktop navigation links to ${link.to}; on this phone that link does not show${where}.`,
+    recommendation: 'Offer the link in the mobile menu, or keep it in the navigation on small screens.',
+    evidence: [note(`${link.name}: ${link.to}`)],
+  }));
+  return conclude(check, capture, {
+    value,
+    problems,
+    measurements: [{ name: 'desktop destinations', value: run.desktop.length, unit: 'count' }],
+  });
+}
+
+/** `responsive.landscape-fits`: the page turned to landscape, read as a capture: no sideways scroll. */
+export function analyzeLandscape(capture: CaptureData): Analysis {
+  const check = checks.landscape;
+  const blocked = obstructed(check, capture);
+  if (blocked) return blocked;
+  const problems = overflowProblems(capture.layout).map((p) => ({
+    ...p,
+    title: `In landscape, ${p.title.charAt(0).toLowerCase()}${p.title.slice(1)}`,
+  }));
+  return conclude(check, capture, { value: overflowPx(capture.layout), problems });
 }

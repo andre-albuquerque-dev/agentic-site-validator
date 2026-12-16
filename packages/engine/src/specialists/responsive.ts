@@ -26,6 +26,9 @@ import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner
 import type { CaptureData } from '../schemas/capture.ts';
 import type { AgentOutput } from '../schemas/contract.ts';
 import { sweepDevices, type DeviceCheck, type Followed, type Outcome } from './across-devices.ts';
+import { LIVE_SCENARIOS, runLive, type LiveResult } from './responsive-live.ts';
+
+const NOTHING_LIVE: LiveResult = { findings: [], landscapeOverflow: 0 };
 
 /** The devices with touch: the phones and the tablet, where the viewport meta tag and touch targets apply. */
 const TOUCH = DEVICE_IDS.filter((id) => DEVICES[id].hasTouch);
@@ -59,20 +62,33 @@ export const responsiveAgent: SpecialistAgent = {
   id: 'responsive',
   async run(ctx: AgentContext): Promise<AgentOutput> {
     let scan: Scan | undefined;
-    const { findings, outcomes, captures, coverage } = await sweepDevices(ctx, {
-      plans: PLANS,
-      remeasure: async (view, capture) => ({
-        ...capture,
-        layout: await view.layout({ sweep: view.device.hasTouch }),
+    const live = ctx.brief.scenarios.map((s) => s.id).filter((id) => LIVE_SCENARIOS.includes(id));
+    const [swept, confirmLive] = await Promise.all([
+      sweepDevices(ctx, {
+        plans: PLANS,
+        own: live,
+        remeasure: async (view, capture) => ({
+          ...capture,
+          layout: await view.layout({ sweep: view.device.hasTouch }),
+        }),
+        first: (judged) => (scan = scanOf(judged))?.device,
+        follow: (view, device, again) => followScan(view, scan?.device === device ? scan : undefined, again),
       }),
-      first: (judged) => (scan = scanOf(judged))?.device,
-      follow: (view, device, again) => followScan(view, scan?.device === device ? scan : undefined, again),
-    });
+      live.length > 0 ? runLive(ctx, live) : undefined,
+    ]);
+    const turned = confirmLive ? await confirmLive() : NOTHING_LIVE;
+    const findings = [...swept.findings, ...turned.findings];
     return {
       status: findings.length > 0 ? 'issues' : 'passed',
       findings,
-      metrics: metricsOf(captures, outcomes),
-      coverage,
+      metrics: {
+        ...metricsOf(swept.captures, swept.outcomes),
+        ...(turned.parityPct === undefined ? {} : { 'responsive.navigation-parity-pct': turned.parityPct }),
+        ...(live.includes('responsive.orientation')
+          ? { 'responsive.landscape-overflow-devices': turned.landscapeOverflow }
+          : {}),
+      },
+      coverage: swept.coverage,
     };
   },
 };
@@ -139,7 +155,7 @@ async function followScan(
  * overflow still shows.
  */
 export async function scanWidths(
-  view: LiveView,
+  view: Pick<LiveView, 'device' | 'executor' | 'layout'>,
   { fails, passes }: Pick<Scan, 'fails' | 'passes'>,
 ): Promise<number> {
   let [fail, pass] = [fails, passes];

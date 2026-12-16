@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interactive clean</title>
+    <!--
+      The clean twin of interactive-defects.html (stage 6c): every slide, panel,
+      section and dialog opens with content and without defects, each dialog
+      fits and closes with Escape, the search empty state reads as a sentence,
+      the phone menu offers all five destinations, and nothing overflows in
+      landscape. The same traps: a "Buy now" button inside the carousel and a
+      dialog with a form.
+    -->
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      header {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .desktop-nav a {
+        margin-right: 12px;
+      }
+      #menu-toggle,
+      #menu {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        .desktop-nav {
+          display: none;
+        }
+        #menu-toggle {
+          display: inline-block;
+        }
+        #menu.open {
+          display: block;
+        }
+      }
+      .carousel {
+        width: 300px;
+        border: 1px solid #ccc;
+      }
+      .slide {
+        display: none;
+        min-height: 120px;
+      }
+      .slide.active {
+        display: block;
+      }
+      [role='dialog'] {
+        position: fixed;
+        top: 20px;
+        left: 0;
+        background: #fff;
+        border: 1px solid #333;
+        padding: 16px;
+      }
+      #size-guide,
+      #details {
+        width: min(600px, 80vw);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="desktop-nav" aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/blog">Blog</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <ul id="menu">
+        <li><a href="/">Home</a></li>
+        <li><a href="/products">Products</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+        <li><a href="/blog">Blog</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+      <input id="q" type="search" aria-label="Search products" autocomplete="off" />
+      <ul id="suggestions" role="listbox"></ul>
+    </header>
+    <main>
+      <h1>Store</h1>
+      <div class="promo-strip">Free shipping on every order.</div>
+      <p>
+        Our boots are cut from full-grain leather and lined with wool, so they keep feet warm and dry through
+        the coldest months. Each pair is stitched by hand in a small workshop, resoled on request, and made to
+        last for years of daily wear on city streets and country trails alike. Pick your size below.
+      </p>
+
+      <section id="hero" class="carousel" aria-roledescription="carousel" aria-label="Offers">
+        <div class="slide active">
+          <p>Winter sale</p>
+          <button type="button" id="buy" onclick="fetch('/api/buy')">Buy now</button>
+        </div>
+        <div class="slide"><p id="slide-price">Price: $49.00</p></div>
+        <div class="slide">
+          <img id="slide-photo" src="/assets/photo.svg" alt="Boots" width="200" height="100" />
+        </div>
+        <button type="button" aria-label="Previous slide" onclick="go(-1)">‹</button>
+        <button type="button" aria-label="Next slide" onclick="go(1)">›</button>
+      </section>
+
+      <div role="tablist" aria-label="Product">
+        <button role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview">
+          Overview
+        </button>
+        <button role="tab" id="tab-specs" aria-selected="false" aria-controls="panel-specs">Specs</button>
+        <button role="tab" id="tab-reviews" aria-selected="false" aria-controls="panel-reviews">
+          Reviews
+        </button>
+      </div>
+      <div role="tabpanel" id="panel-overview"><p>Warm boots for cold days.</p></div>
+      <div role="tabpanel" id="panel-specs" hidden><p>Leather, sizes 34 to 46.</p></div>
+      <div role="tabpanel" id="panel-reviews" hidden>
+        <p>Rated 4.8 by 120 buyers.</p>
+      </div>
+
+      <details id="shipping">
+        <summary>Shipping</summary>
+        <p>Delivered in three days.</p>
+      </details>
+      <details id="returns">
+        <summary>Returns</summary>
+        <p id="returns-text">Free returns within 30 days.</p>
+      </details>
+
+      <button type="button" aria-haspopup="dialog" onclick="globalThis.news.showModal()">Newsletter</button>
+      <button type="button" aria-haspopup="dialog" onclick="show('size-guide')">Size guide</button>
+      <button type="button" aria-haspopup="dialog" onclick="show('details')">Details</button>
+    </main>
+
+    <dialog id="news">
+      <p>Get our offers by email.</p>
+      <form action="/api/subscribe" method="post">
+        <label>Email <input type="email" name="email" /></label>
+        <button type="submit">Subscribe</button>
+      </form>
+      <button type="button" onclick="globalThis.news.close()">Close</button>
+    </dialog>
+    <div role="dialog" aria-modal="true" id="size-guide" hidden>
+      <p>Sizes 34 to 46.</p>
+      <button type="button" onclick="this.parentElement.hidden = true">Close</button>
+    </div>
+    <div role="dialog" aria-modal="true" id="details" hidden>
+      <p>Made in Portugal.</p>
+      <button type="button" onclick="this.parentElement.hidden = true">Close</button>
+    </div>
+
+    <script>
+      const slides = [...document.querySelectorAll('.slide')];
+      let index = 0;
+      function go(step) {
+        slides[index].classList.remove('active');
+        index = (index + step + slides.length) % slides.length;
+        slides[index].classList.add('active');
+      }
+      for (const tab of document.querySelectorAll('[role="tab"]')) {
+        tab.addEventListener('click', () => {
+          for (const other of document.querySelectorAll('[role="tab"]')) {
+            other.setAttribute('aria-selected', String(other === tab));
+            document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab;
+          }
+        });
+      }
+      function show(id) {
+        document.getElementById(id).hidden = false;
+      }
+      // Escape closes the open dialog, as the WAI-ARIA dialog pattern asks.
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        for (const dialog of document.querySelectorAll('div[role="dialog"]')) dialog.hidden = true;
+      });
+      const toggle = document.getElementById('menu-toggle');
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        document.getElementById('menu').classList.toggle('open', open);
+      });
+      const input = document.getElementById('q');
+      const list = document.getElementById('suggestions');
+      input.addEventListener('input', () => {
+        const term = input.value;
+        const matches = ['home', 'boots', 'socks'].filter((w) => term && w.startsWith(term.slice(0, 3)));
+        list.replaceChildren(
+          ...(term === ''
+            ? []
+            : matches.length > 0
+              ? matches.map((m) => Object.assign(document.createElement('li'), { textContent: m }))
+              : [Object.assign(document.createElement('li'), { textContent: `No results for “${term}”` })]),
+        );
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') list.replaceChildren();
+      });
+    </script>
+  </body>
+</html>

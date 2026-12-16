@@ -21,7 +21,7 @@ A **capture** is one load of the page under one device profile, recorded once an
 - the request log: method, URL, status, type, timing, sizes and headers, within the existing caps on bodies and snippets;
 - the console and page errors;
 - the DOM after readiness, serialized without form field values, and the accessibility tree;
-- layout facts: document and viewport widths, the boxes of interactive elements, images with their natural and rendered sizes;
+- layout facts: document and viewport widths, the boxes of interactive elements, images with their natural and rendered sizes, and the navigation's destinations (stage 6c);
 - in capture A and the device captures, what the page shows, for `visual`: media that did not load, texts that look like rendering bugs or error messages, cut text, covered controls and prices;
 - navigation and paint timing, and layout shifts;
 - the masked full-page screenshot ([ADR-0013](0013-privacy-rules-for-agents.md)).

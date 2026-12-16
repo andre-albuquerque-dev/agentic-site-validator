@@ -40,7 +40,14 @@ export async function confirmByReproduction(
   if (unavailableReason(outcome) !== undefined || !('capture' in outcome)) return first;
   if (outcome.capture.device !== first.report.device) return first;
 
-  const again = await analyze(outcome.capture);
+  return markReproduction(first, await analyze(outcome.capture));
+}
+
+/**
+ * The first analysis with what a second load saw: each finding seen again is
+ * confirmed, and each says whether it came back.
+ */
+export function markReproduction(first: Analysis, again: Analysis): Analysis {
   const seenAgain = new Set(again.findings.map((f) => f.title));
   const findings = first.findings.map((finding): Finding => {
     const reproduced = seenAgain.has(finding.title);

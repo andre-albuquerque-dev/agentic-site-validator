@@ -5,9 +5,12 @@
  * A live session confirms each device's defects on a fresh load, reading
  * what the page shows as its capture did.
  *
- * Stage 6b runs the passive scenarios: `visual.core`, `visual.lazy-media`
+ * The passive scenarios read the captures: `visual.core`, `visual.lazy-media`
  * after the readiness scroll, and `visual.price-rendering`. The interactive
- * ones, such as carousels, tabs and dialogs, come in stage 6c.
+ * ones, carousels, tabs and accordions, dialogs and search, run in live
+ * sessions alongside (visual-interactive.ts), and confirm what they find once
+ * the captures' re-checks are settled, so the follow-up budget is spent in a
+ * fixed order.
  */
 import { analyzeLazyMedia, analyzePriceFormat, analyzePrices, coreAnalyzers } from '../analyzers/visual.ts';
 import { DEVICE_IDS } from '../browser/devices.ts';
@@ -15,6 +18,9 @@ import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner
 import type { CaptureData } from '../schemas/capture.ts';
 import type { AgentOutput, PageType } from '../schemas/contract.ts';
 import { sweepDevices, type DeviceCheck, type Outcome } from './across-devices.ts';
+import { isInteractive, runInteractive, type InteractiveResult } from './visual-interactive.ts';
+
+const NOTHING_INTERACTIVE: InteractiveResult = { findings: [], states: 0, capsReached: [] };
 
 /** The checks of each scenario, on every device: what a page shows can differ at any width. */
 function plansFor(pageType: PageType): Record<string, readonly DeviceCheck[]> {
@@ -38,19 +44,27 @@ function plansFor(pageType: PageType): Record<string, readonly DeviceCheck[]> {
 export const visualAgent: SpecialistAgent = {
   id: 'visual',
   async run(ctx: AgentContext): Promise<AgentOutput> {
-    const { findings, outcomes, captures, coverage } = await sweepDevices(ctx, {
-      plans: plansFor(ctx.brief.profile.pageType),
-      remeasure: async (view, capture) => ({
-        ...capture,
-        layout: await view.layout(),
-        visual: await view.visual(),
+    const interactive = ctx.brief.scenarios.map((s) => s.id).filter(isInteractive);
+    const [swept, confirmInteractive] = await Promise.all([
+      sweepDevices(ctx, {
+        plans: plansFor(ctx.brief.profile.pageType),
+        own: interactive,
+        remeasure: async (view, capture) => ({
+          ...capture,
+          layout: await view.layout(),
+          visual: await view.visual(),
+        }),
       }),
-    });
+      interactive.length > 0 ? runInteractive(ctx, interactive) : undefined,
+    ]);
+    const opened = confirmInteractive ? await confirmInteractive() : NOTHING_INTERACTIVE;
+    const findings = [...swept.findings, ...opened.findings];
+    const { coverage } = swept;
     return {
       status: findings.length > 0 ? 'issues' : 'passed',
       findings,
-      metrics: metricsOf(captures, outcomes),
-      coverage,
+      metrics: { ...metricsOf(swept.captures, swept.outcomes), 'visual.states-checked': opened.states },
+      coverage: { ...coverage, capsReached: [...new Set([...coverage.capsReached, ...opened.capsReached])] },
     };
   },
 };

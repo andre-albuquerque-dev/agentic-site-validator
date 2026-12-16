@@ -138,7 +138,8 @@ export function deniedWord(name: string): string | undefined {
   return DENY.exec(fold(name))?.[1];
 }
 
-const CLOSE = /^(?:close|dismiss|fechar|cerrar|x)\b|^[×✕✖]$/u;
+/** Names that close a dialog, folded: lower case, without accents. */
+export const CLOSE_NAME = /^(?:close|dismiss|fechar|cerrar|x)\b|^[×✕✖]$/u;
 const CAROUSEL = /\b(?:next|previous|prev|slide|proximo|anterior|siguiente|avancar|voltar)\b|^[‹›←→<>❮❯]$/u;
 
 /** Refusals in order: the first whose test holds is the reason. */
@@ -168,7 +169,7 @@ const CONTROLS: readonly [(el: ElementFacts, name: string) => boolean, (el: Elem
   [(el) => el.isSummary, () => 'accordion'],
   [(el) => el.role === 'tab', () => 'tab'],
   [(el) => el.hasPopup === 'dialog', () => 'dialog-open'],
-  [(el, name) => el.inDialog && CLOSE.test(name), () => 'dialog-close'],
+  [(el, name) => el.inDialog && CLOSE_NAME.test(name), () => 'dialog-close'],
   [(el, name) => el.inCarousel && CAROUSEL.test(name), () => 'carousel-control'],
   [isToggle, (el) => (el.hasPopup && el.hasPopup !== 'false' ? 'menu-toggle' : 'disclosure')],
 ];

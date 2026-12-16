@@ -77,6 +77,14 @@ const COVER_ARGS: CoverArgs = {
   textMax: NAME_MAX,
 };
 
+/** What a reading without the cover test reports for it. */
+const NOT_COVERED = { covered: [], total: 0, tested: 0 };
+
+/** The caps a reading passed: each list's total, its cap and its name. */
+function capsOf(lists: readonly [total: number, cap: number, name: string][]): string[] {
+  return lists.filter(([total, cap]) => total > cap).map(([, , name]) => name);
+}
+
 export interface VisualReading {
   visual: NonNullable<Capture['visual']>;
   /** The caps the reading reached, such as `visible-texts`. */
@@ -101,11 +109,14 @@ export function failuresOf(requests: readonly CapturedRequest[]): Map<string, st
 /**
  * The page's visual facts. It scrolls through the page to test controls for
  * cover and returns to the top: read it after anything that needs the page
- * unscrolled, and before the screenshot.
+ * unscrolled, and before the screenshot. Without `cover`, it does not scroll,
+ * for a state that scrolling would close, such as an open dialog; what covers
+ * controls then is not read.
  */
 export async function measureVisual(
   page: Page,
   failures: ReadonlyMap<string, string>,
+  { cover = true }: { cover?: boolean } = {},
 ): Promise<VisualReading> {
   const run = <A, R>(fn: (arg: A, h: typeof VISUAL_HELPERS) => R | Promise<R>, arg: A) =>
     runProbeWith(page, VISUAL_HELPERS, fn, arg);
@@ -118,14 +129,14 @@ export async function measureVisual(
   const clipped = await run(readClipped, CLIP_ARGS);
   const prices = await run(readPrices, PRICE_ARGS);
   // Last: it scrolls, and returns to the top.
-  const covered = await run(readCovered, COVER_ARGS);
-  const caps = [
-    media.failedTotal > CAPTURE_LIMITS.media ? 'media' : '',
-    texts.total > CAPTURE_LIMITS.visibleTexts ? 'visible-texts' : '',
-    clipped.total > CAPTURE_LIMITS.clipped ? 'clipped' : '',
-    covered.total > CAPTURE_LIMITS.covered ? 'covered' : '',
-    prices.total > CAPTURE_LIMITS.prices ? 'prices' : '',
-  ].filter(Boolean);
+  const covered = cover ? await run(readCovered, COVER_ARGS) : NOT_COVERED;
+  const caps = capsOf([
+    [media.failedTotal, CAPTURE_LIMITS.media, 'media'],
+    [texts.total, CAPTURE_LIMITS.visibleTexts, 'visible-texts'],
+    [clipped.total, CAPTURE_LIMITS.clipped, 'clipped'],
+    [covered.total, CAPTURE_LIMITS.covered, 'covered'],
+    [prices.total, CAPTURE_LIMITS.prices, 'prices'],
+  ]);
   return {
     visual: {
       media: media.media,
