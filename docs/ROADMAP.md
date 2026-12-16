@@ -14,7 +14,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 4 | Browser layer and fixture site | Done |
 | 5 | `console` and `network` agents | Done |
 | 6 | `visual` and `responsive` agents | Done |
-| 7 | `dom` agent | Planned |
+| 7 | `dom` agent | In progress |
 | 8 | `performance` agent | Planned |
 | 9 | Optional Claude layer and skills | Planned |
 | 10 | `judge` agent | Planned |
@@ -142,6 +142,14 @@ Delivered in three pull requests:
 **Accepted when:** broken images, visible error text, overflow, small touch targets and a zoom-blocking viewport are found on the fixture site across all eight profiles, with screenshots within the size caps. The carousel, tab and dialog scenarios check every panel they open, and the overflow follow-up finds the width where the seeded overflow starts.
 
 ## 7. `dom` agent
+
+Delivered in three pull requests:
+
+| Part | Delivers |
+|---|---|
+| 7a | The `dom` agent over capture A, confirmed on B: accessible names, unique ids and testable locators with a suggestion for each weak element (`dom.core`), one test ID pattern per list (`dom.repeated-items`), links to missing targets (`dom.in-page-links`), and language, title, heading outline, JSON-LD and search metadata (`dom.seo`) |
+| 7b | axe-core (contrast, text alternatives and the rest of its WCAG rules), and what `search-visibility` reads: AI crawler access in `robots.txt`, content only the client renders, and Open Graph previews |
+| 7c | Forms without typing or submitting (`dom.forms`), the elements that appear after the safe interactions (`dom.dynamic-content`), and the search field (`dom.search`), sharing the `visual` desktop search session |
 
 **Accepted when:** every seeded element without a stable locator gets a suggestion, each suggested Playwright locator resolves to exactly one element on the fixture page, and the testability score matches the fixture's expected value. Forms are audited without typing or submitting, and repeated items get one test ID pattern.
 

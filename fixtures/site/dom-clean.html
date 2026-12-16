@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mugs | Example shop</title>
+    <meta name="description" content="Stoneware mugs in three colors, dishwasher safe." />
+    <link rel="canonical" href="https://shop.example/mugs" />
+    <link rel="alternate" hreflang="pt-BR" href="https://shop.example/pt/mugs" />
+    <link rel="alternate" hreflang="x-default" href="https://shop.example/mugs" />
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "Product", "name": "Blue mug" }
+    </script>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@graph": [{ "@type": "Organization" }, { "@type": "WebSite" }] }
+    </script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .cards {
+        display: flex;
+        gap: 16px;
+      }
+      .menu[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/mugs">Mugs</a>
+        <!-- Trap: a menu whose items show an icon and text is a menu, not a list of cards. -->
+        <ul class="shortcuts">
+          <li class="shortcut">
+            <a href="/plates"><img src="assets/pixel.svg" alt="" width="16" height="16" /> Plates</a>
+          </li>
+          <li class="shortcut">
+            <a href="/bowls"><img src="assets/pixel.svg" alt="" width="16" height="16" /> Bowls</a>
+          </li>
+          <li class="shortcut">
+            <a href="/cups"><img src="assets/pixel.svg" alt="" width="16" height="16" /> Cups</a>
+          </li>
+        </ul>
+        <button class="icon-search" aria-label="Search">
+          <svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" /></svg>
+        </button>
+        <span id="cart-label">Cart</span>
+        <button aria-labelledby="cart-label">🛒</button>
+        <ul class="menu" hidden>
+          <li><a href="/plates">Plates</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <h1>Mugs</h1>
+      <h2>Best sellers</h2>
+      <p>
+        Jump to <a href="#reviews">reviews</a>, to the <a href="#specs">specifications</a> or back to the
+        <a href="#top">top</a>. Trap: <a href="#/cart">a hash route</a> is not a fragment.
+      </p>
+      <ul class="cards">
+        <li class="card" data-testid="product-card">
+          <img src="assets/pixel.svg" alt="" width="40" height="40" />
+          <h3>Blue mug</h3>
+          <a href="/mugs/blue">See the blue mug</a>
+          <button>Add to cart</button>
+        </li>
+        <li class="card" data-testid="product-card">
+          <img src="assets/pixel.svg" alt="" width="40" height="40" />
+          <h3>Red mug</h3>
+          <a href="/mugs/red">See the red mug</a>
+          <button>Add to cart</button>
+        </li>
+        <li class="card" data-testid="product-card">
+          <img src="assets/pixel.svg" alt="" width="40" height="40" />
+          <h3>Green mug</h3>
+          <a href="/mugs/green">See the green mug</a>
+          <button>Add to cart</button>
+        </li>
+      </ul>
+      <section id="specs">
+        <h2>Specifications</h2>
+        <button><span aria-hidden="true">×</span><span class="sr-only">Close specifications</span></button>
+        <a href="/brand"><img src="assets/pixel.svg" alt="Brand page" width="20" height="20" /></a>
+        <label for="qty">Quantity</label>
+        <input type="number" id="qty" />
+        <label for="email">E-mail</label>
+        <input type="email" id="email" />
+        <div id="promo">Free shipping on orders over 100</div>
+        <a href="/learn" data-testid="learn-more-link">Learn more</a>
+      </section>
+      <section id="reviews">
+        <h2>Reviews</h2>
+        <p>No reviews yet.</p>
+      </section>
+    </main>
+    <footer>
+      <a href="/">Home</a>
+      <a href="/contact">Contact</a>
+    </footer>
+  </body>
+</html>

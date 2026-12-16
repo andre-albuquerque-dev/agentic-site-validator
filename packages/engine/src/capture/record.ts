@@ -24,6 +24,7 @@ import {
 import { readScripts, readTiming, serializeDom } from './in-page.ts';
 import { measureLayout } from './layout.ts';
 import { failuresOf, measureVisual } from './visual.ts';
+import { measureTestability, type TestabilityReading } from './testability.ts';
 
 export interface FinishArgs {
   id: Capture['id'];
@@ -60,6 +61,8 @@ export interface PageRecorder {
 
 /** The captures the visual agent reads: A, which doubles as the desktop's, and one per device. */
 const VISUAL_CAPTURE = /^(A|device:.+)$/;
+/** The page load and its reload: the dom agent reads A and confirms on B. */
+const DOM_CAPTURE = /^(A|B)$/;
 
 /** Headers a capture never keeps: they carry session state. */
 const PRIVATE_HEADERS = new Set(['cookie', 'set-cookie', 'authorization', 'proxy-authorization']);
@@ -146,10 +149,11 @@ class PageRecording implements PageRecorder {
     // On touch devices the layout scrolls through the page to measure sticky
     // coverage, and the visual facts scroll it to test controls for cover;
     // both return to the top before the screenshot.
-    const [layout, visual, dom, screenshot] = [
+    const [layout, visual, dom, tested, screenshot] = [
       await this.#layout(session.device.hasTouch),
       VISUAL_CAPTURE.test(id) ? await this.#visual(described) : undefined,
       await this.#dom(),
+      await this.#testability(id),
       await screenshotOf(page, this.#caps),
     ];
     const scripts = await page.evaluate(readScripts, CAPTURE_LIMITS.scripts).catch(() => null);
@@ -171,6 +175,7 @@ class PageRecording implements PageRecorder {
       dom,
       layout,
       ...optional({ visual }),
+      ...tested,
       timing: await page.evaluate(readTiming).catch(() => ({})),
       ...(Object.keys(this.#marks).length > 0 ? { marks: { ...this.#marks } } : {}),
       // Read last, so trackers that ignore a rejection have had the whole capture to set their cookies.
@@ -205,6 +210,19 @@ class PageRecording implements PageRecorder {
     } catch (error) {
       this.#caps.add(`visual: ${errorMessage(error).split('\n')[0] ?? ''}`);
       return undefined;
+    }
+  }
+
+  /** The dom agent's facts, on captures A and B only. */
+  async #testability(id: string): Promise<Partial<Omit<TestabilityReading, 'capsReached'>>> {
+    if (!DOM_CAPTURE.test(id)) return {};
+    try {
+      const { capsReached, ...reading } = await measureTestability(this.#page);
+      for (const cap of capsReached) this.#caps.add(cap);
+      return reading;
+    } catch (error) {
+      this.#caps.add(`testability: ${errorMessage(error).split('\n')[0] ?? ''}`);
+      return {};
     }
   }
 
