@@ -1,0 +1,629 @@
+{
+  "lighthouseVersion": "13.8.0",
+  "environment": {
+    "benchmarkIndex": 1548
+  },
+  "categories": {
+    "performance": {
+      "score": 0.59
+    }
+  },
+  "audits": {
+    "first-contentful-paint": {
+      "title": "First Contentful Paint",
+      "score": 0.55,
+      "numericValue": 2837.9654,
+      "displayValue": "2.8 s"
+    },
+    "largest-contentful-paint": {
+      "title": "Largest Contentful Paint",
+      "score": 0.78,
+      "numericValue": 2987.9654,
+      "displayValue": "3.0 s"
+    },
+    "speed-index": {
+      "title": "Speed Index",
+      "score": 0.51,
+      "numericValue": 5688.820406010661,
+      "displayValue": "5.7 s"
+    },
+    "total-blocking-time": {
+      "title": "Total Blocking Time",
+      "score": 0.49,
+      "numericValue": 605.5173,
+      "displayValue": "610 ms"
+    },
+    "cumulative-layout-shift": {
+      "title": "Cumulative Layout Shift",
+      "score": 0.56,
+      "numericValue": 0.2232297745999359,
+      "displayValue": "0.223"
+    },
+    "server-response-time": {
+      "title": "Reduce initial server response time",
+      "score": 0,
+      "numericValue": 1528,
+      "displayValue": "Root document took 1,530 ms",
+      "metricSavings": {
+        "FCP": 1450,
+        "LCP": 1450
+      }
+    },
+    "redirects": {
+      "title": "Avoid multiple page redirects",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "LCP": 0,
+        "FCP": 0
+      }
+    },
+    "mainthread-work-breakdown": {
+      "title": "Minimize main-thread work",
+      "score": 0,
+      "numericValue": 2101.8239999999996,
+      "displayValue": "2.1 s",
+      "metricSavings": {
+        "TBT": 600
+      }
+    },
+    "bootup-time": {
+      "title": "Reduce JavaScript execution time",
+      "score": 0,
+      "numericValue": 1825.7999999999995,
+      "displayValue": "1.8 s",
+      "metricSavings": {
+        "TBT": 600
+      }
+    },
+    "layout-shifts": {
+      "title": "Avoid large layout shifts",
+      "score": 0,
+      "displayValue": "1 layout shift found",
+      "metricSavings": {
+        "CLS": 0.223
+      }
+    },
+    "long-tasks": {
+      "title": "Avoid long main-thread tasks",
+      "score": 1,
+      "displayValue": "2 long tasks found",
+      "metricSavings": {
+        "TBT": 600
+      },
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "url",
+            "valueType": "url",
+            "label": "URL"
+          },
+          {
+            "key": "startTime",
+            "valueType": "ms",
+            "granularity": 1,
+            "label": "Start Time"
+          },
+          {
+            "key": "duration",
+            "valueType": "ms",
+            "granularity": 1,
+            "label": "Duration"
+          }
+        ],
+        "items": [
+          {
+            "url": "https://shop.example/performance-defects.html?delay=1500",
+            "duration": 1803,
+            "startTime": 1706.9827
+          },
+          {
+            "url": "Unattributable",
+            "duration": 60,
+            "startTime": 1613.9827
+          }
+        ],
+        "sortedBy": ["duration"],
+        "skipSumming": ["startTime"],
+        "debugData": {
+          "type": "debugdata",
+          "urls": ["https://shop.example/performance-defects.html?delay=1500", "Unattributable"],
+          "tasks": [
+            {
+              "urlIndex": 0,
+              "startTime": 1707,
+              "duration": 1803,
+              "other": 1803,
+              "scriptEvaluation": 0
+            },
+            {
+              "urlIndex": 1,
+              "startTime": 1614,
+              "duration": 60,
+              "other": 60,
+              "scriptEvaluation": 0
+            }
+          ]
+        }
+      }
+    },
+    "unsized-images": {
+      "title": "Image elements have explicit `width` and `height`",
+      "score": 1,
+      "metricSavings": {
+        "CLS": 0
+      }
+    },
+    "total-byte-weight": {
+      "title": "Avoids enormous network payloads",
+      "score": 1,
+      "numericValue": 6179,
+      "displayValue": "Total size was 6 KiB"
+    },
+    "unminified-css": {
+      "title": "Minify CSS",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "unminified-javascript": {
+      "title": "Minify JavaScript",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "unused-css-rules": {
+      "title": "Reduce unused CSS",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "unused-javascript": {
+      "title": "Reduce unused JavaScript",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "cache-insight": {
+      "title": "Use efficient cache lifetimes",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "cls-culprits-insight": {
+      "title": "Layout shift culprits",
+      "score": 0,
+      "metricSavings": {
+        "CLS": 0
+      },
+      "details": {
+        "type": "list",
+        "items": [
+          {
+            "type": "table",
+            "headings": [
+              {
+                "key": "node",
+                "valueType": "node",
+                "subItemsHeading": {
+                  "key": "extra"
+                },
+                "label": "Element"
+              },
+              {
+                "key": "score",
+                "valueType": "numeric",
+                "subItemsHeading": {
+                  "key": "cause",
+                  "valueType": "text"
+                },
+                "granularity": 0.001,
+                "label": "Layout shift score"
+              }
+            ],
+            "items": [
+              {
+                "node": {
+                  "type": "text",
+                  "value": "Total"
+                },
+                "score": 0.2232297745999359
+              },
+              {
+                "node": {
+                  "type": "node",
+                  "lhId": "page-1-BODY",
+                  "path": "1,HTML,1,BODY",
+                  "selector": "body",
+                  "boundingRect": {
+                    "top": 0,
+                    "bottom": 630,
+                    "left": 0,
+                    "right": 412,
+                    "width": 412,
+                    "height": 630
+                  },
+                  "snippet": "<body>",
+                  "nodeLabel": "body"
+                },
+                "score": 0.2232297745999359
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "document-latency-insight": {
+      "title": "Document request latency",
+      "score": 0,
+      "numericValue": 1428,
+      "displayValue": "Est savings of 1,430 ms",
+      "metricSavings": {
+        "FCP": 1450,
+        "LCP": 1450
+      },
+      "details": {
+        "type": "checklist",
+        "items": {
+          "noRedirects": {
+            "label": "Avoids redirects",
+            "value": true
+          },
+          "serverResponseIsFast": {
+            "label": "Server responded slowly (observed 1528 ms)",
+            "value": false
+          },
+          "usesCompression": {
+            "label": "Applies text compression",
+            "value": true
+          }
+        },
+        "debugData": {
+          "type": "debugdata",
+          "redirectDuration": 0,
+          "serverResponseTime": 1528,
+          "uncompressedResponseBytes": 0,
+          "wastedBytes": 0
+        }
+      }
+    },
+    "dom-size-insight": {
+      "title": "Optimize DOM size",
+      "score": 1,
+      "numericValue": 10,
+      "metricSavings": {
+        "INP": 0
+      },
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "statistic",
+            "valueType": "text",
+            "label": "Statistic"
+          },
+          {
+            "key": "node",
+            "valueType": "node",
+            "label": "Element"
+          },
+          {
+            "key": "value",
+            "valueType": "numeric",
+            "label": "Value"
+          }
+        ],
+        "items": [
+          {
+            "statistic": "Total elements",
+            "value": {
+              "type": "numeric",
+              "granularity": 1,
+              "value": 10
+            }
+          },
+          {
+            "statistic": "DOM depth",
+            "node": {
+              "type": "node",
+              "lhId": "page-3-H1",
+              "path": "1,HTML,1,BODY,1,HEADER,0,H1",
+              "selector": "body > header > h1",
+              "boundingRect": {
+                "top": 261,
+                "bottom": 298,
+                "left": 0,
+                "right": 412,
+                "width": 412,
+                "height": 37
+              },
+              "snippet": "<h1>",
+              "nodeLabel": "Summer sale"
+            },
+            "value": {
+              "type": "numeric",
+              "granularity": 1,
+              "value": 3
+            }
+          },
+          {
+            "statistic": "Most children",
+            "node": {
+              "type": "node",
+              "lhId": "page-1-BODY",
+              "path": "1,HTML,1,BODY",
+              "selector": "body",
+              "boundingRect": {
+                "top": 0,
+                "bottom": 630,
+                "left": 0,
+                "right": 412,
+                "width": 412,
+                "height": 630
+              },
+              "snippet": "<body>",
+              "nodeLabel": "body"
+            },
+            "value": {
+              "type": "numeric",
+              "granularity": 1,
+              "value": 4
+            }
+          }
+        ],
+        "debugData": {
+          "type": "debugdata",
+          "totalElements": 10,
+          "maxChildren": 4,
+          "maxDepth": 3
+        }
+      }
+    },
+    "duplicated-javascript-insight": {
+      "title": "Duplicated JavaScript",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "font-display-insight": {
+      "title": "Font display",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "INP": 0
+      }
+    },
+    "image-delivery-insight": {
+      "title": "Improve image delivery",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "lcp-breakdown-insight": {
+      "title": "LCP breakdown",
+      "score": 0,
+      "metricSavings": {
+        "LCP": 0
+      },
+      "details": {
+        "type": "list",
+        "items": [
+          {
+            "type": "table",
+            "headings": [
+              {
+                "key": "label",
+                "valueType": "text",
+                "label": "Subpart"
+              },
+              {
+                "key": "duration",
+                "valueType": "ms",
+                "label": "Duration"
+              }
+            ],
+            "items": [
+              {
+                "subpart": "timeToFirstByte",
+                "label": "Time to first byte",
+                "duration": 1539.659
+              },
+              {
+                "subpart": "resourceLoadDelay",
+                "label": "Resource load delay",
+                "duration": 865.239
+              },
+              {
+                "subpart": "resourceLoadDuration",
+                "label": "Resource load duration",
+                "duration": 1213.021
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "label": "Element render delay",
+                "duration": 15.639
+              }
+            ]
+          },
+          {
+            "type": "node",
+            "lhId": "page-0-IMG",
+            "path": "1,HTML,1,BODY,2,MAIN,0,IMG",
+            "selector": "body > main > img.hero",
+            "boundingRect": {
+              "top": 320,
+              "bottom": 526,
+              "left": 0,
+              "right": 412,
+              "width": 412,
+              "height": 206
+            },
+            "snippet": "<img class=\"hero\" src=\"assets/hero.png?delay=1200\" width=\"600\" height=\"300\" loading=\"lazy\" alt=\"Mugs on a shelf\">",
+            "nodeLabel": "Mugs on a shelf"
+          }
+        ]
+      }
+    },
+    "lcp-discovery-insight": {
+      "title": "LCP request discovery",
+      "score": 0,
+      "numericValue": 0,
+      "metricSavings": {
+        "LCP": 0
+      },
+      "details": {
+        "type": "list",
+        "items": [
+          {
+            "type": "checklist",
+            "items": {
+              "priorityHinted": {
+                "label": "fetchpriority=high should be applied",
+                "value": false
+              },
+              "requestDiscoverable": {
+                "label": "Request is discoverable in initial document",
+                "value": true
+              },
+              "eagerlyLoaded": {
+                "label": "LCP resources shouldn’t use loading=lazy",
+                "value": false
+              }
+            }
+          },
+          {
+            "type": "node",
+            "lhId": "page-0-IMG",
+            "path": "1,HTML,1,BODY,2,MAIN,0,IMG",
+            "selector": "body > main > img.hero",
+            "boundingRect": {
+              "top": 320,
+              "bottom": 526,
+              "left": 0,
+              "right": 412,
+              "width": 412,
+              "height": 206
+            },
+            "snippet": "<img class=\"hero\" src=\"assets/hero.png?delay=1200\" width=\"600\" height=\"300\" loading=\"lazy\" alt=\"Mugs on a shelf\">",
+            "nodeLabel": "Mugs on a shelf"
+          }
+        ]
+      }
+    },
+    "legacy-javascript-insight": {
+      "title": "Legacy JavaScript",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "modern-http-insight": {
+      "title": "Modern HTTP",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "FCP": 0,
+        "LCP": 0
+      }
+    },
+    "network-dependency-tree-insight": {
+      "title": "Network dependency tree",
+      "score": 0,
+      "metricSavings": {
+        "LCP": 0
+      },
+      "details": {
+        "type": "list",
+        "items": [
+          {
+            "type": "list-section",
+            "value": {
+              "type": "network-tree",
+              "chains": {
+                "BE2D493B75CCBE0D8D0DB330BD23339A": {
+                  "url": "https://shop.example/performance-defects.html?delay=1500",
+                  "navStartToEndTime": 1566,
+                  "transferSize": 1946,
+                  "isLongest": true,
+                  "children": {
+                    "21024.2": {
+                      "url": "https://shop.example/assets/render-blocking.js?delay=800",
+                      "navStartToEndTime": 2385,
+                      "transferSize": 341,
+                      "isLongest": true,
+                      "children": {}
+                    }
+                  }
+                }
+              },
+              "longestChain": {
+                "duration": 2385
+              }
+            }
+          },
+          {
+            "type": "list-section",
+            "title": "Preconnected origins",
+            "description": "[preconnect](https://developer.chrome.com/docs/lighthouse/performance/uses-rel-preconnect/) hints help the browser establish a connection earlier in the page load, saving time when the first request for that origin is made. The following are the origins that the page preconnected to.",
+            "value": {
+              "type": "text",
+              "value": "No origins were preconnected"
+            }
+          },
+          {
+            "type": "list-section",
+            "title": "Preconnect candidates",
+            "description": "Add [preconnect](https://developer.chrome.com/docs/lighthouse/performance/uses-rel-preconnect/) hints to your most important origins, but try to use no more than 4",
+            "value": {
+              "type": "text",
+              "value": "No additional origins are good candidates for preconnecting"
+            }
+          }
+        ]
+      }
+    },
+    "render-blocking-insight": {
+      "title": "Render-blocking requests",
+      "score": 0,
+      "numericValue": 1129,
+      "displayValue": "Est savings of 1,130 ms",
+      "metricSavings": {
+        "FCP": 1150,
+        "LCP": 0
+      }
+    },
+    "viewport-insight": {
+      "title": "Optimize viewport for mobile",
+      "score": 1,
+      "numericValue": 0,
+      "metricSavings": {
+        "INP": 0
+      }
+    }
+  },
+  "runWarnings": []
+}

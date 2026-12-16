@@ -18,6 +18,7 @@ import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import { Captures, type Drive, type TakeCapture } from '../capture/captures.ts';
+import type { RunLab } from '../capture/lab.ts';
 import { TargetLoads } from '../capture/politeness.ts';
 import type { Capture } from '../schemas/capture.ts';
 import { ResourceGuard, type ResourceLimits, type ResourceProbes } from '../safety/resource-guard.ts';
@@ -60,6 +61,8 @@ export interface EngineDependencies {
   capture?: TakeCapture;
   /** Opens live sessions with a browser (createDriver), for what a capture cannot answer. */
   drive?: Drive;
+  /** Runs Lighthouse in the lab browser (createLab), for the performance agent (ADR-0025). */
+  lab?: RunLab;
   /** The version of each browser engine the run opened, for the report's environment (BrowserPool.versions). */
   browserVersions?: () => Readonly<Record<string, string>>;
 }
@@ -174,6 +177,7 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
     redactor: bus.redactor,
     take: deps.capture,
     drive: deps.drive,
+    lab: deps.lab,
     signal,
   });
   if (captureA) captures.setA(captureA);
