@@ -159,7 +159,9 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Suggest a `data-testid` in kebab-case derived from context and accessible name (for example `checkout-submit-button`), an `id` only where a label or anchor needs it, and semantic class names where classes are hashed.
 - Each suggestion shows the current selector, the proposed attribute, the reason, and a Playwright locator example.
 
-**Metric:** testability score, the share of interactive elements with a resilient locator.
+**Metric:** testability score, the share of interactive elements with a resilient locator (`dom.testability-score`).
+
+**Troubleshooting:** tries every locator it would suggest with Playwright's own engine on capture A, and keeps only those that find exactly their element; confirms each defect on capture B, the reload, so a locator found on both survives one. Trusts Playwright's ARIA snapshot over its own reading of a name, and never suggests a test ID that another element would share.
 
 **Scenarios:** `dom.core` and `dom.seo` on every page; `dom.forms`, `dom.dynamic-content`, `dom.repeated-items`, `dom.in-page-links` and `dom.search` when the profile calls for them ([catalog](SCENARIOS.md#dom)). Forms are inspected without typing or submitting.
 
