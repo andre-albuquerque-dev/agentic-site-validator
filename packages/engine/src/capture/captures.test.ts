@@ -14,7 +14,15 @@ import type { Capture } from '../schemas/capture.ts';
 import type { AgentOutput, SpecialistId } from '../schemas/contract.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
-import { Captures, createCapturer, unavailableReason, type CaptureOutcome } from './captures.ts';
+import { readFileSync } from 'node:fs';
+import { Capture as CaptureSchema } from '../schemas/capture.ts';
+import {
+  Captures,
+  createCapturer,
+  createDriver,
+  unavailableReason,
+  type CaptureOutcome,
+} from './captures.ts';
 import { TargetLoads } from './politeness.ts';
 
 let site: FixtureSite;
@@ -119,6 +127,75 @@ describe('a capture', () => {
     expect(unavailableReason(await store.device('ipad-air-5'))).toBe(
       'no new loads: the site asked us to slow down',
     );
+  });
+});
+
+describe('a live session', () => {
+  const liveStore = (path: string, loads = new TargetLoads()) =>
+    new Captures({ url: site.url(path), loads, redactor: new Redactor(), drive: createDriver(pool) });
+
+  it('drives a settled page on a device and reads its layout again, as one more load', async () => {
+    const before = pageLoads('/responsive-defects.html');
+    const loads = new TargetLoads();
+    const outcome = await liveStore('/responsive-defects.html', loads).live('iphone-17', async (view) => {
+      const overflow = async () => {
+        const { documentWidth, viewportWidth } = await view.layout();
+        return documentWidth - viewportWidth;
+      };
+      const atDevice = await overflow();
+      await view.executor.resize(600, view.device.viewport.height);
+      return {
+        device: view.device.id,
+        atDevice,
+        at600: await overflow(),
+        actions: view.executor.actions.length,
+      };
+    });
+    // The 520 px box overflows the 402 px phone and fits 600 px; the resize went through the executor.
+    expect(outcome).toEqual({ value: { device: 'iphone-17', atDevice: 126, at600: 0, actions: 1 } });
+    expect(pageLoads('/responsive-defects.html') - before).toBe(1);
+    expect(loads.loads).toBe(1);
+  }, 30_000);
+
+  it('is unavailable when its load meets an obstacle, and redacts what it returns', async () => {
+    const blocked = await liveStore('/challenge.html?status=403').live('galaxy-s25', () =>
+      Promise.resolve(1),
+    );
+    expect(blocked).toEqual({
+      unavailable: expect.stringMatching(/^the live session met an obstacle \(bot-challenge: /) as string,
+    });
+    const read = await liveStore('/clean.html').live('galaxy-s25', () =>
+      Promise.resolve('write to maria.silva@example.com'),
+    );
+    expect(read).toEqual({ value: 'write to [REDACTED:email]' });
+  }, 30_000);
+
+  it('is unavailable in a run without a browser', async () => {
+    const store = new Captures({
+      url: site.url('/clean.html'),
+      loads: new TargetLoads(),
+      redactor: new Redactor(),
+    });
+    expect(await store.live('iphone-17', () => Promise.resolve(1))).toEqual({
+      unavailable: 'this run has no browser for live sessions',
+    });
+  });
+});
+
+describe('the desktop device', () => {
+  it('is capture A when the run has it: one load less', async () => {
+    const stored: unknown = JSON.parse(
+      readFileSync(new URL('../../../../fixtures/captures/clean-desktop.json', import.meta.url), 'utf8'),
+    );
+    const a = CaptureSchema.parse(stored);
+    const store = new Captures({ url: a.url, loads: new TargetLoads(), redactor: new Redactor() });
+    store.setA(a);
+    const outcome = await store.device('desktop-24');
+    expect('capture' in outcome && outcome.capture.id).toBe('A');
+    // Other devices still need their own load.
+    expect(await store.device('desktop-19')).toEqual({
+      unavailable: 'this run has no browser to take captures',
+    });
   });
 });
 
@@ -267,7 +344,7 @@ describe('a whole run', () => {
     },
   });
 
-  it('loads the page at most ten times with no interactive scenario and no performance agent', async () => {
+  it('loads the page at most nine times with no interactive scenario and no performance agent', async () => {
     const before = pageLoads('/defects.html');
     const seenA: string[] = [];
     const outcomes: string[] = [];
@@ -294,7 +371,7 @@ describe('a whole run', () => {
     );
     expect(report.status).toBe('completed');
     expect(seenA).toEqual(['A']);
-    // Reconnaissance (A), one reproduction (B) and eight devices.
-    expect(pageLoads('/defects.html') - before).toBe(10);
+    // Reconnaissance (A), one reproduction (B) and seven devices: the desktop profile's is capture A.
+    expect(pageLoads('/defects.html') - before).toBe(9);
   }, 60_000);
 });

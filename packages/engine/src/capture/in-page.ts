@@ -1,70 +1,9 @@
 /**
- * What a capture reads inside the page. Each function runs in the browser
- * through `evaluate`, so it is self-contained: no imports and no closures over
- * this module.
+ * What a capture reads inside the page: timing, scripts and the DOM. Each
+ * function runs in the browser through `evaluate`, so it is self-contained: no
+ * imports and no closures over this module. The layout probes are in
+ * in-page-layout.ts.
  */
-
-export interface PageLayout {
-  viewportWidth: number;
-  documentWidth: number;
-  documentHeight: number;
-  images: {
-    src: string;
-    complete: boolean;
-    naturalWidth: number;
-    naturalHeight: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }[];
-  interactive: {
-    tag: string;
-    role?: string;
-    name: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }[];
-  imagesTotal: number;
-  interactiveTotal: number;
-}
-
-/** Widths, images with their natural and rendered sizes, and the boxes of interactive elements. */
-export function readLayout(limits: { images: number; interactive: number; text: number }): PageLayout {
-  const root = document.documentElement;
-  const box = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    return { x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height };
-  };
-  const images = [...document.images];
-  const interactive = [
-    ...document.querySelectorAll(
-      'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])',
-    ),
-  ];
-  return {
-    viewportWidth: root.clientWidth,
-    documentWidth: root.scrollWidth,
-    documentHeight: root.scrollHeight,
-    images: images.slice(0, limits.images).map((img) => ({
-      src: img.currentSrc || img.src,
-      complete: img.complete,
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
-      ...box(img),
-    })),
-    interactive: interactive.slice(0, limits.interactive).map((el) => {
-      const role = el.getAttribute('role') ?? undefined;
-      const label = el.getAttribute('aria-label') ?? (el instanceof HTMLElement ? el.innerText : '');
-      const name = label.replace(/\s+/g, ' ').trim().slice(0, limits.text);
-      return { tag: el.tagName.toLowerCase(), ...(role ? { role } : {}), name, ...box(el) };
-    }),
-    imagesTotal: images.length,
-    interactiveTotal: interactive.length,
-  };
-}
 
 export interface PageTiming {
   timeToFirstByteMs?: number;

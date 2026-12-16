@@ -14,9 +14,12 @@ export { createReconnaissance, type ReconContext, type Reconnaissance } from './
 export {
   Captures,
   createCapturer,
+  createDriver,
   unavailableReason,
   type CaptureOutcome,
   type CaptureReader,
+  type Drive,
+  type LiveView,
   type TakeCapture,
 } from './capture/captures.ts';
 export { Capture, type CaptureData } from './schemas/capture.ts';

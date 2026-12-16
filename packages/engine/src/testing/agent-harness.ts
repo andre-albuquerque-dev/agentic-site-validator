@@ -4,7 +4,7 @@
  * the scenarios given as its plan. Test support, left out of the built engine.
  */
 import type { BrowserPool } from '../browser/browser-pool.ts';
-import { Captures, createCapturer } from '../capture/captures.ts';
+import { Captures, createCapturer, createDriver } from '../capture/captures.ts';
 import { TargetLoads } from '../capture/politeness.ts';
 import { systemClock } from '../core/clock.ts';
 import { EventBus } from '../messaging/event-bus.ts';
@@ -42,6 +42,7 @@ export async function runOnPage({ pool, agent, url, scenarios, budget }: AgentRu
     loads: new TargetLoads(),
     redactor: bus.redactor,
     take: createCapturer(pool),
+    drive: createDriver(pool),
   });
   if (captureA) captures.setA(captureA);
   return runAgent(agent, {
