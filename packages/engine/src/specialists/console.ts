@@ -5,7 +5,6 @@
  * called confirmed (ADR-0022): capture B for the page load, capture R for the
  * interactions.
  */
-import { confirmByReproduction, type Analysis } from '../analyzers/confirm.ts';
 import {
   analyzeConsoleErrors,
   analyzeHydration,
@@ -13,31 +12,13 @@ import {
   analyzeThirdPartyErrors,
   consoleErrors,
 } from '../analyzers/console-errors.ts';
-import { unavailableReason, type CaptureOutcome } from '../capture/captures.ts';
 import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import type { AgentOutput, Finding, ScenarioRef } from '../schemas/contract.ts';
+import { ON_INTERACTIONS, ON_LOAD, runChecks, type CheckRun, type Loads } from './checks-on-captures.ts';
 
-type Analyze = (capture: CaptureData) => Analysis;
-
-interface Plan {
-  checkId: string;
-  analyze: Analyze;
-  first: (ctx: AgentContext) => Promise<CaptureOutcome>;
-  again: (ctx: AgentContext) => Promise<CaptureOutcome>;
-  /** The load `again` takes: checks confirmed on the same load share its one follow-up. */
-  againId: 'B' | 'R';
-}
-
-const loadA = (ctx: AgentContext): Promise<CaptureOutcome> =>
-  Promise.resolve(
-    ctx.captures.a ? { capture: ctx.captures.a } : { unavailable: 'capture A was not recorded' },
-  );
-// Without capture A, B would be the first load: there would be nothing to confirm it against.
-const loadB = (ctx: AgentContext): Promise<CaptureOutcome> =>
-  ctx.captures.a
-    ? ctx.captures.reproduction()
-    : Promise.resolve({ unavailable: 'capture A was not recorded' });
+/** One check per scenario, and the loads it reads. */
+type Plan = CheckRun & { loads: Loads };
 
 function plans(planned: ReadonlySet<string>): Readonly<Record<string, Plan>> {
   const separate = {
@@ -48,30 +29,22 @@ function plans(planned: ReadonlySet<string>): Readonly<Record<string, Plan>> {
     'console.core': {
       checkId: 'console.no-errors',
       analyze: (capture) => analyzeConsoleErrors(capture, separate),
-      first: loadA,
-      again: loadB,
-      againId: 'B',
+      loads: ON_LOAD,
     },
     'console.hydration': {
       checkId: 'console.no-hydration-errors',
       analyze: analyzeHydration,
-      first: loadA,
-      again: loadB,
-      againId: 'B',
+      loads: ON_LOAD,
     },
     'console.third-party': {
       checkId: 'console.third-party-errors',
       analyze: analyzeThirdPartyErrors,
-      first: loadA,
-      again: loadB,
-      againId: 'B',
+      loads: ON_LOAD,
     },
     'console.interaction-smoke': {
       checkId: 'console.no-interaction-errors',
       analyze: analyzeInteractionErrors,
-      first: (ctx) => ctx.captures.interaction(),
-      again: (ctx) => ctx.captures.interactionReplay(),
-      againId: 'R',
+      loads: ON_INTERACTIONS,
     },
   };
 }
@@ -91,7 +64,7 @@ export const consoleAgent: SpecialistAgent = {
         continue;
       }
       ctx.signal.throwIfAborted();
-      findings.push(...(await runScenario(ctx, plan)));
+      findings.push(...(await runChecks(ctx, plan.loads, [plan])));
       scenariosRun.push(id);
     }
     return {
@@ -102,22 +75,6 @@ export const consoleAgent: SpecialistAgent = {
     };
   },
 };
-
-async function runScenario(ctx: AgentContext, plan: Plan): Promise<Finding[]> {
-  const outcome = await plan.first(ctx);
-  if (!('capture' in outcome)) {
-    const reason = unavailableReason(outcome) ?? 'no capture';
-    ctx.check({ checkId: plan.checkId, status: 'inconclusive', reason });
-    return [];
-  }
-  const analysis = await confirmByReproduction(plan.analyze(outcome.capture), plan.analyze, {
-    reproduce: () => plan.again(ctx),
-    // One follow-up per load taken to confirm, however many checks read it.
-    followUp: (what) => ctx.followUp(what, plan.againId),
-  });
-  ctx.check(analysis.report);
-  return analysis.findings;
-}
 
 /** The console's totals on the page load: a noisy console is a maintainability signal for the judge. */
 function loadMetrics(capture: CaptureData | undefined): Record<string, number> {

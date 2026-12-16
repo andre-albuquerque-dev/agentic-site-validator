@@ -76,6 +76,8 @@ async function api(url: URL): Promise<Reply> {
   );
 }
 
+/** The pages of one network scenario: compressed, so only what they test shows. */
+const COMPRESSED = { 'content-encoding': 'gzip' };
 const CLEAN_ASSET = { 'cache-control': 'public, max-age=31536000, immutable', 'content-encoding': 'gzip' };
 
 /**
@@ -93,6 +95,11 @@ const HEADERS: Readonly<Record<string, Record<string, string>>> = {
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
     'cross-origin-opener-policy': 'same-origin',
   },
+  '/network-api.html': COMPRESSED,
+  '/network-privacy.html': COMPRESSED,
+  '/network-search.html': COMPRESSED,
+  '/network-lazy.html': COMPRESSED,
+  '/network-third-party.html': COMPRESSED,
   '/assets/app.3f9a1c7e.js': CLEAN_ASSET,
   '/assets/site.8b2d4e6f.css': CLEAN_ASSET,
   '/network-defects.html': { server: 'Apache/2.4.41 (Ubuntu)', 'x-powered-by': 'PHP/7.4.3' },
