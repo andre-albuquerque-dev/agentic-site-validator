@@ -53,6 +53,13 @@ export type RunStatus = z.infer<typeof RunStatus>;
 export const RunOptions = z.strictObject({
   allowLocal: z.boolean(),
   claude: z.boolean(),
+  /** Asks for the load test, which runs only on a local or verified target the user confirms (ADR-0004). */
+  loadTest: z.boolean().optional(),
+  /** The token of the ownership file the user published on the origin (ADR-0004); it is public by design. */
+  ownershipToken: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional(),
 });
 export type RunOptions = z.infer<typeof RunOptions>;
 

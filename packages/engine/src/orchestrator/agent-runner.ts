@@ -5,6 +5,7 @@
  * result that says why, so one agent never breaks the run.
  */
 import type { CaptureReader } from '../capture/captures.ts';
+import type { LoadTest } from '../capture/load.ts';
 import { checkById } from '../checks/catalog.ts';
 import { fingerprint } from '../checks/fingerprint.ts';
 import { statusFromChecks } from '../checks/status.ts';
@@ -54,6 +55,11 @@ export interface AgentContext {
   readonly escalation: number;
   /** The lead's latest directive, if the agent asked for help. */
   readonly directive: Directive | undefined;
+  /**
+   * The run's load test, present only when the target is local or verified
+   * and the user confirmed it (ADR-0004). It runs once per run.
+   */
+  readonly loadTest?: LoadTest;
   /**
    * Asks the lead for another strategy; resolves with its directive. Say what
    * blocked you (`kind`) and in which scenario, so the lead answers with the
@@ -117,6 +123,8 @@ export interface RunContext {
   /** Delays between attempts; the number of attempts comes from the agent's budget. */
   readonly backoff?: Pick<RetryPolicy, 'baseDelayMs' | 'maxDelayMs'>;
   readonly random?: () => number;
+  /** The confirmed load test on a local or verified target (ADR-0004); absent otherwise. */
+  readonly loadTest?: LoadTest;
 }
 
 /** How an agent ended: its own output, or a status and reason set by the runner. */
@@ -243,6 +251,7 @@ class AgentRun {
       attempt,
       escalation: this.#escalation,
       directive: this.#directive,
+      ...(this.#run.loadTest ? { loadTest: this.#run.loadTest } : {}),
       askHelp: (reason, about) => Promise.resolve(this.#askHelp(reason, attempt, about)),
       followUp: (what, load) => this.#followUp(what, load),
       check: (report) => this.#check(report),

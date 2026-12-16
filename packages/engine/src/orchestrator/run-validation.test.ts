@@ -4,7 +4,7 @@
  * reconnaissance are faked, and the clock is manual where time is not the point.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fingerprint } from '../checks/fingerprint.ts';
 import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
@@ -14,6 +14,7 @@ import { Report } from '../schemas/report.ts';
 import { timelineFromLog } from '../report/timeline.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 import type { AgentContext, SpecialistAgent } from './agent-runner.ts';
+import type { LoadTestSummary } from './load-gate.ts';
 import { runValidation, type EngineDependencies } from './run-validation.ts';
 
 const lookup: Lookup = (host) =>
@@ -816,5 +817,106 @@ describe('check results (ADR-0019)', () => {
       status: 'passed',
       checks: [],
     });
+  });
+});
+
+describe('the load test gate (ADR-0004)', () => {
+  const TOKEN = '0123456789abcdef0123456789abcdef';
+  const leadSteps = (report: Report) =>
+    report.events.flatMap((e) => (e.type === 'agent.step' && e.sender === 'lead' ? [e.payload.step] : []));
+  const loadScenario = (report: Report) => {
+    const performance = report.plan?.agents.find((a) => a.agentId === 'performance');
+    return {
+      planned: performance?.scenarios.some((s) => s.id === 'performance.load-test'),
+      skipped: performance?.skippedScenarios.find((s) => s.id === 'performance.load-test')?.reason,
+    };
+  };
+  /** A performance agent that records whether it was handed the load test. */
+  const watching = () => {
+    const seen: { loadTest?: boolean; timeMs?: number } = {};
+    const agent = stub('performance', (ctx) => {
+      seen.loadTest = ctx.loadTest !== undefined;
+      seen.timeMs = ctx.brief.budget.timeMs;
+      return Promise.resolve(clean());
+    });
+    return { seen, agents: [...ALL.filter((id) => id !== 'performance').map((id) => stub(id)), agent] };
+  };
+
+  it('refuses an unverified remote target: no confirmation asked, no load test planned, the lead says why', async () => {
+    const { seen, agents } = watching();
+    const confirm = vi.fn(() => Promise.resolve(true));
+    const fetchProof = vi.fn(() => Promise.resolve({ status: 200, body: TOKEN }));
+    const report = await runValidation(
+      { url: 'shop.example', options: { loadTest: true }, confirmLoadTest: confirm },
+      deps({ agents, load: { fetchProof } }),
+    );
+
+    expect(loadScenario(report)).toEqual({
+      planned: false,
+      skipped: 'not applicable: load runs only on a local or verified target the user confirmed (ADR-0004)',
+    });
+    expect(leadSteps(report)).toMatchObject([
+      {
+        name: 'load-test.gate',
+        status: 'skipped',
+        note: 'the load test will not run: the origin is not verified: no ownership token was given (ADR-0004)',
+      },
+    ]);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(fetchProof).not.toHaveBeenCalled();
+    expect(seen).toEqual({ loadTest: false, timeMs: 120_000 });
+  });
+
+  it('verifies the origin, asks the user with the summary, and plans the load test', async () => {
+    const { seen, agents } = watching();
+    const confirm = vi.fn<(summary: LoadTestSummary) => Promise<boolean>>(() => Promise.resolve(true));
+    const report = await runValidation(
+      { url: 'shop.example', options: { loadTest: true, ownershipToken: TOKEN }, confirmLoadTest: confirm },
+      deps({ agents, load: { fetchProof: () => Promise.resolve({ status: 200, body: TOKEN }) } }),
+    );
+
+    expect(confirm).toHaveBeenCalledWith({
+      url: 'https://shop.example/',
+      method: 'file',
+      steps: [1, 5, 10, 25, 50],
+      stepMs: 10_000,
+      durationMs: 50_000,
+      maxConnections: 100,
+      maxDurationMs: 120_000,
+    });
+    expect(loadScenario(report).planned).toBe(true);
+    expect(leadSteps(report)).toMatchObject([
+      {
+        name: 'load-test.gate',
+        status: 'passed',
+        note: 'the load test is cleared for https://shop.example/',
+      },
+    ]);
+    expect(seen.loadTest).toBe(true);
+    // Its own 120 s, plus the 50 s ramp, plus 15 s for the second ownership check and the wind-down.
+    expect(seen.timeMs).toBe(185_000);
+  });
+
+  it('plans no load test when the user declines, or when nothing can ask the user', async () => {
+    const fetchProof = () => Promise.resolve({ status: 200, body: TOKEN });
+    const options = { loadTest: true, ownershipToken: TOKEN };
+    const declined = await runValidation(
+      { url: 'shop.example', options, confirmLoadTest: () => Promise.resolve(false) },
+      deps({ load: { fetchProof } }),
+    );
+    const unasked = await runValidation({ url: 'shop.example', options }, deps({ load: { fetchProof } }));
+
+    expect(loadScenario(declined).planned).toBe(false);
+    expect(leadSteps(declined)[0]?.note).toBe('the load test will not run: the user did not confirm it');
+    expect(leadSteps(unasked)[0]?.note).toBe(
+      'the load test will not run: nothing asked the user to confirm it',
+    );
+  });
+
+  it('asks nothing when the run does not request a load test', async () => {
+    const confirm = vi.fn(() => Promise.resolve(true));
+    const report = await runValidation({ url: 'shop.example', confirmLoadTest: confirm }, deps());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(leadSteps(report)).toEqual([]);
   });
 });
