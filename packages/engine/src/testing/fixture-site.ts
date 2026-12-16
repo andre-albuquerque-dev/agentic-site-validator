@@ -114,6 +114,10 @@ const HEADERS: Readonly<Record<string, Record<string, string>>> = {
 };
 
 /** Endpoints by path; everything else is a file under fixtures/site. */
+/** The state of the overloaded endpoints, shared by the site's requests. */
+let queue = Promise.resolve();
+let busy = 0;
+
 const ENDPOINTS: Readonly<Record<string, (url: URL) => Promise<Reply>>> = {
   '/api/echo': () => Promise.resolve(json({ ok: true })),
   '/api/cookie': () => Promise.resolve(json({ ok: true })),
@@ -169,6 +173,21 @@ const ENDPOINTS: Readonly<Record<string, (url: URL) => Promise<Reply>>> = {
     }),
   '/api/slow': async (url) => {
     await new Promise((resolve) => setTimeout(resolve, Number(url.searchParams.get('ms') ?? 100)));
+    return json({ ok: true });
+  },
+  // A server that handles one request at a time: its latency grows with every concurrent visitor.
+  '/api/queue': (url) => {
+    const ms = Number(url.searchParams.get('ms') ?? 20);
+    const turn = queue.then(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    queue = turn;
+    return turn.then(() => json({ ok: true }));
+  },
+  // A server that answers 503 past `max` requests at once, as an overloaded pool would.
+  '/api/busy': async (url) => {
+    if (busy >= Number(url.searchParams.get('max') ?? 2)) return json({ error: 'busy' }, 503);
+    busy++;
+    await new Promise((resolve) => setTimeout(resolve, Number(url.searchParams.get('ms') ?? 20)));
+    busy--;
     return json({ ok: true });
   },
 };
