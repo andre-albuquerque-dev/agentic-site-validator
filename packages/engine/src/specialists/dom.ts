@@ -5,8 +5,8 @@
  * the reload, before its findings are called confirmed (ADR-0022): a
  * locator kept on both loads survives a reload.
  *
- * Stage 7a runs the scenarios that read the page as it loads; forms, dynamic
- * content and search come with stage 7c.
+ * Stages 7a and 7b run the scenarios that read the page as it loads, with
+ * axe-core in dom.core; forms, dynamic content and search come with stage 7c.
  */
 import {
   analyzeAccessibleNames,
@@ -15,11 +15,14 @@ import {
   analyzeRepeatedItems,
   analyzeUniqueIds,
 } from '../analyzers/dom.ts';
+import { analyzeAxe } from '../analyzers/dom-a11y.ts';
 import {
   analyzeHeadingOutline,
   analyzePageLanguage,
   analyzePageTitle,
   analyzeSearchMetadata,
+  analyzeServerRendered,
+  analyzeSharePreview,
   analyzeStructuredData,
 } from '../analyzers/dom-seo.ts';
 import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner.ts';
@@ -35,6 +38,7 @@ function plans(planned: ReadonlySet<string>): Readonly<Record<string, readonly C
       { checkId: 'dom.accessible-names', analyze: analyzeAccessibleNames },
       { checkId: 'dom.unique-ids', analyze: analyzeUniqueIds },
       { checkId: 'dom.testable-locators', analyze: (capture) => analyzeLocators(capture, { itemsChecked }) },
+      { checkId: 'dom.automated-accessibility', analyze: analyzeAxe },
     ],
     'dom.repeated-items': [{ checkId: 'dom.repeated-items', analyze: analyzeRepeatedItems }],
     'dom.in-page-links': [{ checkId: 'dom.fragment-targets', analyze: analyzeFragments }],
@@ -44,6 +48,8 @@ function plans(planned: ReadonlySet<string>): Readonly<Record<string, readonly C
       { checkId: 'dom.heading-outline', analyze: analyzeHeadingOutline },
       { checkId: 'dom.structured-data', analyze: analyzeStructuredData },
       { checkId: 'dom.search-metadata', analyze: analyzeSearchMetadata },
+      { checkId: 'dom.share-preview', analyze: analyzeSharePreview },
+      { checkId: 'dom.server-rendered', analyze: analyzeServerRendered },
     ],
   };
 }
@@ -71,11 +77,18 @@ export const domAgent: SpecialistAgent = {
     return {
       status: findings.length > 0 ? 'issues' : 'passed',
       findings,
-      metrics: testabilityMetrics(ctx.captures.a),
+      metrics: { ...testabilityMetrics(ctx.captures.a), ...axeMetrics(ctx.captures.a) },
       coverage: { scenariosRun, scenariosSkipped, capsReached: ctx.captures.a?.capsReached ?? [] },
     };
   },
 };
+
+/** axe-core's counts: rules failed, and rules it could not decide, for manual review. */
+function axeMetrics(capture: CaptureData | undefined): Record<string, number> {
+  const axe = capture?.axe;
+  if (!axe) return {};
+  return { 'dom.axe-violations': axe.violations.length, 'dom.axe-manual-review': axe.incomplete };
+}
 
 /** What agents/dom.md returns: the inventory's counts and the testability score. */
 function testabilityMetrics(capture: CaptureData | undefined): Record<string, number> {

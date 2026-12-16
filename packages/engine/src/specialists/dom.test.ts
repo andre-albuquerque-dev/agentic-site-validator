@@ -44,11 +44,14 @@ describe('the dom agent', { timeout: 120_000 }, () => {
       'dom.accessible-names': 'failed',
       'dom.unique-ids': 'failed',
       'dom.testable-locators': 'review',
+      'dom.automated-accessibility': 'failed',
       'dom.page-language': 'failed',
       'dom.page-title': 'failed',
       'dom.heading-outline': 'review',
       'dom.structured-data': 'failed',
       'dom.search-metadata': 'review',
+      'dom.share-preview': 'review',
+      'dom.server-rendered': 'passed',
       'dom.repeated-items': 'review',
       'dom.fragment-targets': 'failed',
     });
@@ -64,6 +67,9 @@ describe('the dom agent', { timeout: 120_000 }, () => {
       'dom.testable-locators: confirmed: No resilient locator for the textbox without a name: #email',
       'dom.testable-locators: confirmed: No resilient locator for the link "Learn more": #\\:r1\\:',
       'dom.testable-locators: confirmed: No resilient locator for the link "Learn more": #specs > a:nth-of-type(3)',
+      'dom.automated-accessibility: confirmed: Elements must meet minimum color contrast ratio thresholds (WCAG 1.4.3)',
+      'dom.automated-accessibility: confirmed: Images must have alternative text (WCAG 1.1.1)',
+      'dom.automated-accessibility: confirmed: <ul> and <ol> must only directly contain <li>, <script> or <template> elements (WCAG 1.3.1)',
       'dom.page-language: confirmed: The document does not declare its language',
       'dom.page-title: confirmed: The page has no title',
       'dom.heading-outline: confirmed: The page has more than one level-1 heading',
@@ -73,6 +79,7 @@ describe('the dom agent', { timeout: 120_000 }, () => {
       'dom.search-metadata: confirmed: The page has no meta description',
       'dom.search-metadata: confirmed: The page names more than one canonical URL',
       'dom.search-metadata: confirmed: The language alternate "pt_BR" has an invalid hreflang code',
+      'dom.share-preview: confirmed: The preview image is given by a relative URL',
       'dom.repeated-items: confirmed: The items of the list body > main > ul.cards > li.card share no test ID',
       'dom.fragment-targets: confirmed: The link "reviews" points to #reviews, which the page lacks',
     ]);
@@ -81,6 +88,7 @@ describe('the dom agent', { timeout: 120_000 }, () => {
       'dom.resilient-locators': 15,
       'dom.testability-score': 58,
       'dom.duplicate-ids': 2,
+      'dom.axe-violations': 3,
     });
     expect(result.coverage.scenariosRun).toEqual(SCENARIOS);
   });
@@ -122,9 +130,21 @@ describe('the dom agent', { timeout: 120_000 }, () => {
 
     expect(result.findings).toEqual([]);
     expect(new Set(result.checks.map((c) => c.status))).toEqual(new Set(['passed']));
-    expect(result.metrics).toMatchObject({ 'dom.testability-score': 100, 'dom.duplicate-ids': 0 });
+    expect(result.metrics).toMatchObject({
+      'dom.testability-score': 100,
+      'dom.duplicate-ids': 0,
+      'dom.axe-violations': 0,
+    });
     // Capture A is the reconnaissance load: a clean page takes no reload.
     expect(loads('/dom-clean.html') - before).toBe(1);
+  });
+
+  it('finds that a client-rendered app sends its content only through scripts', async () => {
+    const result = await runDom('/app.html', ['dom.seo']);
+    expect(statusOf(result)['dom.server-rendered']).toBe('review');
+    expect(titles(result)).toContain(
+      'dom.server-rendered: confirmed: The main content appears only after scripts run',
+    );
   });
 
   it('lists the scenarios that come with stage 7c as skipped', async () => {

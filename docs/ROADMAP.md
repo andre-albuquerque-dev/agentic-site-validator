@@ -148,7 +148,7 @@ Delivered in three pull requests:
 | Part | Delivers |
 |---|---|
 | 7a | The `dom` agent over capture A, confirmed on B: accessible names, unique ids and testable locators with a suggestion for each weak element (`dom.core`), one test ID pattern per list (`dom.repeated-items`), links to missing targets (`dom.in-page-links`), and language, title, heading outline, JSON-LD and search metadata (`dom.seo`) |
-| 7b | axe-core (contrast, text alternatives and the rest of its WCAG rules), and what `search-visibility` reads: AI crawler access in `robots.txt`, content only the client renders, and Open Graph previews |
+| 7b | axe-core 4.14 on captures A and B, WCAG A and AA rules only, the ones other checks judge turned off (`dom.automated-accessibility`); what `search-visibility` reads at no extra request: Open Graph share previews and content that only scripts render. `robots.txt` is not read: it would take a request of its own, and blocking an AI crawler is the owner's choice |
 | 7c | Forms without typing or submitting (`dom.forms`), the elements that appear after the safe interactions (`dom.dynamic-content`), and the search field (`dom.search`), sharing the `visual` desktop search session |
 
 **Accepted when:** every seeded element without a stable locator gets a suggestion, each suggested Playwright locator resolves to exactly one element on the fixture page, and the testability score matches the fixture's expected value. Forms are audited without typing or submitting, and repeated items get one test ID pattern.

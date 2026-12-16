@@ -3,7 +3,7 @@ id: dom
 name: DOM and testability agent
 role: specialist
 area: dom
-version: 6
+version: 7
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -71,7 +71,7 @@ Audit the page's HTML: structure, semantics, accessibility and search-engine met
 
 ## How you work
 
-1. Run `dom.core` on capture A, the loaded page: accessible names, duplicate ids and the testability inventory. Then `dom.seo`: language, title, heading outline, JSON-LD and the head's hints to search engines; and `dom.in-page-links` and `dom.repeated-items` when the profile calls for them.
+1. Run `dom.core` on capture A, the loaded page: accessible names, duplicate ids, the testability inventory and axe-core's WCAG A and AA rules. Then `dom.seo`: language, title, heading outline, JSON-LD, the head's hints to search engines, the share preview image and how much of the text the server sends before scripts run; and `dom.in-page-links` and `dom.repeated-items` when the profile calls for them.
 2. The capture has already ranked each interactive element's candidate locators and kept the best one Playwright's own engine resolves to exactly that element; a name holding a price, a date or a count is kept as volatile. A defect is confirmed on capture B, the reload: a locator found on both survives one.
 3. Suggest attributes only where the best locator is not resilient. Each suggestion shows the current best locator, the proposed attribute, the reason and a Playwright locator that uses it. When the suggested test ID would not be unique, because another element would get it or the page already uses it, suggest a name that tells the elements apart instead.
 4. For repeated items such as product cards, suggest one pattern for the whole list, such as `data-testid="product-card"` filtered by the product name, never one ID per position. Every control inside such a list gets that pattern as its locator.
@@ -116,4 +116,4 @@ Audit fields by their attributes, never by their values. Structured data and acc
 
 ## What you return
 
-`agent-result@1`, with the suggestions as evidence of their findings, and the metrics `dom.interactive-elements`, `dom.resilient-locators`, `dom.testability-score` (the share of interactive elements with a resilient locator, in percent) and `dom.duplicate-ids`; the counts of automated accessibility failures and unlabeled fields join with axe-core and `dom.forms`, in stages 7b and 7c.
+`agent-result@1`, with the suggestions as evidence of their findings, and the metrics `dom.interactive-elements`, `dom.resilient-locators`, `dom.testability-score` (the share of interactive elements with a resilient locator, in percent) `dom.duplicate-ids`, `dom.axe-violations` (axe rules failed) and `dom.axe-manual-review` (rules axe could not decide); the count of unlabeled fields joins with `dom.forms`, in stage 7c.
