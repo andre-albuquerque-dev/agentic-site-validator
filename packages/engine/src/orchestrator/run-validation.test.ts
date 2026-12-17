@@ -973,8 +973,18 @@ describe('Claude explanations (ADR-0029)', () => {
       deps({ agents: [...withFinding(), stub('console')], claude: send }),
     );
     expect(Report.parse(report)).toEqual(report);
-    // One call for the lead's review, one for network; the clean console agent costs nothing.
-    expect(send.mock.calls.map(([p]) => p.model)).toEqual(['claude-opus-5-5', 'claude-haiku-5-5']);
+    // One call for the lead's review, one for network, the clean console agent costs nothing, and
+    // the judge's two attempts: this fake answers it with explanations, so the code's text stays.
+    expect(send.mock.calls.map(([p]) => p.model)).toEqual([
+      'claude-opus-5-5',
+      'claude-haiku-5-5',
+      'claude-sonnet-5-5',
+      'claude-sonnet-5-5',
+    ]);
+    expect(report.verdict).toMatchObject({
+      writtenBy: 'code',
+      claudeNote: 'Claude did not write it (invalid)',
+    });
     const network = agentResult(report, 'network');
     expect(network?.findings[0]).toMatchObject({
       explanation: 'claude',
@@ -988,6 +998,66 @@ describe('Claude explanations (ADR-0029)', () => {
       '1 of 1 findings explained',
     ]);
     expect(agentResult(report, 'console')).not.toHaveProperty('llm');
+  });
+
+  describe('the judge writes the verdict (ADR-0033)', () => {
+    const judging = (sentences: unknown) =>
+      vi.fn<SendMessage>((params) => {
+        if (params.model === 'claude-opus-5-5')
+          return Promise.resolve({
+            ...explained([]),
+            content: [{ type: 'text', text: '{"promote":[],"skills":[],"drafts":[],"journeys":[]}' }],
+          });
+        if (params.model === 'claude-sonnet-5-5')
+          return Promise.resolve({
+            ...explained([]),
+            model: 'claude-sonnet-5-5',
+            content: [{ type: 'text', text: JSON.stringify({ sentences }) }],
+          });
+        return Promise.resolve(explained(['n1']));
+      });
+
+    it("scores and grades by code, and takes Claude's sentences when every one cites the report", async () => {
+      const send = judging([
+        { text: 'The hero image fails to load for every visitor.', cites: ['incident-1', 'n1'] },
+      ]);
+      const report = await runValidation(
+        { url: 'shop.example', options: { claude: true } },
+        deps({ agents: withFinding(), claude: send }),
+      );
+      expect(Report.parse(report)).toEqual(report);
+      expect(report.verdict).toMatchObject({
+        writtenBy: 'claude',
+        sentences: [{ text: 'The hero image fails to load for every visitor.', cites: ['incident-1', 'n1'] }],
+        llm: { calls: 1 },
+      });
+      const judge = send.mock.calls.find(([p]) => p.model === 'claude-sonnet-5-5')?.[0];
+      expect(JSON.stringify(judge?.messages)).toContain('<findings>');
+    });
+
+    it("keeps the code's text when Claude cites an ID the report does not have", async () => {
+      const send = judging([{ text: 'Everything is broken.', cites: ['incident-9'] }]);
+      const report = await runValidation(
+        { url: 'shop.example', options: { claude: true } },
+        deps({ agents: withFinding(), claude: send }),
+      );
+      expect(report.verdict).toMatchObject({
+        writtenBy: 'code',
+        claudeNote: "Claude's text was not used: sentence 1 cites incident-9, which is not in the report",
+      });
+      expect(report.verdict?.sentences[0]?.text).toMatch(/^(Grade|No grade)/);
+    });
+
+    it("asks nothing of the judge when Claude is off, and still gives the code's verdict", async () => {
+      const send = judging([]);
+      const report = await runValidation(
+        { url: 'shop.example' },
+        deps({ agents: withFinding(), claude: send }),
+      );
+      expect(send).not.toHaveBeenCalled();
+      expect(report.verdict).toMatchObject({ writtenBy: 'code' });
+      expect(report.verdict).not.toHaveProperty('claudeNote');
+    });
   });
 
   it('keeps the findings when Claude is unreachable', async () => {

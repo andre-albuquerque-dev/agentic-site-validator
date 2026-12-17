@@ -36,3 +36,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0030](0030-lead-reviews-plan-with-claude.md) | The lead reviews the plan with Claude once, and code checks every change it suggests | Accepted |
 | [0031](0031-agent-loop-tools-and-journeys.md) | Claude calls tools in a short loop: skills load on demand, and the lead's journeys run through the safe executor | Accepted |
 | [0032](0032-evaluations.md) | Evaluations measure the draft policy offline and compare explanation models on demand | Accepted |
+| [0033](0033-judge-scores-by-code.md) | The judge scores and grades by code; Claude may only rewrite the verdict's text, and every sentence must cite the report | Accepted |

@@ -10,6 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
 import { DEVICES } from '../browser/devices.ts';
 import type { AgentResult } from '../schemas/contract.ts';
+import { judgeRun } from '../judge/verdict.ts';
+import { consolidate } from '../report/incidents.ts';
 import { runOnPage } from '../testing/agent-harness.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
@@ -34,6 +36,10 @@ const loads = (path: string) => site.hits.filter((h) => h.path.split('?')[0] ===
 const runDom = (path: string, scenarios = SCENARIOS): Promise<AgentResult> =>
   runOnPage({ pool, agent: domAgent, url: site.url(path), scenarios });
 
+/** The judge's DOM area for this result alone (ADR-0033). */
+const domArea = (result: AgentResult) =>
+  judgeRun([result], consolidate(result.findings))?.areas.find((a) => a.area === 'dom');
+
 const statusOf = (result: AgentResult) => Object.fromEntries(result.checks.map((c) => [c.checkId, c.status]));
 const titles = (result: AgentResult) =>
   result.findings.map((f) => `${f.checkId ?? ''}: ${f.confidence}: ${f.title}`);
@@ -41,6 +47,9 @@ const titles = (result: AgentResult) =>
 describe('the dom agent', { timeout: 120_000 }, () => {
   it('finds every seeded defect, confirmed on the reload, with a locator suggestion for each weak element', async () => {
     const result = await runDom('/dom-defects.html');
+
+    // The judge's score for the area (ADR-0033): fixed by the seeded defects, whatever the machine.
+    expect(domArea(result)).toMatchObject({ score: 0, reason: '22 incidents subtract 185' });
 
     expect(statusOf(result)).toEqual({
       'dom.accessible-names': 'failed',
@@ -131,6 +140,7 @@ describe('the dom agent', { timeout: 120_000 }, () => {
     const result = await runDom('/dom-clean.html');
 
     expect(result.findings).toEqual([]);
+    expect(domArea(result)).toMatchObject({ score: 100, reason: 'no incident' });
     expect(new Set(result.checks.map((c) => c.status))).toEqual(new Set(['passed']));
     expect(result.metrics).toMatchObject({
       'dom.testability-score': 100,
