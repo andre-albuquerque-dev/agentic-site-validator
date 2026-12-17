@@ -1,7 +1,7 @@
 import type { Report } from '@agentic-site-validator/engine';
 import { Chip, Section, StatusBar, Track } from '../components/ui.tsx';
 import { AREA_LABEL, percent } from '../lib/format.ts';
-import { definition } from '../lib/report-views.ts';
+import { anchorsOf, definition } from '../lib/report-views.ts';
 
 const RELEASE_LABEL = {
   ready: 'Ready',
@@ -35,7 +35,7 @@ function GradeCard({ report }: { report: Report }) {
   const score = report.verdict?.score ?? null;
   const note = report.verdict ? report.verdict.gradeNote : 'No agent ran, so there is no grade.';
   return (
-    <div className="card">
+    <div className="card" data-testid="grade">
       <div className="score">
         <div className={gradeClass(grade)} aria-label={grade ? `Grade ${grade}` : 'No grade'}>
           {grade ?? 'None'}
@@ -53,7 +53,7 @@ function GradeCard({ report }: { report: Report }) {
 function FixFirst({ verdict }: { verdict: Report['verdict'] }) {
   const fixes = verdict?.topFixes ?? [];
   return (
-    <div className="card">
+    <div className="card" data-testid="fix-first">
       <h2>Fix first</h2>
       {fixes.length > 0 ? (
         <ol className="list">
@@ -81,7 +81,7 @@ export function Summary({ report }: { report: Report }) {
   return (
     <div className="row">
       <GradeCard report={report} />
-      <div className="card">
+      <div className="card" data-testid="checks">
         <div className="section-head">
           <h2>{total} checks</h2>
           <span className="note">
@@ -151,7 +151,7 @@ export function Areas({ report }: { report: Report }) {
     <Section title="Areas" note="Each area maps to a quality characteristic of ISO/IEC 25010:2023" id="areas">
       <div className="grid-areas">
         {areas.map((a) => (
-          <div className="card" key={a.area}>
+          <div className="card" key={a.area} data-testid="area">
             <strong>{AREA_LABEL[a.area]}</strong>
             <span className="figure area-score">{a.score === null ? 'n/a' : Math.round(a.score)}</span>
             <Track
@@ -171,6 +171,7 @@ export function Areas({ report }: { report: Report }) {
 /** The judge's text, each sentence with the report IDs it cites (ADR-0033). */
 export function VerdictText({ report }: { report: Report }) {
   const { verdict } = report;
+  const anchor = anchorsOf(report);
   if (!verdict) return null;
   return (
     <Section
@@ -183,11 +184,18 @@ export function VerdictText({ report }: { report: Report }) {
           {verdict.sentences.map((s) => (
             <li key={s.text}>
               {s.text}{' '}
-              {s.cites.slice(0, 4).map((c) => (
-                <a key={c} className="tag" href={`#${c}`}>
-                  {c}
-                </a>
-              ))}
+              {s.cites.slice(0, 4).map((c) => {
+                const target = anchor(c);
+                return target ? (
+                  <a key={c} className="tag" href={`#${target}`} translate="no">
+                    {c}
+                  </a>
+                ) : (
+                  <span key={c} className="tag" translate="no">
+                    {c}
+                  </span>
+                );
+              })}
             </li>
           ))}
         </ul>

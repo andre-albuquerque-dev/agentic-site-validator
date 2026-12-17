@@ -75,7 +75,7 @@ The `privacy-guard` skill has the full procedure, including how to handle consen
 
 ## Evidence and judgment
 
-- **Evidence or it did not happen.** Every finding carries evidence: a selector, a request, a console entry, a screenshot crop, or a metric with how it was measured.
+- **Evidence or it did not happen.** Every finding carries evidence: a selector, a request, a console entry, or a metric with how it was measured. Screenshots are looked at during the run and never kept.
 - **Name your oracle.** Say how you know it is a problem: a standard (WCAG 2.2, HTML, HTTP, Core Web Vitals), an inconsistency (with the page itself, its claims, comparable sites or user expectations), or a rule from one of your skills. Without an oracle, record a question for the site's team as `info`, not a defect.
 - **Observed or inferred.** Separate what you saw from what you concluded. A likely cause is labeled as likely.
 - **Confidence follows reproduction.** `confirmed` means it reproduced, or it is a static fact such as markup or a response header. `likely` means seen once and consistent with other evidence. `possible` means indirect signals only. Severity never raises confidence.

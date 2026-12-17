@@ -4,7 +4,7 @@ Eight agents validate a page: one lead, six specialists and one judge. This docu
 
 ## Rules every agent follows
 
-1. **Evidence or it did not happen.** Every finding carries evidence: a selector, a screenshot crop, a request or a console entry. A finding without evidence is dropped.
+1. **Evidence or it did not happen.** Every finding carries evidence: a selector, a request or a console entry. A finding without evidence is dropped. Screenshots are analysed in memory during the run and never kept.
 2. **Verify before the verdict.** First observations are hypotheses. A finding becomes `confirmed` only when it reproduces. Otherwise it stays `likely` or `possible`.
 3. **Blocked is not broken.** Bot challenges, authentication walls and geographic blocks are reported as such, never as site defects.
 4. **Adapt within budget.** Each agent runs the scenarios in its brief and adds follow-ups when a finding needs scoping, within its time, attempt and follow-up budgets. When a budget runs out, it returns `inconclusive` with the reason instead of guessing.
@@ -68,7 +68,6 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 | `network.request.failed` | `network`, or any agent that sees one in its own browser context | `visual`, `console`, `performance` | Link a broken image, a console error or a slow paint to the request behind it |
 | `console.error` | `console` | `network`, `visual` | Link a CORS error to its request, or visible error text to an exception |
 | `layout.issue` | `visual`, `responsive` | `visual`, `responsive`, `dom` | Tell a defect that appears everywhere from one that appears only on some devices |
-| `screenshot` | `visual`, `responsive` | `visual`, the report | Opt-in vision review and the device gallery |
 | `page.blocked` | Any agent | Every agent, `lead` | Stop spending budget when a bot challenge, a login wall or the safety policy blocks the page |
 
 ## `lead`: orchestration
@@ -132,7 +131,6 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Fixed or sticky elements covering too much of the viewport.
 - Content or navigation that exists on desktop but cannot be reached on smaller screens.
 - Images scaled far below their intrinsic size, which wastes bandwidth.
-- Above-the-fold and capped full-page screenshots for the gallery.
 
 **Engines:** WebKit for Apple devices and Chromium for Android and desktop, as in Playwright's device registry. WebKit emulation is close to Safari but not identical, and the report says so.
 

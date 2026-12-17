@@ -37,7 +37,7 @@ function NotReady({ load }: { load: Exclude<Load, { state: 'ready' }> }) {
     return (
       <>
         <TopBar context="Report" />
-        <main className="page">
+        <main className="page" id="main" tabIndex={-1}>
           <Loading label="Loading the report" />
         </main>
       </>
@@ -46,7 +46,7 @@ function NotReady({ load }: { load: Exclude<Load, { state: 'ready' }> }) {
   return (
     <>
       <TopBar context="Report" />
-      <main className="page">
+      <main className="page" id="main" tabIndex={-1}>
         {load.missing ? (
           <Empty
             title="This report is not here"

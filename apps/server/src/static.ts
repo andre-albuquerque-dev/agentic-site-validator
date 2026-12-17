@@ -62,6 +62,9 @@ export function serveUi(app: FastifyInstance, root: string): void {
     if (path === undefined) return reply.code(404).send({ error: 'not found' });
     const file = await readFile(path).catch(() => undefined);
     if (file && extname(path) !== '') {
+      // Vite names every file in assets/ by its content hash, so a new build gets new names.
+      if (request.url.startsWith('/assets/'))
+        reply.header('cache-control', 'public, max-age=31536000, immutable');
       return reply.type(TYPES[extname(path)] ?? 'application/octet-stream').send(file);
     }
     const index = await readFile(join(root, 'index.html')).catch(() => undefined);

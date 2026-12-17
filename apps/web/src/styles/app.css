@@ -4,6 +4,7 @@
  * axes: light/grotesk-sans/cool · posture: dense · contrast: pass · v2.0.0 · locked: DESIGN.md */
 /* Hallmark · pre-emit critique: P3 H3 E4 S4 R3 V3 · weakest: R, the report is long; failures come first and the rest sits in disclosures */
 /* Hallmark · waive 49b · real source titles, two lines from 1024px up, three at 320px for the two longest · the links cite the standard behind each check, and a shorter title would misquote the source */
+/* Hallmark · waive 72 · the measured box is a paragraph inside a closed details element, which is not rendered · under Agents, the steps with status and duration stay folded until opened */
 /* Hallmark · answered F25 · the checks and device tables pin their first column · a phone keeps each check's name in view while its device columns scroll under it */
 /* Hallmark · answered F4 · .bar .btn-primary is the same primary recipe on the dark bar · each screen shows one primary action */
 @import url('./tokens.css');
@@ -223,6 +224,23 @@ a:hover {
   line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+.skip-link {
+  position: absolute;
+  left: var(--space-md);
+  top: var(--space-xs);
+  z-index: 10;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+main:focus {
+  outline: none;
 }
 .meta {
   list-style: none;

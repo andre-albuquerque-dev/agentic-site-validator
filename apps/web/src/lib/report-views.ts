@@ -203,3 +203,18 @@ export function skillsUsed(report: Report): {
   }
   return { assigned, drafts };
 }
+
+/**
+ * Where a report ID points on the page: an incident or a check is its own
+ * anchor, and a finding points to the incident that holds it. An ID with no
+ * element on the page gets no link (the report's own dom.fragment-targets check).
+ */
+export function anchorsOf(report: Report): (id: string) => string | undefined {
+  const targets = new Map<string, string>();
+  for (const incident of report.incidents) {
+    targets.set(incident.id, incident.id);
+    for (const findingId of incident.findingIds) targets.set(findingId, incident.id);
+  }
+  for (const check of report.agents.flatMap((a) => a.checks)) targets.set(check.checkId, check.checkId);
+  return (id) => targets.get(id);
+}
