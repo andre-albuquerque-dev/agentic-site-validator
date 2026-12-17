@@ -6,7 +6,12 @@
     "declaration": true,
     "rewriteRelativeImportExtensions": true,
     "sourceMap": true,
-    "types": ["node"]
+    "types": ["node"],
+    // Type-checks against the engine's source, so no build comes first; the
+    // build itself reads the engine's emitted types (tsconfig.build.json).
+    "customConditions": ["source"],
+    // The engine's browser layer, read from source, needs DOM types.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": ["src"]
 }

@@ -1,4 +1,8 @@
+import { resolve } from 'node:path';
+import { openEngine, runValidation } from '@agentic-site-validator/engine';
 import { buildApp } from './app.ts';
+import { Runs, type Execute } from './runs.ts';
+import { ReportStore } from './store.ts';
 
 /** The server only ever listens on the loopback interface (ADR-0003, ARCHITECTURE.md). */
 export const HOST = '127.0.0.1';
@@ -13,7 +17,55 @@ export function parsePort(value: string | undefined): number {
   return port;
 }
 
+/** A whole number from the environment, at least `min`, or the default when unset. */
+export function parseCount(name: string, value: string | undefined, fallback: number, min = 1): number {
+  if (value === undefined || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < min)
+    throw new Error(`${name} must be an integer of at least ${min}, got "${value}"`);
+  return n;
+}
+
+export interface ServerConfig {
+  port: number;
+  dataDir: string;
+  retentionDays: number;
+  quotaBytes: number;
+  allowLocal: boolean;
+}
+
+/** Reports are deleted after 30 days, and the folder holds at most 500 MB (ADR-0005, PRIVACY.md). */
+export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
+  return {
+    port: parsePort(env.PORT),
+    dataDir: resolve(env.ASV_DATA_DIR?.length ? env.ASV_DATA_DIR : 'runs'),
+    retentionDays: parseCount('ASV_RETENTION_DAYS', env.ASV_RETENTION_DAYS, 30),
+    quotaBytes: parseCount('ASV_QUOTA_MB', env.ASV_QUOTA_MB, 500) * 2 ** 20,
+    allowLocal: env.ASV_ALLOW_LOCAL === '1',
+  };
+}
+
+/** One browser pool per run, closed when the run ends; no Claude call (ADR-0002). */
+export const executeWithEngine: Execute = async (request, { runId, onEvent }) => {
+  const engine = await openEngine({ allowLocal: request.options?.allowLocal ?? false });
+  try {
+    return await runValidation(request, { ...engine.deps, runId, onEvent });
+  } finally {
+    await engine.close();
+  }
+};
+
 if (import.meta.main) {
-  const app = buildApp({ logger: true });
-  await app.listen({ host: HOST, port: parsePort(process.env.PORT) });
+  const config = readConfig(process.env);
+  const store = new ReportStore({
+    dir: config.dataDir,
+    retentionDays: config.retentionDays,
+    quotaBytes: config.quotaBytes,
+  });
+  await store.prune();
+  const runs = new Runs(executeWithEngine, (report) => store.save(report));
+  const app = buildApp({ logger: true, runs, store, port: config.port, allowLocal: config.allowLocal });
+  const prune = setInterval(() => void store.prune(), 3_600_000);
+  prune.unref();
+  await app.listen({ host: HOST, port: config.port });
 }

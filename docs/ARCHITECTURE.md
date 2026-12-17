@@ -48,7 +48,7 @@ flowchart LR
 | `engine/skills` | Skill assignment by the rules in `agents/`, and validation of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md), [ADR-0030](adr/0030-lead-reviews-plan-with-claude.md)). Local skills and the drafts folder arrive with the server. |
 | `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards, ownership verification for load tests, redaction, resource guard, and the admission gates for memory, CPU and the event loop ([ADR-0020](adr/0020-resource-aware-admission.md)); CPU-heavy analyzers run in worker threads (`engine/core`). |
 | `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
-| `engine/report` | Report schema, scoring and exporters (JSON and standalone HTML). |
+| `engine/report` | Report schema, scoring and exporters (JSON, JUnit and standalone HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |
 | `fixtures/site` | Local test site with known defects and one page per page type. Agents are tested against it on every pull request. |
 
@@ -206,7 +206,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 | Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
 | User's machine | Bounded browser contexts, per-agent and global timeouts, new work that waits while the machine has less than 1 GiB free or its CPU or the engine's event loop is saturated (unless nothing else is running, so a run slows down but never stalls; [ADR-0020](adr/0020-resource-aware-admission.md)), a memory ceiling for this process that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
-| Network exposure | The server listens on `127.0.0.1` only. |
+| Network exposure | The server listens on `127.0.0.1` only, answers only to its own names in the `Host` header, and takes changes only as JSON from its own pages, against DNS rebinding and cross-site forms ([ADR-0034](adr/0034-local-server-api.md)). |
 
 ## Report
 
@@ -222,7 +222,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - **Verdict:** score per area, benchmark comparison, prioritized fixes, and what could not be checked.
 - **Skills:** the skills each agent used, with the reason for each assignment, and any drafts with their validation result.
 - **Privacy:** categories of data collected, redactions by type, what was masked, how the consent banner was handled, typed search terms, what was sent to Claude, and when the report will be deleted.
-- **Exports:** versioned JSON and a standalone HTML file.
+- **Exports:** versioned JSON, a standalone HTML file, and JUnit XML for CI ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
 
 ## Repository layout
 
