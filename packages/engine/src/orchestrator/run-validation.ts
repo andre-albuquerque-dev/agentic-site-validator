@@ -13,6 +13,10 @@ import { errorMessage } from '../core/errors.ts';
 import { EventBus, type Listener } from '../messaging/event-bus.ts';
 import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
+import { consolidate } from '../report/incidents.ts';
+import { createVerdictWriter } from '../judge/claude-verdict.ts';
+import { judgeRun } from '../judge/verdict.ts';
+import type { JudgeVerdict } from '../schemas/report.ts';
 import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
 import type { Reconnaissance } from '../profile/reconnaissance.ts';
@@ -208,7 +212,38 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
   });
   if (captureA) captures.setA(captureA);
   const agents = await runAgents(run, deps, { plan, profile, captures, loadTest });
-  return signal.aborted ? run.stopped(agents) : { status: 'completed', profile, plan, agents };
+  if (signal.aborted) return run.stopped(agents);
+  // 5. The judge: scores and grade by code; with Claude on, Claude may rewrite the text (ADR-0033).
+  const verdict = await verdictWithClaude(deps.claude, run, agents);
+  return { status: 'completed', profile, plan, agents, ...(verdict ? { verdict } : {}) };
+}
+
+/** The code's verdict with Claude's sentences, when the user turned Claude on and they pass the checks. */
+async function verdictWithClaude(
+  send: SendMessage | undefined,
+  { bus, options, signal }: RunState,
+  agents: readonly AgentResult[],
+): Promise<JudgeVerdict | undefined> {
+  if (!options.claude || !send) return undefined;
+  const findings = agents.flatMap((a) => a.findings);
+  const incidents = consolidate(findings);
+  const verdict = judgeRun(agents, incidents);
+  const role = loadRoles(AGENTS_DIR).get('judge');
+  if (!verdict || !role) return undefined;
+  const { shared, definitions } = loadDefinitions(AGENTS_DIR);
+  const library = new SkillLibrary(SKILLS_DIR);
+  const write = createVerdictWriter({
+    send,
+    role,
+    system: [
+      shared,
+      definitions.get('judge') ?? '',
+      library.body('site-rating-rubric'),
+      library.body('results-communication'),
+    ],
+    redactor: bus.redactor,
+  });
+  return write({ verdict, incidents, findings, signal });
 }
 
 const runStopped = () => new Error('the run stopped');

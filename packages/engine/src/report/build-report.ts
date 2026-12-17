@@ -8,7 +8,8 @@ import { compact } from '../core/compact.ts';
 import type { EventBus } from '../messaging/event-bus.ts';
 import type { AgentResult, SiteProfile } from '../schemas/contract.ts';
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
-import { Report, REPORT_SCHEMA_VERSION, type RunEnvironment } from '../schemas/report.ts';
+import { Report, REPORT_SCHEMA_VERSION, type JudgeVerdict, type RunEnvironment } from '../schemas/report.ts';
+import { judgeRun } from '../judge/verdict.ts';
 import { consolidate } from './incidents.ts';
 import { qualityMeasures } from './quality-measures.ts';
 import { timelineFromLog } from './timeline.ts';
@@ -20,6 +21,8 @@ export interface RunOutcome {
   profile?: SiteProfile;
   plan?: RunPlan;
   agents?: AgentResult[];
+  /** The verdict Claude wrote, already checked; otherwise the judge's code writes it here. */
+  verdict?: JudgeVerdict | null;
 }
 
 export interface ReportInput extends RunOutcome {
@@ -54,7 +57,7 @@ export function buildReport(input: ReportInput): Report {
       quality: qualityMeasures({ status: input.status, agents, plan: input.plan, incidents }),
       timeline: timelineFromLog(bus.log),
       privacy: { redactions: redactor.summary(), claudeUsed: options.claude },
-      verdict: null,
+      verdict: input.verdict === undefined ? judgeRun(agents, incidents) : input.verdict,
       events: bus.log,
       droppedEvents: bus.dropped,
     }),

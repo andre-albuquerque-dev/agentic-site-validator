@@ -9,9 +9,11 @@ import {
   AgentResult,
   CheckStatus,
   Confidence,
+  LlmUsage,
   ResultStatus,
   Severity,
   SiteProfile,
+  SpecialistId,
 } from './contract.ts';
 import { BusEvent, RunPlan, RunStatus } from './messages.ts';
 
@@ -29,6 +31,53 @@ export const Incident = z.strictObject({
 export type Incident = z.infer<typeof Incident>;
 
 const Count = z.int().nonnegative();
+
+export const GRADES = ['A', 'B', 'C', 'D', 'F'] as const;
+
+/** One sentence of the verdict, with the incident and finding IDs that support it. */
+export const VerdictSentence = z.strictObject({
+  text: z.string().min(1).max(400),
+  cites: z.array(z.string().min(1)),
+});
+export type VerdictSentence = z.infer<typeof VerdictSentence>;
+
+/** The judge's verdict (agents/judge.md, ADR-0033): scores and grade by code, the text by code or Claude. */
+export const JudgeVerdict = z.strictObject({
+  areas: z.array(
+    z.strictObject({
+      area: SpecialistId,
+      weight: Count,
+      /** 0 to 100, or null when the area has no coverage. */
+      score: z.number().min(0).max(100).nullable(),
+      /** Why the area has no score, or how it was scored. */
+      reason: z.string().min(1),
+      incidentIds: z.array(z.string()),
+    }),
+  ),
+  /** The weighted mean of the scored areas, or null without a grade. */
+  score: z.number().min(0).max(100).nullable(),
+  grade: z.enum(GRADES).nullable(),
+  /** Why there is no grade, or what capped it; empty when neither applies. */
+  gradeNote: z.string(),
+  topFixes: z
+    .array(
+      z.strictObject({
+        incidentId: z.string().min(1),
+        severity: Severity,
+        confidence: Confidence,
+        title: z.string().min(1),
+        findingIds: z.array(z.string()).min(1),
+      }),
+    )
+    .max(5),
+  limits: z.array(z.string().min(1)),
+  sentences: z.array(VerdictSentence).min(1),
+  writtenBy: z.enum(['code', 'claude']),
+  /** Why Claude's text was not used, when Claude was on. */
+  claudeNote: z.string().optional(),
+  llm: LlmUsage.optional(),
+});
+export type JudgeVerdict = z.infer<typeof JudgeVerdict>;
 
 /** A measure in the ISO/IEC 25023 form X = A / B; `value` is null when B is 0. */
 export const Ratio = z.strictObject({
@@ -130,8 +179,8 @@ export const Report = z.strictObject({
   quality: Quality,
   timeline: z.array(TimelineEntry),
   privacy: PrivacySummary,
-  /** The judge's verdict arrives in stage 10. */
-  verdict: z.null(),
+  /** The judge's verdict; null when no agent ran, as on a blocked page. */
+  verdict: JudgeVerdict.nullable(),
   events: z.array(BusEvent),
   /** Steps and observations left out of `events` past their sender's limit; steps stay in each agent's result. */
   droppedEvents: z.int().nonnegative(),
