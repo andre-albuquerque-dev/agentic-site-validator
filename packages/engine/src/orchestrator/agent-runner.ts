@@ -191,14 +191,21 @@ class AgentRun {
     );
   }
 
+  #planned() {
+    return this.#run.plan?.agents.find((a) => a.agentId === this.#agent.id);
+  }
+
   #plannedScenarios(): ScenarioRef[] {
-    return this.#run.plan?.agents.find((a) => a.agentId === this.#agent.id)?.scenarios ?? [];
+    return this.#planned()?.scenarios ?? [];
   }
 
   async execute(): Promise<AgentResult> {
     const { bus, guard, profile, clock } = this.#run;
     const brief = bus.publish('agent.brief', 'lead', {
-      brief: briefFor(this.#agent.id, this.#budget, profile, this.#plannedScenarios()),
+      brief: briefFor(this.#agent.id, this.#budget, profile, {
+        scenarios: this.#plannedScenarios(),
+        skills: this.#planned()?.skills ?? [],
+      }),
     }).payload.brief;
 
     const admittedAt = clock.now();

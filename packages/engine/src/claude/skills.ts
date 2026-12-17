@@ -6,7 +6,7 @@
  * Skills are text, never code: nothing here runs a script, and a path that
  * leaves the skill's folder, by `..`, an absolute path or a link, is refused.
  */
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
@@ -26,6 +26,14 @@ export class SkillLibrary {
 
   constructor(skillsDir: string) {
     this.#root = realpathSync(skillsDir);
+  }
+
+  /** Every skill folder's name, sorted. */
+  names(): string[] {
+    return readdirSync(this.#root, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && NAME.test(d.name))
+      .map((d) => d.name)
+      .sort();
   }
 
   /** Name and description of each skill, for the cached part of a prompt. */

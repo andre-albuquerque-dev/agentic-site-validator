@@ -10,6 +10,7 @@
  * The caller never throws: every way a request can end is an outcome, so a Claude problem
  * never fails a run.
  */
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { CallEnd, TokenAccount } from './account.ts';
 import { isModel, type Model, type TokenUse } from './pricing.ts';
@@ -144,7 +145,7 @@ export function paramsFor(request: ClaudeRequest<unknown>, attempt: Attempt): Me
     thinking: { type: 'adaptive' },
     output_config: {
       effort: attempt.effort,
-      format: { type: 'json_schema', schema: z.toJSONSchema(request.schema) },
+      format: outputFormat(request.schema),
     },
     system: request.system.map((text, i) => ({
       type: 'text' as const,
@@ -154,6 +155,16 @@ export function paramsFor(request: ClaudeRequest<unknown>, attempt: Attempt): Me
     messages: [{ role: 'user', content: request.prompt }],
     ...(HAS_FALLBACK.has(attempt.model) ? { betas: [FALLBACK_BETA], fallbacks: 'default' as const } : {}),
   };
+}
+
+/**
+ * The JSON schema the API accepts. Structured outputs reject string lengths,
+ * numeric bounds and array sizes, so the SDK's transform drops them; our own Zod
+ * validation still enforces them on the answer.
+ */
+export function outputFormat(schema: z.ZodType): { type: 'json_schema'; schema: Record<string, unknown> } {
+  const { type, schema: json } = betaZodOutputFormat(schema);
+  return { type, schema: json };
 }
 
 export const estimateInput = (request: ClaudeRequest<unknown>): number =>

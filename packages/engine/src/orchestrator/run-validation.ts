@@ -34,7 +34,11 @@ import type { AgentResult, Budget, SiteProfile, SpecialistId } from '../schemas/
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
 import type { Report } from '../schemas/report.ts';
 import { createExplainer, type Explain } from '../claude/explain.ts';
-import { AGENTS_DIR, loadDefinitions, loadRoles } from '../claude/roles.ts';
+import { createLeadReview, textsIn, type ReviewOutcome } from '../claude/lead-review.ts';
+import { AGENTS_DIR, loadDefinitions, loadRoles, SKILLS_DIR } from '../claude/roles.ts';
+import { SkillLibrary } from '../claude/skills.ts';
+import type { ConditionFacts } from '../profile/conditions.ts';
+import { assignSkills, loadSkillRules, vendoredSkills } from '../skills/assignment.ts';
 import type { SendMessage } from '../claude/transport.ts';
 import type { Redactor } from '../safety/redaction.ts';
 import { runAgent, type RunContext, type SpecialistAgent } from './agent-runner.ts';
@@ -176,11 +180,14 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
   const loadTest = run.options.loadTest
     ? await gateLoadTest(request, deps, run, new URL(recon.profile.finalUrl))
     : undefined;
-  const planned = createPlan(
+  const facts = { profile, targetVerified: loadTest !== undefined };
+  const deterministic = createPlan(
     deps.agents.map((a) => a.id),
     profile,
-    { targetVerified: loadTest !== undefined },
+    facts,
   );
+  // With Claude on, skills are assigned and the lead reviews the plan before dispatch (ADR-0012, ADR-0030).
+  const planned = await planWithClaude(deps.claude, run, { plan: deterministic, facts, captureA });
   const { plan } = bus.publish('plan.created', 'lead', { plan: planned }).payload;
   reached.plan = plan;
   if (profile.blocked) {
@@ -237,6 +244,82 @@ async function gateLoadTest(
 }
 
 /** Runs the plan's agents, which share one evidence board, guard and supervisor. */
+/** Skills by rule, then the lead's review; every assignment, draft and rejection is logged. */
+async function planWithClaude(
+  send: SendMessage | undefined,
+  { bus, signal, options }: RunState,
+  { plan, facts, captureA }: { plan: RunPlan; facts: ConditionFacts; captureA: Capture | undefined },
+): Promise<RunPlan> {
+  if (!options.claude || !send || facts.profile.blocked) return plan;
+  const vendored = vendoredSkills(SKILLS_DIR);
+  const steps = new StepRecorder(
+    (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
+    bus.clock,
+  );
+  const startedAt = bus.clock.now();
+  const outcome = await leadReviewFor(
+    send,
+    vendored,
+    bus.redactor,
+  )({
+    plan: withAssignedSkills(plan, facts, vendored),
+    profile: facts.profile,
+    pageTexts: [...textsIn(facts.profile), ...textsIn(captureA)],
+    signal,
+  });
+  const note = outcome.plan.review?.note ?? 'not reviewed';
+  steps.record(
+    'claude.plan-review',
+    note.startsWith('not reviewed') ? 'inconclusive' : 'passed',
+    note,
+    startedAt,
+  );
+  publishSkills(bus, outcome);
+  return outcome.plan;
+}
+
+/** Each planned agent with the skills its definition assigns on this page (ADR-0012). */
+function withAssignedSkills(plan: RunPlan, facts: ConditionFacts, vendored: ReadonlySet<string>): RunPlan {
+  const rules = loadSkillRules(
+    AGENTS_DIR,
+    plan.agents.map((a) => a.agentId),
+  );
+  return {
+    ...plan,
+    agents: plan.agents.map((a) => {
+      const own = rules.get(a.agentId);
+      return own ? { ...a, skills: assignSkills(a.agentId, own, facts, vendored) } : a;
+    }),
+  };
+}
+
+/** Logs every skill each agent loads, every draft and every rejection (ADR-0012). */
+function publishSkills(bus: EventBus, outcome: ReviewOutcome): void {
+  for (const agent of outcome.plan.agents) {
+    for (const skill of agent.skills ?? [])
+      bus.publish('skill.assigned', 'lead', { agentId: agent.agentId, skill });
+  }
+  for (const draft of outcome.drafts) bus.publish('skill.drafted', 'lead', { draft });
+  for (const r of outcome.rejected) bus.publish('skill.rejected', 'lead', r);
+}
+
+function leadReviewFor(send: SendMessage, vendored: ReadonlySet<string>, redactor: Redactor) {
+  const role = loadRoles(AGENTS_DIR).get('lead');
+  const { shared, definitions } = loadDefinitions(AGENTS_DIR);
+  const library = new SkillLibrary(SKILLS_DIR);
+  if (!role) throw new Error('agents/lead.md has no claude block');
+  return createLeadReview({
+    send,
+    role,
+    shared,
+    definition: definitions.get('lead') ?? '',
+    authoring: library.body('skill-authoring'),
+    catalog: library.summaries(library.names()),
+    vendored,
+    redactor,
+  });
+}
+
 /** The run's explainer, from the agents' definitions in the repository. */
 function explainerFor(send: SendMessage, redactor: Redactor): Explain {
   return createExplainer({ send, roles: loadRoles(AGENTS_DIR), ...loadDefinitions(AGENTS_DIR), redactor });
