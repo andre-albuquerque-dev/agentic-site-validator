@@ -45,7 +45,7 @@ jobs:
       # As in Playwright's CI guide: the runner's user, so the checkout stays writable, and the host's
       # shared memory, which Chromium needs more of than a container's default 64 MB.
       options: --user 1001 --ipc=host
-    # The suite drives real browsers; on a two-core runner it takes about six minutes.
+    # On a two-core runner the browser tests take about nine minutes (Node 24 only).
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -66,8 +66,12 @@ jobs:
         run: npm run lint
       - name: Type check
         run: npm run typecheck
+      # The tests that drive a browser exercise Chromium and WebKit, the same on every Node.js
+      # version, and take most of the time on a two-core runner: they run once, on Node 24.
       - name: Unit tests
         run: npm test
+        env:
+          VITEST_SKIP_BROWSER: ${{ matrix.node == 26 && '1' || '' }}
       - name: Build
         run: npm run build
       - name: Agents, skills and links
