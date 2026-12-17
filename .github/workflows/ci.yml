@@ -45,7 +45,8 @@ jobs:
       # As in Playwright's CI guide: the runner's user, so the checkout stays writable, and the host's
       # shared memory, which Chromium needs more of than a container's default 64 MB.
       options: --user 1001 --ipc=host
-    timeout-minutes: 10
+    # The suite drives real browsers; on a two-core runner it takes about six minutes.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -71,6 +72,8 @@ jobs:
         run: npm run build
       - name: Agents, skills and links
         run: npm run check:docs
+      - name: Vendored skills match the lock
+        run: npm run check:skills-lock
 
   dependencies:
     name: dependencies
