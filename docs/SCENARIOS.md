@@ -70,6 +70,7 @@ Reconnaissance records each signal with the evidence that produced it.
 |---|---|---|---|
 | `console.core` | Always | Collects errors and warnings during load and confirms them on a second load | `passive` |
 | `console.interaction-smoke` | Interactive controls or search | Captures errors that appear only after the safe interactions and the search typing in the shared context | `interactive` |
+| `console.proposed-journeys` | The lead composed journeys with Claude ([ADR-0031](adr/0031-agent-loop-tools-and-journeys.md)) | Runs each journey (safe steps on controls named by role) on a fresh load and captures the errors it raises, step by step | `interactive` |
 | `console.hydration` | A framework that renders on the server and the client | Flags hydration mismatch errors and warnings | `passive` |
 | `console.third-party` | A high share of third-party requests | Separates third-party noise from first-party errors | `passive` |
 

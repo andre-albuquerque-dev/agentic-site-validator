@@ -206,6 +206,7 @@ class AgentRun {
       brief: briefFor(this.#agent.id, this.#budget, profile, {
         scenarios: this.#plannedScenarios(),
         skills: this.#planned()?.skills ?? [],
+        journeys: this.#planned()?.journeys ?? [],
       }),
     }).payload.brief;
 

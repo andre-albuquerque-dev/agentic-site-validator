@@ -112,6 +112,7 @@ Forms are read on the same load, by their markup only: a field's value is never 
 |---|---|---|---|---|---|---|---|
 | `console.no-errors` | The page loads without first-party uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.core` |
 | `console.no-interaction-errors` | Using the page controls raises no new uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.interaction-smoke` |
+| `console.no-journey-errors` | The journeys the lead composed for this page raise no uncaught exceptions or console errors | consistency | Reliability: faultlessness | errors ≤ 0 count | major | desktop | `console.proposed-journeys` |
 | `console.no-hydration-errors` | The page hydrates without mismatches between the server HTML and the client render | consistency | Reliability: faultlessness | hydration errors ≤ 0 count | major | desktop | `console.hydration` |
 | `console.third-party-errors` | Third-party scripts load without logging errors | heuristic | Compatibility: interoperability | third-party errors ≤ 0 count | minor | desktop | `console.third-party` |
 

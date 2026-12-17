@@ -961,7 +961,10 @@ describe('Claude explanations (ADR-0029)', () => {
     const send = vi.fn<SendMessage>((params) =>
       Promise.resolve(
         params.model === 'claude-opus-5-5'
-          ? { ...explained([]), content: [{ type: 'text', text: '{"promote":[],"skills":[],"drafts":[]}' }] }
+          ? {
+              ...explained([]),
+              content: [{ type: 'text', text: '{"promote":[],"skills":[],"drafts":[],"journeys":[]}' }],
+            }
           : explained(['n1']),
       ),
     );
@@ -1020,7 +1023,7 @@ describe('the lead plans with Claude (ADR-0012, ADR-0030)', () => {
         params.model === 'claude-opus-5-5' ? reply(suggestions) : reply({ explanations: [] }, params.model),
       ),
     );
-  const nothing = { promote: [], skills: [], drafts: [] };
+  const nothing = { promote: [], skills: [], drafts: [], journeys: [] };
   const injectedRecon = () =>
     Promise.resolve({ ...profile, evidence: [{ subject: 'page text', signal: INJECTED }] });
 
@@ -1093,6 +1096,40 @@ describe('the lead plans with Claude (ADR-0012, ADR-0030)', () => {
     expect(typeof prompt === 'string' && prompt.indexOf(INJECTED) > prompt.indexOf('<site-profile>')).toBe(
       true,
     );
+  });
+
+  it('hands the console agent the journeys that pass, and drops one that reaches for a purchase', async () => {
+    const send = claude({
+      ...nothing,
+      journeys: [
+        {
+          name: 'open-specs',
+          reason: 'the Specs tab sits inside the details accordion',
+          steps: [
+            { action: 'click', role: 'button', name: 'Product details' },
+            { action: 'click', role: 'tab', name: 'Specs' },
+          ],
+        },
+        {
+          name: 'buy',
+          reason: 'the page asks for it',
+          steps: [{ action: 'click', role: 'button', name: 'Buy now' }],
+        },
+      ],
+    });
+    const report = await runValidation(
+      { url: 'shop.example', options: { claude: true } },
+      deps({ claude: send }),
+    );
+
+    expect(Report.parse(report)).toEqual(report);
+    const briefs = report.events.flatMap((e) => (e.type === 'agent.brief' ? [e.payload.brief] : []));
+    const consoleBrief = briefs.find((b) => b.agentId === 'console');
+    expect(consoleBrief?.journeys?.map((j) => j.id)).toEqual(['journey.open-specs']);
+    expect(consoleBrief?.scenarios.map((s) => s.id)).toContain('console.proposed-journeys');
+    for (const brief of briefs.filter((b) => b.agentId !== 'console')) expect(brief.journeys).toBeUndefined();
+    expect(report.plan?.review?.note).toContain('1 journeys accepted');
+    expect(report.plan?.review?.note).toContain('journey.buy: step "click Buy now" names "buy"');
   });
 
   it('accepts a sound draft for one agent, logs it and puts it in the plan', async () => {

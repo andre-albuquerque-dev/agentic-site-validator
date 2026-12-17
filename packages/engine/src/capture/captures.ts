@@ -59,8 +59,19 @@ export interface LiveView {
   visual(options?: { cover?: boolean }): Promise<NonNullable<Capture['visual']>>;
   /** Clicks the page's first controls as capture I does (capture/interact.ts), and types no search. */
   interactions(): Promise<readonly ActionRecord[]>;
+  /** The first visible element with this role and accessible name, for the executor to act on (ADR-0031). */
+  locateRole(role: string, name: string): Locator;
+  /** Console errors and uncaught exceptions since the page loaded, oldest first; reading never acts. */
+  errors(): readonly PageError[];
   /** Chromium's DevTools protocol, for what the page cannot measure itself; undefined in WebKit. */
   readonly chromium: ChromiumTools | undefined;
+}
+
+/** An error the page raised during a live session. */
+export interface PageError {
+  kind: 'console' | 'exception';
+  /** The message, clipped; it is redacted before it reaches a finding. */
+  text: string;
 }
 
 /** What a live session in Chromium can ask the browser itself. */
@@ -311,6 +322,7 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
       device,
       async (session) => {
         const failures = recordFailures(session.page);
+        const errors = recordErrors(session.page);
         const response = await session.page.goto(url, {
           waitUntil: 'commit',
           timeout: readiness.loadTimeoutMs,
@@ -338,6 +350,12 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
             return (await measureVisual(session.page, new Map(own), options)).visual;
           },
           interactions: () => interact(session, { search: false }),
+          locateRole: (role, name) =>
+            session.page
+              .getByRole(role as Parameters<Page['getByRole']>[0], { name })
+              .filter({ visible: true })
+              .first(),
+          errors: () => [...errors],
           chromium: device.engine === 'chromium' ? chromiumTools(session) : undefined,
         };
         return { status, retryAfter, value: await use(view) };
@@ -372,6 +390,21 @@ function chromiumTools(session: BrowserSession): ChromiumTools {
 }
 
 /** Why each request of the page did not load, by URL, as a capture records it (capture/visual.ts, failuresOf). */
+/** Characters kept of an error message. */
+const ERROR_CHARS = 300;
+
+function recordErrors(page: Page): PageError[] {
+  const errors: PageError[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error')
+      errors.push({ kind: 'console', text: message.text().slice(0, ERROR_CHARS) });
+  });
+  page.on('pageerror', (error) => {
+    errors.push({ kind: 'exception', text: `${error.name}: ${error.message}`.slice(0, ERROR_CHARS) });
+  });
+  return errors;
+}
+
 function recordFailures(page: Page): Map<string, string> {
   const failures = new Map<string, string>();
   page.on('requestfailed', (request) => {

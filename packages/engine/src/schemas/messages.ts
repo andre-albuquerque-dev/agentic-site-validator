@@ -11,6 +11,7 @@ import {
   CheckResult,
   Directive,
   HelpRequest,
+  Journey,
   LlmUsage,
   Observation,
   ScenarioRef,
@@ -38,6 +39,8 @@ export const PlannedAgent = z.strictObject({
   skippedScenarios: z.array(ScenarioRef),
   /** The skills it loads when Claude is on, each with its source and why (ADR-0012). */
   skills: z.array(SkillRef).optional(),
+  /** Journeys the lead composed for it, validated by code (ADR-0031). */
+  journeys: z.array(Journey).optional(),
 });
 export type PlannedAgent = z.infer<typeof PlannedAgent>;
 

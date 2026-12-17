@@ -16,7 +16,7 @@ import { createReconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import { ResourceGuard } from '../safety/resource-guard.ts';
 import type { Capture } from '../schemas/capture.ts';
-import type { AgentResult, Budget } from '../schemas/contract.ts';
+import type { AgentResult, Budget, Journey } from '../schemas/contract.ts';
 import { IDLE_MACHINE } from './idle-machine.ts';
 
 export interface AgentRun {
@@ -26,10 +26,19 @@ export interface AgentRun {
   url: string;
   scenarios: readonly string[];
   budget?: Budget;
+  /** Journeys the lead would have composed (ADR-0031). */
+  journeys?: Journey[];
 }
 
 /** Reconnaissance, then the agent alone, with the scenarios given as its plan. */
-export async function runOnPage({ pool, agent, url, scenarios, budget }: AgentRun): Promise<AgentResult> {
+export async function runOnPage({
+  pool,
+  agent,
+  url,
+  scenarios,
+  budget,
+  journeys,
+}: AgentRun): Promise<AgentResult> {
   let captureA: Capture | undefined;
   const profile = await createReconnaissance(pool)(new URL(url), {
     signal: AbortSignal.timeout(30_000),
@@ -63,6 +72,7 @@ export async function runOnPage({ pool, agent, url, scenarios, budget }: AgentRu
           reason: 'test',
           scenarios: scenarios.map((id) => ({ id, reason: 'test' })),
           skippedScenarios: [],
+          ...(journeys ? { journeys } : {}),
         },
       ],
       skipped: [],

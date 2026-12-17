@@ -8,6 +8,7 @@ import { planScenarios } from '../scenarios/planner.ts';
 import type {
   AgentBrief,
   Budget,
+  Journey,
   ScenarioRef,
   SiteProfile,
   SkillRef,
@@ -87,7 +88,11 @@ export function briefFor(
   agentId: SpecialistId,
   budget: Budget,
   profile: SiteProfile,
-  { scenarios = [], skills = [] }: { scenarios?: readonly ScenarioRef[]; skills?: readonly SkillRef[] } = {},
+  {
+    scenarios = [],
+    skills = [],
+    journeys = [],
+  }: { scenarios?: readonly ScenarioRef[]; skills?: readonly SkillRef[]; journeys?: readonly Journey[] } = {},
 ): AgentBrief {
   return {
     agentId,
@@ -95,6 +100,7 @@ export function briefFor(
     scenarios: [...scenarios],
     techniques: [],
     skills: [...skills],
+    ...(journeys.length > 0 ? { journeys: [...journeys] } : {}),
     expectedOutput: 'agent-result@1',
     budget,
     profile,

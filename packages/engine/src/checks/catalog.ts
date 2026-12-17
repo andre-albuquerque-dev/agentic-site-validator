@@ -707,6 +707,20 @@ export const CHECKS: readonly CheckDefinition[] = [
     devices: 'desktop',
   },
   {
+    id: 'console.no-journey-errors',
+    agentId: 'console',
+    scenarioId: 'console.proposed-journeys',
+    verifies: 'The journeys the lead composed for this page raise no uncaught exceptions or console errors',
+    oracle: {
+      kind: 'consistency',
+      rule: 'controls that work log no errors, whatever order they are used in',
+    },
+    quality: { characteristic: 'reliability', subcharacteristic: 'faultlessness' },
+    threshold: { metric: 'errors', unit: 'count', direction: 'at-most', pass: 0 },
+    severity: 'major',
+    devices: 'desktop',
+  },
+  {
     id: 'console.no-hydration-errors',
     agentId: 'console',
     scenarioId: 'console.hydration',
