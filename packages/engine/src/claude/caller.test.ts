@@ -9,7 +9,7 @@ import {
   type ClaudeRequest,
   MAX_TOOL_ROUNDS,
 } from './caller.ts';
-import type { ClaudeTool } from './tools.ts';
+import { toolParams, type ClaudeTool } from './tools.ts';
 import type { ClaudeRole } from './roles.ts';
 import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
 
@@ -225,6 +225,14 @@ describe('tool calls (ADR-0031)', () => {
     input: z.strictObject({ name: z.string() }),
     run: (input) => `body of ${(input as { name: string }).name}`,
   };
+  it('counts the tool definitions, sent with every round, as input', () => {
+    const withTools = { ...request, tools: [echo] };
+    const definitions = JSON.stringify(toolParams([echo])).length;
+    expect(estimateInput(withTools) - estimateInput(request)).toBeGreaterThanOrEqual(
+      Math.floor(definitions / 3),
+    );
+  });
+
   const toolUse = (id: string, input: unknown, name = 'load_skill'): ClaudeReply => ({
     model: 'claude-haiku-5-5',
     stop_reason: 'tool_use',

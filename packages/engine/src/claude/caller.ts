@@ -203,7 +203,11 @@ export const estimateInput = (
   turns: readonly BetaMessageParam[] = [],
 ): number =>
   Math.ceil(
-    ([...request.system, request.prompt].join('').length + JSON.stringify(turns.slice(1)).length - 2) /
+    ([...request.system, request.prompt].join('').length +
+      JSON.stringify(turns.slice(1)).length -
+      2 +
+      // The tool definitions are sent with every round, and count as input.
+      (request.tools?.length ? JSON.stringify(toolParams(request.tools)).length : 0)) /
       CHARS_PER_TOKEN,
   );
 
