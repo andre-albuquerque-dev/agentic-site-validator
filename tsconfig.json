@@ -3,6 +3,8 @@
   "compilerOptions": {
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    // The evaluation script imports the engine, whose browser layer needs DOM types.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
   "include": ["scripts/**/*.ts", "*.config.ts", "packages/*/vitest.config.ts", "apps/server/vitest.config.ts"]
