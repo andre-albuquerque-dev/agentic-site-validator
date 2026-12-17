@@ -30,7 +30,7 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| `apps/web` | React UI: start a run, follow agents live, read and export the report. |
+| `apps/web` | React UI on the locked design in `DESIGN.md`: start a run, follow agents live, read and export the report. The HTML export renders the report page's own components into one file that loads nothing ([ADR-0035](adr/0035-ui-and-html-export.md)). |
 | `apps/server` | Fastify server bound to `127.0.0.1`: REST endpoints to start and cancel runs, Server-Sent Events for live progress, serves the UI and stored reports. |
 | `packages/engine` | Everything that performs a validation. Usable without the UI, which keeps a future CLI and CI usage cheap. |
 | `engine/orchestrator` | Runtime of the lead agent: reconnaissance, run plan, dispatch, supervision, consolidation. |

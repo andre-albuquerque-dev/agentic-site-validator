@@ -10,6 +10,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./catalog": {
+      "source": "./src/checks/catalog.ts",
+      "types": "./dist/checks/catalog.d.ts",
+      "default": "./dist/checks/catalog.js"
     }
   },
   "scripts": {

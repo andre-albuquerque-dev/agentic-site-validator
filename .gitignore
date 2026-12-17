@@ -9,3 +9,6 @@ coverage/
 runs/
 test-results/
 playwright-report/
+
+# Hallmark design sweep screenshots and log (development only)
+.hallmark/
