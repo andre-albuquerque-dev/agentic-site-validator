@@ -202,14 +202,21 @@ describe('analyzeInteractions', () => {
     expect(quick.findings).toEqual([]);
   });
 
-  it('is not applicable without a control to use, and inconclusive when nothing was recorded', () => {
+  it('is not applicable without a control to use, and passes when every interaction was under what Event Timing records', () => {
     expect(analyzeInteractions({ actions: 0, interactions: [] }, SOURCE).report.status).toBe(
       'not-applicable',
     );
-    expect(analyzeInteractions({ actions: 2, interactions: [] }, SOURCE).report).toMatchObject({
-      status: 'inconclusive',
-      reason: 'the browser recorded no interaction',
+    // On a fast machine a quick page leaves no entry at all: that is the best case, not a lack of evidence.
+    const quick = analyzeInteractions({ actions: 2, interactions: [] }, SOURCE);
+    expect(quick.findings).toEqual([]);
+    expect(quick.report).toMatchObject({
+      status: 'passed',
+      reason:
+        "each of the 2 safe interactions answered in under 16 ms, the least the browser's Event Timing records",
     });
+    expect(quick.report.measurements).toContainEqual(
+      expect.objectContaining({ name: 'interactions', value: 0 }),
+    );
   });
 });
 

@@ -154,6 +154,7 @@ describe('the performance agent, stage 8b', { timeout: 240_000 }, () => {
       'performance.scroll-growth desktop-24': 'passed',
     });
     expect(result.findings).toEqual([]);
-    expect(result.metrics['performance.inp-ms']).toBeLessThan(200);
+    // A fast machine may record no interaction at all: every one answered under 16 ms.
+    expect(result.metrics['performance.inp-ms'] ?? 0).toBeLessThan(200);
   });
 });

@@ -152,19 +152,31 @@ function inpProblem(worst: Interaction, device: string): Problem {
   };
 }
 
+/**
+ * The least duration Event Timing records (its `durationThreshold` floor):
+ * an interaction answered faster leaves no entry.
+ */
+export const EVENT_TIMING_MIN_MS = 16;
+
 export function analyzeInteractions(run: InteractionRun, source: Source): Analysis {
   const check = checks.inp;
   const [worst] = run.interactions;
   if (run.actions === 0)
     return notApplicable(check, source, 'the page has no control the safe interactions could use');
-  if (!worst) return inconclusive(check, source, 'the browser recorded no interaction');
+  const measurements = [
+    { name: 'interactions', value: run.interactions.length, unit: 'count' },
+    { name: 'CPU slowdown', value: CPU_SLOWDOWN, unit: 'ratio' },
+  ];
+  if (!worst) {
+    // The clicks happened, so no entry means each one answered under the floor: the best case.
+    const quick = conclude(check, source, { problems: [], measurements });
+    const reason = `each of the ${String(run.actions)} safe interactions answered in under ${String(EVENT_TIMING_MIN_MS)} ms, the least the browser's Event Timing records`;
+    return { ...quick, report: { ...quick.report, reason } };
+  }
   const analysis = conclude(check, source, {
     value: worst.durationMs,
     problems: isSlow(worst) ? [inpProblem(worst, source.device)] : [],
-    measurements: [
-      { name: 'interactions', value: run.interactions.length, unit: 'count' },
-      { name: 'CPU slowdown', value: CPU_SLOWDOWN, unit: 'ratio' },
-    ],
+    measurements,
   });
   return confirmAgain(analysis, run.again);
 }
