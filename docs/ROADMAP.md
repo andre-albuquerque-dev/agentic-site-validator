@@ -198,6 +198,12 @@ Built in five pull requests:
 - The live view is a test status report and the final report a test completion report, as ISO/IEC/IEEE 29119-3 defines them ([ADR-0019](adr/0019-check-catalog-and-results-model.md)): checks done against checks planned, what blocks progress, the checklist grouped by ISO/IEC 25010:2023 characteristic with each check's oracle and measurement, the device matrix, incidents, and what could not be checked.
 - Visual design starts from the results-model mockup, locked in a `DESIGN.md` before the first screen is built. The `hallmark` skill builds the screens, and `impeccable` audits and polishes them before release, with `web-design-guidelines` on the source, all at development time. The report's order and wording follow `results-communication` ([ADR-0024](adr/0024-second-skills-review.md)).
 
+Built in three pull requests:
+
+- **11a, server:** the engine's real wiring, one run at a time, the API, the live stream over SSE with replay, the Host and Origin checks, report storage with retention and quota, and the JUnit export ([ADR-0034](adr/0034-local-server-api.md)).
+- **11b, UI:** `DESIGN.md`, the React screens, and the standalone HTML export rendered from the same components as the report page.
+- **11c, release checks:** end-to-end tests through the UI, and the design audits.
+
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.
 
 ## 12. One-command start and v1.0.0

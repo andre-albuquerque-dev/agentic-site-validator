@@ -32,7 +32,7 @@ Redaction masks e-mail addresses, CPF and CNPJ numbers, phone numbers, payment c
 
 ## Retention and deletion
 
-- Reports are deleted after 30 days by default, and the retention period is configurable.
+- Reports are deleted after 30 days by default, and the oldest first when the folder passes 500 MB. `ASV_RETENTION_DAYS`, `ASV_QUOTA_MB` and `ASV_DATA_DIR` change them ([ADR-0034](adr/0034-local-server-api.md)).
 - You can delete one report or all of them from the UI at any time.
 - The report folder is ignored by Git, so reports are not committed by accident.
 
