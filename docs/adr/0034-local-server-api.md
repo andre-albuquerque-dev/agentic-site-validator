@@ -29,7 +29,7 @@ A run already sizes its browsers to the whole machine (ADR-0020). A second run w
 | Method and path | What it does |
 | --- | --- |
 | `POST /api/runs` | Starts a run from `{ url, options }`; `202` with the run's ID |
-| `GET /api/runs/active` | The running run, or `404` |
+| `GET /api/runs/active` | The running run, or `204` when none is going (ADR-0035) |
 | `GET /api/runs/:id` | The run's state, including a load test that waits for confirmation |
 | `GET /api/runs/:id/events` | The live stream |
 | `POST /api/runs/:id/cancel` | Cancels the run; the report keeps what finished |

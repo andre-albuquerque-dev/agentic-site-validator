@@ -201,7 +201,7 @@ Built in five pull requests:
 Built in three pull requests:
 
 - **11a, server:** the engine's real wiring, one run at a time, the API, the live stream over SSE with replay, the Host and Origin checks, report storage with retention and quota, and the JUnit export ([ADR-0034](adr/0034-local-server-api.md)).
-- **11b, UI:** `DESIGN.md`, the React screens, and the standalone HTML export rendered from the same components as the report page.
+- **11b, UI:** `DESIGN.md`, the three screens (start, live, report), and the standalone HTML export rendered from the same components as the report page ([ADR-0035](adr/0035-ui-and-html-export.md)). The device gallery waits for a decision in 11c: no agent stores screenshots yet.
 - **11c, release checks:** end-to-end tests through the UI, and the design audits.
 
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.

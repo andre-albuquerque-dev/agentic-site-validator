@@ -6,6 +6,8 @@ import { ReportStore } from './store.ts';
 
 /** The server only ever listens on the loopback interface (ADR-0003, ARCHITECTURE.md). */
 export const HOST = '127.0.0.1';
+/** The UI's build, beside this app in the workspace (apps/web/dist). */
+export const WEB_DIR = resolve(import.meta.dirname, '../../web/dist');
 const DEFAULT_PORT = 5170;
 
 export function parsePort(value: string | undefined): number {
@@ -64,7 +66,14 @@ if (import.meta.main) {
   });
   await store.prune();
   const runs = new Runs(executeWithEngine, (report) => store.save(report));
-  const app = buildApp({ logger: true, runs, store, port: config.port, allowLocal: config.allowLocal });
+  const app = buildApp({
+    logger: true,
+    runs,
+    store,
+    port: config.port,
+    allowLocal: config.allowLocal,
+    webDir: WEB_DIR,
+  });
   const prune = setInterval(() => void store.prune(), 3_600_000);
   prune.unref();
   await app.listen({ host: HOST, port: config.port });

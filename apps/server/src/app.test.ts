@@ -157,7 +157,7 @@ describe('runs', () => {
     expect(received[0]?.data).toMatchObject({ type: 'run.started', runId });
     expect(received[2]?.data).toEqual({ status: 'completed' });
     expect((await store.get(runId))?.runId).toBe(runId);
-    expect((await call({ method: 'GET', url: '/api/runs/active' })).statusCode).toBe(404);
+    expect((await call({ method: 'GET', url: '/api/runs/active' })).statusCode).toBe(204);
   });
 
   it('replays only what a reconnecting view missed', async () => {

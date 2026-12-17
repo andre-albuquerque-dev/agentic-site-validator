@@ -7,6 +7,7 @@ import Fastify, {
 import { toJUnit, type RunRequest } from '@agentic-site-validator/engine';
 import { z } from 'zod';
 import { RunBusyError, type LiveMessage, type Runs } from './runs.ts';
+import { serveUi } from './static.ts';
 import { RUN_ID, type ReportStore } from './store.ts';
 
 export interface AppOptions extends FastifyServerOptions {
@@ -18,6 +19,8 @@ export interface AppOptions extends FastifyServerOptions {
   allowLocal?: boolean;
   /** Between SSE keep-alive comments. */
   heartbeatMs?: number;
+  /** The built UI's folder, served on every path outside `/api/`; none in tests of the API alone. */
+  webDir?: string;
 }
 
 const StartBody = z.strictObject({
@@ -45,14 +48,17 @@ export function buildApp({
   port,
   allowLocal = false,
   heartbeatMs = 15_000,
+  webDir,
   ...fastify
 }: AppOptions): FastifyInstance {
   const app = Fastify(fastify);
   app.addHook('onRequest', localOnly(port));
   app.get('/api/health', () => ({ status: 'ok' as const }));
+  app.get('/api/config', () => ({ allowLocal }));
   runRoutes(app, runs, allowLocal);
   followRoutes(app, runs, heartbeatMs);
   reportRoutes(app, store);
+  if (webDir) serveUi(app, webDir);
   return app;
 }
 
@@ -83,7 +89,8 @@ function runRoutes(app: FastifyInstance, runs: Runs, allowLocal: boolean): void 
 
   app.get('/api/runs/active', (_request, reply) => {
     const active = runs.active;
-    return active ? reply.send(active) : reply.code(404).send({ error: 'no run is going' });
+    // No run is a normal state, not a missing resource: 204, so the browser logs no error.
+    return active ? reply.send(active) : reply.code(204).send();
   });
 
   app.get('/api/runs/:runId', (request, reply) => {

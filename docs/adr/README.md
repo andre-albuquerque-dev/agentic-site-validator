@@ -38,3 +38,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0032](0032-evaluations.md) | Evaluations measure the draft policy offline and compare explanation models on demand | Accepted |
 | [0033](0033-judge-scores-by-code.md) | The judge scores and grades by code; Claude may only rewrite the verdict's text, and every sentence must cite the report | Accepted |
 | [0034](0034-local-server-api.md) | The local server runs one validation at a time, streams it over SSE, accepts only its own names and pages, and keeps reports 30 days | Accepted |
+| [0035](0035-ui-and-html-export.md) | The UI is three React screens on one locked design, and the HTML export renders the report page's own components | Accepted |
