@@ -46,10 +46,10 @@ describe('consolidate', () => {
     expect(incidents[0]?.findingIds).toEqual([...solos, ...chain].map((f) => f.id));
   });
 
-  it('never joins findings through screenshots or notes', () => {
-    const shot = { kind: 'screenshot' as const, path: 'shot.png' };
-    expect(evidenceKey(shot)).toBeUndefined();
-    expect(consolidate([base('a', [shot]), base('b', [shot])])).toHaveLength(2);
+  it('never joins findings through notes', () => {
+    const note = { kind: 'note' as const, text: 'see the hero image' };
+    expect(evidenceKey(note)).toBeUndefined();
+    expect(consolidate([base('a', [note]), base('b', [note])])).toHaveLength(2);
   });
 
   it('treats request methods case-insensitively', () => {

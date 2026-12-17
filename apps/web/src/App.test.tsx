@@ -10,6 +10,7 @@ import {
   byCharacteristic,
   deviceMatrix,
   incidentViews,
+  anchorsOf,
   oracleOf,
   worst,
   definition,
@@ -250,6 +251,17 @@ describe('report views, edge cases', () => {
     const failed = groups.map((g) => g.counts.failed);
     expect(failed).toEqual([...failed].sort((a, b) => b - a));
     expect(failed[0]).toBeGreaterThan(failed.at(-1) ?? 0);
+  });
+
+  it('points every cited ID at an element the page has', () => {
+    const anchor = anchorsOf(report);
+    const incident = report.incidents[0];
+    const finding = incident?.findingIds.at(-1);
+    expect(incident && anchor(incident.id)).toBe(incident?.id);
+    expect(finding && anchor(finding)).toBe(incident?.id);
+    const check = report.agents[0]?.checks[0]?.checkId ?? '';
+    expect(anchor(check)).toBe(check);
+    expect(anchor('no-such-id')).toBeUndefined();
   });
 
   it('marks a heuristic as one, with its source', () => {

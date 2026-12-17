@@ -148,7 +148,7 @@ interface Finding {
   confidence: 'confirmed' | 'likely' | 'possible';
   title: string;                 // plain language
   description: string;
-  evidence: Evidence[];          // selector, screenshot crop, request, console entry
+  evidence: Evidence[];          // selector, request, console entry, note
   recommendation: string;
   references: Reference[];       // { source: 'WCAG 2.2', clause: '1.4.10', url }, at most 5
   scenarioId?: string;
@@ -218,7 +218,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 - **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics and coverage.
 - **Incidents:** findings from different agents that share a root cause, grouped.
 - **Quality measures:** pass rate, evaluation and scenario coverage, confirmation rate, conformance gaps per standard, a rating per ISO/IEC 25010:2023 characteristic and a release recommendation with its reasons, each ratio with its numerator and denominator ([QUALITY-MODEL.md](QUALITY-MODEL.md)).
-- **Devices:** screenshot gallery for the device matrix ([DEVICES.md](DEVICES.md)).
+- **Devices:** the device matrix, each check's status on each device ([DEVICES.md](DEVICES.md)). No screenshot is kept ([ADR-0036](adr/0036-ui-e2e-and-self-validation.md)).
 - **Verdict:** score per area, benchmark comparison, prioritized fixes, and what could not be checked.
 - **Skills:** the skills each agent used, with the reason for each assignment, and any drafts with their validation result.
 - **Privacy:** categories of data collected, redactions by type, what was masked, how the consent banner was handled, typed search terms, what was sent to Claude, and when the report will be deleted.
@@ -249,7 +249,8 @@ docs/              architecture, agents, scenarios, skills, devices, roadmap, AD
 | Privacy golden test | Vitest + Playwright | Synthetic personal data seeded in the fixture site never appears in a report, a prompt or a drafted skill. |
 | Agent golden tests | Vitest + Playwright | Each agent finds the known defects in the fixture site and reports nothing on the clean page. |
 | Planning tests | Vitest + Playwright | Each fixture page type produces the expected site profile and plan, and unsafe elements are never clicked. |
-| End-to-end | Playwright | The app works for a user: start a run, follow it live, read and export the report. |
+| End-to-end | Vitest + Playwright | The app works for a user: start a run, follow it live, read and export the report, with a clean browser console ([ADR-0036](adr/0036-ui-e2e-and-self-validation.md)). |
+| Self-validation | Vitest + the engine | The tool validates its own report page with no failed check. |
 | LLM evaluations | Fixture expectations | Claude-assisted agents keep their precision. They run on demand, since they cost tokens. |
 
 CI runs lint, type checking, unit, golden, planning and end-to-end tests, a license check and a dependency audit on every pull request.

@@ -76,7 +76,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section className="section" aria-labelledby={id ? `${id}-title` : undefined}>
+    <section className="section" aria-labelledby={id ? `${id}-title` : undefined} data-testid={id}>
       <div className="section-head">
         <h2 id={id ? `${id}-title` : undefined}>{title}</h2>
         {note !== undefined && <span className="note">{note}</span>}
@@ -139,10 +139,21 @@ export function Mark() {
 export function TopBar({ context, children }: { context?: ReactNode; children?: ReactNode }) {
   return (
     <header className="bar">
+      {/* Moves focus without touching the hash, which holds the screen's route. */}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <div className="bar-inner">
         <a className="brand" href="#/">
           <Mark />
-          <strong>Agentic Site Validator</strong>
+          <strong translate="no">Agentic Site Validator</strong>
           {context !== undefined && <span className="brand-context">{context}</span>}
         </a>
         {children !== undefined && <div className="bar-actions">{children}</div>}

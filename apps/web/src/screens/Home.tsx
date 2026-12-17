@@ -30,7 +30,7 @@ export function Home({ allowLocal }: { allowLocal: boolean }) {
   return (
     <>
       <TopBar context="Validate a public page" />
-      <main className="page" id="main">
+      <main className="page" id="main" tabIndex={-1}>
         <section className="title">
           <h1>Validate a page</h1>
           <p className="note">
@@ -73,6 +73,12 @@ function startOptions({ loadTest, token, local }: StartChoices) {
 async function start(choices: StartChoices): Promise<string | undefined> {
   if (!choices.url.trim()) return 'Type the address of the page to validate.';
   try {
+    // One run at a time: follow the run already going instead of asking for a second.
+    const active = await api.activeRun();
+    if (active && !active.end) {
+      window.location.hash = href({ name: 'run', runId: active.runId });
+      return undefined;
+    }
     const run = await api.startRun(choices.url.trim(), startOptions(choices));
     window.location.hash = href({ name: 'run', runId: run.runId });
     return undefined;
@@ -163,7 +169,11 @@ function OwnershipToken({
         >
           {token ? 'New token' : 'Create an ownership token'}
         </button>
-        {token && <code className="tag">{token}</code>}
+        {token && (
+          <code className="tag" translate="no">
+            {token}
+          </code>
+        )}
       </div>
       {proof && (
         <p className="note">

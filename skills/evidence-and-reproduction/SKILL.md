@@ -15,7 +15,7 @@ Evidence before claims. A first observation is a hypothesis; a finding is a hypo
 
 | Evidence | Must include |
 |---|---|
-| Element | A selector that resolves to exactly one element, its bounding box, the device and viewport, and a screenshot crop when visual |
+| Element | A selector that resolves to exactly one element, its bounding box, the device and viewport. Screenshots are analysed in memory and never kept |
 | Request | Method, redacted URL, status or failure reason, timing, size, initiator |
 | Console entry | Level, normalized message, source location, count, first and repeated occurrences |
 | Metric | Value, unit, how it was measured (lab or field, preset, device), number of runs, median and spread |

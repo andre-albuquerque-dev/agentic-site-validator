@@ -268,6 +268,8 @@ describe('network.cache-policy', () => {
     ['https://shop.example/MainMenu.js', false],
     ['https://shop.example/main.20240115.js', false],
     ['https://shop.example/chunk.abcdefgh.js', false],
+    ['https://shop.example/api/reports/0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30', false],
+    ['https://shop.example/files/0f3a7c2e1b4d', false],
   ])('%s is content-hashed: %s', (url, hashed) => {
     expect(isContentHashed(url)).toBe(hashed);
   });

@@ -7,6 +7,7 @@ import Fastify, {
 import { toJUnit, type RunRequest } from '@agentic-site-validator/engine';
 import { z } from 'zod';
 import { RunBusyError, type LiveMessage, type Runs } from './runs.ts';
+import { delivery } from './delivery.ts';
 import { serveUi } from './static.ts';
 import { RUN_ID, type ReportStore } from './store.ts';
 
@@ -53,6 +54,7 @@ export function buildApp({
 }: AppOptions): FastifyInstance {
   const app = Fastify(fastify);
   app.addHook('onRequest', localOnly(port));
+  delivery(app);
   app.get('/api/health', () => ({ status: 'ok' as const }));
   app.get('/api/config', () => ({ allowLocal }));
   runRoutes(app, runs, allowLocal);

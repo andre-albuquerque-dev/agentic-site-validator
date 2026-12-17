@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip, ErrorState, Section, StatusBar, TopBar, Track } from '../components/ui.tsx';
 import { api, type BusEvent, type LoadTestSummary, type RunEnd } from '../lib/api.ts';
 import { AREA_LABEL, clock, CONCURRENCY_LABEL, duration, shortUrl } from '../lib/format.ts';
@@ -15,7 +15,7 @@ interface Stream {
 }
 
 /** Follows the run over SSE; the browser resends Last-Event-ID on reconnection, so nothing is folded twice (ADR-0034). */
-function useRunStream(runId: string): [LiveState, Stream, (next: Stream) => void] {
+function useRunStream(runId: string): [LiveState, Stream, Dispatch<SetStateAction<Stream>>] {
   const [state, dispatch] = useReducer(
     (s: LiveState, e: BusEvent | 'reset') => (e === 'reset' ? EMPTY : fold(s, e)),
     EMPTY,
@@ -157,7 +157,7 @@ export function Live({ runId }: { runId: string }) {
   return (
     <>
       <LiveBar runId={runId} state={state} stream={stream} />
-      <main className="page" id="main">
+      <main className="page" id="main" tabIndex={-1}>
         <section className="title">
           <h1>{shortUrl(stream.url ?? state.url ?? '') || 'Starting'}</h1>
           <span className="note">
@@ -171,7 +171,8 @@ export function Live({ runId }: { runId: string }) {
             runId={runId}
             summary={stream.confirm}
             onAnswer={() => {
-              setStream({ ...stream, confirm: undefined });
+              // From the current state: the run may have ended while the answer travelled.
+              setStream((s) => ({ ...s, confirm: undefined }));
             }}
           />
         )}

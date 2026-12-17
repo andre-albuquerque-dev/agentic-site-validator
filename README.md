@@ -211,7 +211,7 @@ The tool accepts any public website, with any stack and in any language ([ADR-00
 The tool is built to comply with Brazil's data protection law (LGPD) by design ([PRIVACY.md](docs/PRIVACY.md)):
 
 - **One purpose:** the technical quality of the page. Personal data on a page is never collected on purpose, listed or used to describe people.
-- **Minimum data:** no form values, cookie values or response bodies; short redacted snippets only; screenshots with form fields masked.
+- **Minimum data:** no form values, cookie values or response bodies; short redacted snippets only; screenshots masked, analysed in memory and never kept.
 - **No consent on anyone's behalf:** agents reject or hide cookie banners and never accept optional cookies.
 - **Local:** reports stay on your machine, with a retention limit. No telemetry.
 - **Claude is opt-in:** only redacted findings are sent, and the report says what was sent.

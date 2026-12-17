@@ -1,7 +1,7 @@
 import type { Evidence, Report } from '@agentic-site-validator/engine';
 import { Chip, Section } from '../components/ui.tsx';
 import { AREA_LABEL, CONCURRENCY_LABEL, duration } from '../lib/format.ts';
-import { incidentViews, skillsUsed } from '../lib/report-views.ts';
+import { incidentViews, skillsUsed, type IncidentView } from '../lib/report-views.ts';
 
 function evidenceLine(e: Evidence): string | undefined {
   switch (e.kind) {
@@ -13,13 +13,57 @@ function evidenceLine(e: Evidence): string | undefined {
       return `${e.level}: ${e.text}${e.source ? ` (${e.source})` : ''}`;
     case 'note':
       return e.text;
-    case 'screenshot':
-      return undefined;
   }
 }
 
 export function languageOf(language: { declared?: string | undefined; text?: string | undefined }): string {
   return language.declared ?? language.text ?? 'not declared';
+}
+
+function IncidentCard({ view: { incident, root, findings } }: { view: IncidentView }) {
+  const lines = findings.flatMap((f) => f.evidence.map(evidenceLine)).filter((l) => l !== undefined);
+  return (
+    <article className="card" id={incident.id} style={{ flexBasis: 380 }} data-testid="incident">
+      <div className="chips">
+        <Chip kind={incident.severity === 'info' ? 'plain' : 'failed'}>{incident.severity}</Chip>
+        <Chip kind="plain">{root?.confidence ?? 'n/a'}</Chip>
+        <span className="tag" translate="no">
+          {incident.id}
+        </span>
+      </div>
+      <h3>{root?.title ?? incident.id}</h3>
+      {root && <p className="note">{root.description}</p>}
+      {lines.length > 0 && <pre className="evidence">{[...new Set(lines)].slice(0, 6).join('\n')}</pre>}
+      {root && (
+        <p>
+          <strong>Fix:</strong> {root.recommendation}
+        </p>
+      )}
+      <div className="chips">
+        {findings
+          .flatMap((f) => f.references)
+          .slice(0, 4)
+          .map((r) => (
+            <a
+              key={`${r.source}${r.clause ?? ''}`}
+              className="cite"
+              href={r.url}
+              rel="noreferrer noopener"
+              target="_blank"
+            >
+              {r.clause ? `${r.source}, ${r.clause}` : r.source}
+            </a>
+          ))}
+      </div>
+      <span className="small note">
+        Seen by{' '}
+        {incident.agents
+          .map((a) => (a in AREA_LABEL ? AREA_LABEL[a as keyof typeof AREA_LABEL] : a))
+          .join(', ')}
+        : {findings.map((f) => f.id).join(', ')}
+      </span>
+    </article>
+  );
 }
 
 /** Findings that share evidence, counted once, most severe first (ADR-0008). */
@@ -33,51 +77,9 @@ export function Incidents({ report }: { report: Report }) {
       id="incidents"
     >
       <div className="row">
-        {views.map(({ incident, root, findings }) => {
-          const lines = findings.flatMap((f) => f.evidence.map(evidenceLine)).filter((l) => l !== undefined);
-          return (
-            <article className="card" id={incident.id} key={incident.id} style={{ flexBasis: 380 }}>
-              <div className="chips">
-                <Chip kind={incident.severity === 'info' ? 'plain' : 'failed'}>{incident.severity}</Chip>
-                <Chip kind="plain">{root?.confidence ?? 'n/a'}</Chip>
-                <span className="tag">{incident.id}</span>
-              </div>
-              <h3>{root?.title ?? incident.id}</h3>
-              {root && <p className="note">{root.description}</p>}
-              {lines.length > 0 && (
-                <pre className="evidence">{[...new Set(lines)].slice(0, 6).join('\n')}</pre>
-              )}
-              {root && (
-                <p>
-                  <strong>Fix:</strong> {root.recommendation}
-                </p>
-              )}
-              <div className="chips">
-                {findings
-                  .flatMap((f) => f.references)
-                  .slice(0, 4)
-                  .map((r) => (
-                    <a
-                      key={`${r.source}${r.clause ?? ''}`}
-                      className="cite"
-                      href={r.url}
-                      rel="noreferrer noopener"
-                      target="_blank"
-                    >
-                      {r.clause ? `${r.source}, ${r.clause}` : r.source}
-                    </a>
-                  ))}
-              </div>
-              <span className="small note">
-                Seen by{' '}
-                {incident.agents
-                  .map((a) => (a in AREA_LABEL ? AREA_LABEL[a as keyof typeof AREA_LABEL] : a))
-                  .join(', ')}
-                : {findings.map((f) => f.id).join(', ')}
-              </span>
-            </article>
-          );
-        })}
+        {views.map((view) => (
+          <IncidentCard key={view.incident.id} view={view} />
+        ))}
       </div>
     </Section>
   );

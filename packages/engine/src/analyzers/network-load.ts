@@ -325,10 +325,13 @@ const HOUR = 3_600;
 /**
  * A file name that carries its content hash, as bundlers emit it: a segment of
  * 8 or more letters and digits with at least one of each (http-delivery). A
- * plain word such as `bootstrap` is not one.
+ * plain word such as `bootstrap` is not one. Bundlers always keep the file's
+ * extension, so a path without one, such as an API path that ends in a UUID,
+ * names a resource, not a hashed file.
  */
 export function isContentHashed(url: string): boolean {
   const file = withoutQuery(url).split('/').pop() ?? '';
+  if (!/\.[a-z\d]+$/i.test(file)) return false;
   const stem = file.replace(/\.[a-z\d]+$/i, '');
   return stem.split(/[.\-_~]/).some((part) => /^(?=.*\d)(?=.*[a-z])[a-z\d]{8,}$/i.test(part));
 }

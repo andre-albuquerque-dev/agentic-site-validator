@@ -20,7 +20,7 @@ const STATUS_WORD = {
  */
 export function ReportView({ report, deletesAt }: { report: Report; deletesAt?: string }) {
   return (
-    <main className="page" id="main">
+    <main className="page" id="main" tabIndex={-1}>
       <section className="title">
         <h1>{shortUrl(report.url)}</h1>
         <ul className="meta" aria-label="Run">

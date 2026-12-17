@@ -1,5 +1,10 @@
 /** Test helpers: a run that publishes real events and builds a real report, without a browser. */
-import { buildReport, EventBus, type Report, type RunRequest } from '@agentic-site-validator/engine';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { buildReport, EventBus, Report, type RunRequest } from '@agentic-site-validator/engine';
+import { build } from 'vite';
+import { ReportStore } from './store.ts';
 import type { Execute } from './runs.ts';
 
 export const ENVIRONMENT = {
@@ -91,4 +96,37 @@ export function scriptedRun({ fail }: { fail?: string } = {}): ScriptedRun {
     request: () => last,
     answer: () => answer,
   };
+}
+
+const WEB = join(import.meta.dirname, '../../web');
+/** The real report the UI tests read: the fixture site's defects page, run by the six agents. */
+export const FIXTURE_REPORT_ID = '0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30';
+
+/** A port free on the loopback interface, for a server under test. */
+export async function freePort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  await new Promise<void>((resolve) => {
+    server.close(() => {
+      resolve();
+    });
+  });
+  if (address === null || typeof address === 'string') throw new Error('no free port');
+  return address.port;
+}
+
+/**
+ * Builds the UI into `dir/web` and opens a store in `dir/runs` holding the
+ * fixture report, so a test serves the screens as a user gets them.
+ */
+export async function uiUnderTest(dir: string): Promise<{ webDir: string; store: ReportStore }> {
+  const webDir = join(dir, 'web');
+  await build({ root: WEB, logLevel: 'silent', build: { outDir: webDir, emptyOutDir: true } });
+  const store = new ReportStore({ dir: join(dir, 'runs'), retentionDays: 30, quotaBytes: 2 ** 26 });
+  const text = await readFile(join(WEB, 'src/testing/report.fixture.json'), 'utf8');
+  await store.save(Report.parse(JSON.parse(text)));
+  return { webDir, store };
 }

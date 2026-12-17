@@ -73,7 +73,7 @@ The export is built in the browser from the report already loaded, so the server
 
 - A screen added later starts from `DESIGN.md` and the tokens, and a change to the design changes `DESIGN.md` first.
 - The exported file and the report page cannot diverge, since they are one component.
-- **No device gallery yet.** The roadmap lists a gallery of screenshots per device. The evidence schema has a `screenshot` kind, but no agent stores one today and the server has no route to serve image files. The report shows the device matrix instead. Stage 11c decides whether agents keep screenshots, which costs disk space and needs a privacy review, or whether the gallery leaves the roadmap.
+- **No device gallery.** The roadmap listed a gallery of screenshots per device. In 11c the maintainer decided that no screenshot is kept: agents analyse them in memory and discard them ([ADR-0036](0036-ui-e2e-and-self-validation.md)). The report shows the device matrix.
 
 ## Alternatives considered
 

@@ -116,7 +116,7 @@ Never let an agent repeat the same attempt in the same way: each strategy is off
 
 ### 4. Consolidate
 
-- Group findings that share evidence into incidents: the same request URL, selector, console source location or screenshot region.
+- Group findings that share evidence into incidents: the same request URL, selector or console source location.
 - Order each chain by cause. A failed API call, the console error it causes, the empty section it leaves and the visual finding about that section are one incident, and its root is the failed call. Keep every finding linked to its incident. The judge counts the incident once, in the area of its root cause.
 - Check coverage: what ran, what was skipped or blocked, and which areas are inconclusive.
 - Before handing over to the judge, confirm that every result matches its schema, every finding has evidence, and the privacy self-check passed.

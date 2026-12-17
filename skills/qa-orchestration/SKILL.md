@@ -49,7 +49,7 @@ Specify strictly what concerns safety and output format. Leave the method to the
 
 ## Consolidate into incidents
 
-1. **Match evidence:** the same normalized request URL, the same selector, the same console source location, overlapping screenshot regions, or the element a metric points to, such as the LCP element.
+1. **Match evidence:** the same normalized request URL, the same selector, the same console source location, or the element a metric points to, such as the LCP element.
 2. **Order by cause:** network, then console, then DOM, then what is visible or measured. The earliest cause the evidence shows is the root.
 3. **Build the incident:** its root finding, the linked findings, the areas affected, the root's area, the highest severity and the root's confidence.
 4. Never merge findings because their wording is similar; merge only on shared evidence.

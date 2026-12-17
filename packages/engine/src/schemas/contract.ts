@@ -38,7 +38,6 @@ export const Evidence = z.discriminatedUnion('kind', [
     text: NonEmpty,
     source: z.string().optional(),
   }),
-  z.strictObject({ kind: z.literal('screenshot'), path: NonEmpty, device: z.string().optional() }),
   z.strictObject({ kind: z.literal('note'), text: NonEmpty }),
 ]);
 export type Evidence = z.infer<typeof Evidence>;

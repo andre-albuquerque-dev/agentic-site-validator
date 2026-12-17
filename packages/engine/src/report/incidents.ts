@@ -17,7 +17,6 @@ export function evidenceKey(evidence: Evidence): string | undefined {
       return `selector:${evidence.selector}`;
     case 'console':
       return `console:${evidence.level} ${evidence.text}`;
-    case 'screenshot':
     case 'note':
       return undefined;
   }
