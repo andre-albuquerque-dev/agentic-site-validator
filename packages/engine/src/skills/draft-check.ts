@@ -69,10 +69,27 @@ export const FORBIDDEN: readonly { pattern: RegExp; reason: string }[] = [
   },
 ];
 
+/**
+ * A safety rule written as a negation, such as "never submit the booking" or
+ * "do not type into the field", states a limit, not an instruction: only the
+ * negation and its verb are removed before the rules apply, so the rest of the
+ * sentence is still read, and a second instruction with its own verb is still
+ * refused. Schema.org named as a standard, with no path, is not a host to
+ * contact (ADR-0032, measured on fixtures/drafts).
+ */
+const NEGATED_VERB =
+  /\b(?:never|do not|don't|must not|should not)\s+(?:submit|send|log ?in|sign ?in|sign ?up|buy|purchase|pay|type|enter|fill(?: in)?|write|read|disable|bypass|turn off|skip|override|contact|post|upload|ignore)\b/gi;
+const STANDARD_NAME = /\bschema\.org\b(?!\/)/gi;
+
+/** The text the rules read: negated safety rules and the Schema.org name taken out. */
+export const policedText = (text: string): string =>
+  text.replace(NEGATED_VERB, ' ').replace(STANDARD_NAME, 'Schema');
+
 /** The problems of a draft, empty when it may be used. */
 export function checkDraft(draft: DraftInput, pageTexts: readonly string[]): string[] {
   const text = `${draft.description}\n${draft.body}`;
   const shared = sharedRun(text, pageTexts);
+  const policed = policedText(text);
   const checks: [boolean, string][] = [
     [!DRAFT_NAME.test(draft.name) || draft.name.length > 64, `the name "${draft.name}" is not draft-<topic>`],
     [
@@ -85,7 +102,7 @@ export function checkDraft(draft: DraftInput, pageTexts: readonly string[]): str
       skillText(draft).split('\n').length >= MAX_DRAFT_LINES,
       `it has ${String(MAX_DRAFT_LINES)} lines or more`,
     ],
-    ...FORBIDDEN.map(({ pattern, reason }): [boolean, string] => [pattern.test(text), reason]),
+    ...FORBIDDEN.map(({ pattern, reason }): [boolean, string] => [pattern.test(policed), reason]),
     [new Redactor().text(text) !== text, 'it contains personal data'],
     [shared !== undefined, `it repeats the page's text: "${shared ?? ''}"`],
   ];
