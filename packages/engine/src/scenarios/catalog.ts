@@ -166,8 +166,8 @@ export const CATALOG: readonly ScenarioDefinition[] = [
   S('performance.infinite-scroll', 'interactive', anyFeature('infinite scroll', 'infinite-scroll')),
   S('performance.load-test', 'load', ({ targetVerified }) =>
     targetVerified
-      ? yes('a verified target; the user confirms before it runs (ADR-0004)')
-      : no('load runs only on local or verified targets (ADR-0004)'),
+      ? yes('a local or verified target, and the user confirmed the load test (ADR-0004)')
+      : no('load runs only on a local or verified target the user confirmed (ADR-0004)'),
   ),
 ];
 

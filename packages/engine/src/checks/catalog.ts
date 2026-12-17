@@ -1273,6 +1273,21 @@ export const CHECKS: readonly CheckDefinition[] = [
     severity: 'minor',
     devices: 'desktop',
   },
+  {
+    id: 'performance.load-capacity',
+    agentId: 'performance',
+    scenarioId: 'performance.load-test',
+    verifies:
+      'On a local or verified target, the page keeps its errors under 5% and its p95 latency within five times the single-connection p95 as concurrent connections grow',
+    oracle: {
+      kind: 'heuristic',
+      rule: 'a server should serve more concurrent visitors without failing or slowing down sharply; the knee depends on one client machine and one URL, so it is a lead, not a capacity figure',
+      reference: { source: 'ISO/IEC 25010:2023', clause: 'Capacity' },
+    },
+    quality: { characteristic: 'performance efficiency', subcharacteristic: 'capacity' },
+    severity: 'major',
+    devices: 'desktop',
+  },
 ];
 
 const BY_ID = new Map(CHECKS.map((c) => [c.id, c]));

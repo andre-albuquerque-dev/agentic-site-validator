@@ -5,7 +5,9 @@
  * each judged on its own by the median of its runs (ADR-0025). A preset gets
  * one run when every metric is clearly good, and up to three when one is not.
  * Stage 8b adds media weight, interactions and infinite scroll, measured with
- * what the browser reports (performance-live.ts, ADR-0026).
+ * what the browser reports (performance-live.ts, ADR-0026). Stage 8c adds the
+ * load test, only on a local or verified target the user confirmed
+ * (performance-load.ts, ADR-0004, ADR-0027).
  */
 import { analyzeLab, labMetrics, needsAnother } from '../analyzers/performance.ts';
 import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner.ts';
@@ -14,16 +16,14 @@ import { LAB_PRESETS, type LabPreset, type LabRun } from '../schemas/lab.ts';
 import type { Analysis } from '../analyzers/confirm.ts';
 import { FindingJoiner } from './joined-findings.ts';
 import { infiniteScroll, interaction, mediaWeight, type ScenarioResult } from './performance-live.ts';
+import { loadTest } from './performance-load.ts';
 
-const LATER: Readonly<Record<string, string>> = {
-  'performance.load-test': 'stage 8c',
-};
-
-/** The stage 8b scenarios, each its own way of measuring (performance-live.ts). */
+/** The scenarios past performance.core, each its own way of measuring. */
 const LIVE: Readonly<Record<string, (ctx: AgentContext) => Promise<ScenarioResult>>> = {
   'performance.media-weight': mediaWeight,
   'performance.interaction': interaction,
   'performance.infinite-scroll': infiniteScroll,
+  'performance.load-test': loadTest,
 };
 
 interface PresetRuns {
@@ -76,14 +76,6 @@ async function core(ctx: AgentContext): Promise<ScenarioResult & { runs: LabRun[
   return { findings, metrics, runs };
 }
 
-/** Why a scenario is not run, when this agent has no way to run it yet. */
-const skipReason = (id: string) => {
-  const later = LATER[id];
-  return later
-    ? `this version of the performance agent does not run it yet (${later})`
-    : 'not a performance scenario';
-};
-
 export const performanceAgent: SpecialistAgent = {
   id: 'performance',
   async run(ctx: AgentContext): Promise<AgentOutput> {
@@ -95,7 +87,7 @@ export const performanceAgent: SpecialistAgent = {
     for (const { id } of ctx.brief.scenarios) {
       const live = LIVE[id];
       if (id !== 'performance.core' && !live) {
-        scenariosSkipped.push({ id, reason: skipReason(id) });
+        scenariosSkipped.push({ id, reason: 'not a performance scenario' });
         continue;
       }
       ctx.signal.throwIfAborted();

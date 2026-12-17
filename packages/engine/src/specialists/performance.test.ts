@@ -79,10 +79,7 @@ describe('the performance agent', { timeout: 240_000 }, () => {
   });
 
   it('passes the clean twin with one run per preset', async () => {
-    const result = await runPerformance('/performance-clean.html', [
-      'performance.core',
-      'performance.load-test',
-    ]);
+    const result = await runPerformance('/performance-clean.html');
 
     expect(result.status).toBe('passed');
     expect(result.findings).toEqual([]);
@@ -91,12 +88,7 @@ describe('the performance agent', { timeout: 240_000 }, () => {
     expect(result.metrics['performance.mobile.score']).toBeGreaterThanOrEqual(90);
     expect(loads('/performance-clean.html')).toBe(3);
     expect(result.coverage.scenariosRun).toEqual(['performance.core']);
-    expect(result.coverage.scenariosSkipped).toEqual([
-      {
-        id: 'performance.load-test',
-        reason: 'this version of the performance agent does not run it yet (stage 8c)',
-      },
-    ]);
+    expect(result.coverage.scenariosSkipped).toEqual([]);
   });
 });
 

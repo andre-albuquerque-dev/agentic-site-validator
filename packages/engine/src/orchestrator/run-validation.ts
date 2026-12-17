@@ -19,6 +19,7 @@ import type { Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import { Captures, type Drive, type TakeCapture } from '../capture/captures.ts';
 import type { RunLab } from '../capture/lab.ts';
+import type { LoadTest } from '../capture/load.ts';
 import { TargetLoads } from '../capture/politeness.ts';
 import type { Capture } from '../schemas/capture.ts';
 import { ResourceGuard, type ResourceLimits, type ResourceProbes } from '../safety/resource-guard.ts';
@@ -33,7 +34,8 @@ import type { AgentResult, Budget, SiteProfile, SpecialistId } from '../schemas/
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
 import type { Report } from '../schemas/report.ts';
 import { runAgent, type RunContext, type SpecialistAgent } from './agent-runner.ts';
-import { createPlan } from './plan.ts';
+import { openLoadTest, withLoadTime, type ConfirmLoadTest, type LoadDependencies } from './load-gate.ts';
+import { budgetFor, createPlan } from './plan.ts';
 import { Supervisor } from './supervisor.ts';
 
 export type { ReconContext, Reconnaissance } from '../profile/reconnaissance.ts';
@@ -65,6 +67,8 @@ export interface EngineDependencies {
   lab?: RunLab;
   /** The version of each browser engine the run opened, for the report's environment (BrowserPool.versions). */
   browserVersions?: () => Readonly<Record<string, string>>;
+  /** The load test's generator, ownership fetch and lower limits; real ones by default (ADR-0004). */
+  load?: LoadDependencies;
 }
 
 export interface RunRequest {
@@ -72,6 +76,8 @@ export interface RunRequest {
   options?: Partial<RunOptions>;
   /** Cancels the run: agents stop, and the report keeps what finished. */
   signal?: AbortSignal;
+  /** Asks the user to confirm the load test's summary; without it, a requested load test does not run (ADR-0004). */
+  confirmLoadTest?: ConfirmLoadTest;
 }
 
 /**
@@ -157,10 +163,14 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
   const { profile } = bus.publish('recon.completed', 'lead', recon).payload;
   reached.profile = profile;
 
-  // 3. Plan.
+  // 3. The load test's gate, when the run asks for one (ADR-0004), then the plan.
+  const loadTest = run.options.loadTest
+    ? await gateLoadTest(request, deps, run, new URL(recon.profile.finalUrl))
+    : undefined;
   const planned = createPlan(
     deps.agents.map((a) => a.id),
     profile,
+    { targetVerified: loadTest !== undefined },
   );
   const { plan } = bus.publish('plan.created', 'lead', { plan: planned }).payload;
   reached.plan = plan;
@@ -181,17 +191,52 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
     signal,
   });
   if (captureA) captures.setA(captureA);
-  const agents = await runAgents(run, deps, { plan, profile, captures });
+  const agents = await runAgents(run, deps, { plan, profile, captures, loadTest });
   return signal.aborted ? run.stopped(agents) : { status: 'completed', profile, plan, agents };
 }
 
 const runStopped = () => new Error('the run stopped');
 
+/** Verifies the target and asks the user; records why the gate stayed closed as a step of the lead. */
+async function gateLoadTest(
+  request: RunRequest,
+  deps: EngineDependencies,
+  { bus, options, signal }: RunState,
+  url: URL,
+): Promise<LoadTest | undefined> {
+  const steps = new StepRecorder(
+    (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
+    bus.clock,
+  );
+  const startedAt = bus.clock.now();
+  const gate = await openLoadTest(
+    {
+      url,
+      token: options.ownershipToken,
+      allowLocal: options.allowLocal,
+      confirm: request.confirmLoadTest,
+      signal,
+    },
+    { ...deps.load, lookup: deps.lookup, now: () => bus.clock.now() },
+  );
+  if ('refused' in gate) {
+    steps.record('load-test.gate', 'skipped', `the load test will not run: ${gate.refused}`, startedAt);
+    return undefined;
+  }
+  steps.record('load-test.gate', 'passed', `the load test is cleared for ${url.origin}`, startedAt);
+  return gate;
+}
+
 /** Runs the plan's agents, which share one evidence board, guard and supervisor. */
 async function runAgents(
   run: RunState,
   deps: EngineDependencies,
-  { plan, profile, captures }: { plan: RunPlan; profile: SiteProfile; captures: Captures },
+  {
+    plan,
+    profile,
+    captures,
+    loadTest,
+  }: { plan: RunPlan; profile: SiteProfile; captures: Captures; loadTest: LoadTest | undefined },
 ): Promise<AgentResult[]> {
   const agents = new Map(deps.agents.map((a) => [a.id, a]));
   const guard = new ResourceGuard(deps.limits, deps.machine);
@@ -205,7 +250,8 @@ async function runAgents(
     plan,
     captures,
     signal: run.signal,
-    budgets: deps.budgets,
+    budgets: loadTest ? withLoadBudget(deps.budgets, loadTest) : deps.budgets,
+    loadTest,
     backoff: deps.backoff,
     random: deps.random,
   });
@@ -214,6 +260,14 @@ async function runAgents(
     if (!agent) throw new Error(`planned agent ${agentId} is not registered`);
     return runAgent(agent, context);
   });
+}
+
+/** The budgets with room for the ramp in the performance agent's (ADR-0004). */
+function withLoadBudget(
+  budgets: Partial<Record<SpecialistId, Budget>> | undefined,
+  { limits }: LoadTest,
+): Partial<Record<SpecialistId, Budget>> {
+  return { ...budgets, performance: withLoadTime(budgetFor('performance', budgets), limits) };
 }
 
 /** Why a run stopped early: its requester cancelled it, or it reached its deadline. */

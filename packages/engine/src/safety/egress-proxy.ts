@@ -78,7 +78,7 @@ function parseTarget(text: string | undefined, kind: 'authority' | 'absolute'): 
 }
 
 /** Answers name lookups with the checked addresses, so the connection makes no second DNS query (ADR-0016). */
-function pinnedLookup(addresses: readonly string[]): net.LookupFunction {
+export function pinnedLookup(addresses: readonly string[]): net.LookupFunction {
   const entries = addresses.map((address) => ({ address, family: net.isIP(address) }));
   return (_hostname, options, callback) => {
     if (options.all) callback(null, entries);
