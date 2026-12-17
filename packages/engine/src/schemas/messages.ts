@@ -11,9 +11,11 @@ import {
   CheckResult,
   Directive,
   HelpRequest,
+  LlmUsage,
   Observation,
   ScenarioRef,
   SiteProfile,
+  SkillRef,
   SpecialistId,
   Step,
 } from './contract.ts';
@@ -34,8 +36,31 @@ export const PlannedAgent = z.strictObject({
   scenarios: z.array(ScenarioRef),
   /** The scenarios it skips, each with why: not applicable or out of budget. */
   skippedScenarios: z.array(ScenarioRef),
+  /** The skills it loads when Claude is on, each with its source and why (ADR-0012). */
+  skills: z.array(SkillRef).optional(),
 });
 export type PlannedAgent = z.infer<typeof PlannedAgent>;
+
+/** A skill the lead drafted for one agent and this run only, after code validated it (ADR-0012). */
+export const SkillDraft = z.strictObject({
+  name: z
+    .string()
+    .regex(/^draft-[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(64),
+  agentId: SpecialistId,
+  reason: z.string().min(1).max(300),
+  /** The whole SKILL.md, frontmatter included, so the user can keep it as a local skill. */
+  text: z.string().min(1),
+});
+export type SkillDraft = z.infer<typeof SkillDraft>;
+
+/** What the lead's Claude review did to the plan (ADR-0030). */
+export const PlanReview = z.strictObject({
+  /** One line: what the review changed, or why it changed nothing. */
+  note: z.string().min(1),
+  llm: LlmUsage.optional(),
+});
+export type PlanReview = z.infer<typeof PlanReview>;
 
 export const SkippedAgent = z.strictObject({ agentId: SpecialistId, reason: z.string().min(1) });
 
@@ -43,6 +68,8 @@ export const RunPlan = z.strictObject({
   /** Dispatch order. Agents start as soon as a slot is free, with no barrier between them. */
   agents: z.array(PlannedAgent),
   skipped: z.array(SkippedAgent),
+  drafts: z.array(SkillDraft).optional(),
+  review: PlanReview.optional(),
 });
 export type RunPlan = z.infer<typeof RunPlan>;
 
@@ -67,6 +94,13 @@ const payloads = {
   'run.started': z.strictObject({ url: z.string(), options: RunOptions }),
   'recon.completed': z.strictObject({ profile: SiteProfile }),
   'plan.created': z.strictObject({ plan: RunPlan }),
+  'skill.assigned': z.strictObject({ agentId: SpecialistId, skill: SkillRef }),
+  'skill.drafted': z.strictObject({ draft: SkillDraft }),
+  'skill.rejected': z.strictObject({
+    name: z.string().min(1),
+    agentId: z.string().min(1),
+    problems: z.array(z.string().min(1)).min(1),
+  }),
   'agent.brief': z.strictObject({ brief: AgentBrief }),
   'agent.step': z.strictObject({ agentId: AgentId, step: Step }),
   'board.observation': z.strictObject({ observation: Observation }),
@@ -99,6 +133,9 @@ export const BusEvent = z.discriminatedUnion('type', [
   event('run.started'),
   event('recon.completed'),
   event('plan.created'),
+  event('skill.assigned'),
+  event('skill.drafted'),
+  event('skill.rejected'),
   event('agent.brief'),
   event('agent.step'),
   event('board.observation'),

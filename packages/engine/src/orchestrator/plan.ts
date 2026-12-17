@@ -5,7 +5,14 @@
  */
 import type { ConditionFacts } from '../profile/conditions.ts';
 import { planScenarios } from '../scenarios/planner.ts';
-import type { AgentBrief, Budget, ScenarioRef, SiteProfile, SpecialistId } from '../schemas/contract.ts';
+import type {
+  AgentBrief,
+  Budget,
+  ScenarioRef,
+  SiteProfile,
+  SkillRef,
+  SpecialistId,
+} from '../schemas/contract.ts';
 import type { PlannedAgent, RunPlan } from '../schemas/messages.ts';
 
 /** An agent's place in the dispatch order, before its scenarios are planned. */
@@ -75,19 +82,19 @@ export function budgetFor(
   return overrides[agentId] ?? DEFAULT_BUDGETS[agentId] ?? DEFAULT_BUDGET;
 }
 
-/** The brief an agent receives: its planned scenarios. Techniques and skills arrive with stage 9. */
+/** The brief an agent receives: its planned scenarios and, with Claude on, its skills (ADR-0012). */
 export function briefFor(
   agentId: SpecialistId,
   budget: Budget,
   profile: SiteProfile,
-  scenarios: ScenarioRef[] = [],
+  { scenarios = [], skills = [] }: { scenarios?: readonly ScenarioRef[]; skills?: readonly SkillRef[] } = {},
 ): AgentBrief {
   return {
     agentId,
     objective: OBJECTIVES[agentId],
-    scenarios,
+    scenarios: [...scenarios],
     techniques: [],
-    skills: [],
+    skills: [...skills],
     expectedOutput: 'agent-result@1',
     budget,
     profile,

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { TokenAccount } from './account.ts';
-import { ClaudeCaller, estimateInput, FALLBACK_BETA, type ClaudeRequest } from './caller.ts';
+import { ClaudeCaller, estimateInput, FALLBACK_BETA, outputFormat, type ClaudeRequest } from './caller.ts';
 import type { ClaudeRole } from './roles.ts';
 import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
 
@@ -193,5 +193,19 @@ describe('ClaudeCaller', () => {
   it('turns a transport error into an outcome instead of throwing', async () => {
     const { caller } = setup([new Error('overloaded')]);
     expect(await caller.ask(request)).toEqual({ kind: 'error', reason: 'overloaded' });
+  });
+});
+
+describe('outputFormat', () => {
+  it('drops the constraints structured outputs reject, which our own validation keeps', () => {
+    const schema = z.strictObject({
+      items: z.array(z.strictObject({ text: z.string().min(1).max(600) })).max(8),
+    });
+    const json = JSON.stringify(outputFormat(schema).schema);
+    // The SDK moves them into the description, where the model still reads them.
+    expect(json).not.toMatch(/"(?:maxLength|minLength|maxItems|minItems)":/);
+    expect(json).toContain('maxLength: 600');
+    expect(json).toContain('"additionalProperties":false');
+    expect(schema.safeParse({ items: [{ text: 'x'.repeat(601) }] }).success).toBe(false);
   });
 });

@@ -169,6 +169,7 @@ export const SkillRef = z.strictObject({
   source: z.enum(['project', 'vendored', 'drafted']),
   reason: NonEmpty,
 });
+export type SkillRef = z.infer<typeof SkillRef>;
 
 export const Budget = z.strictObject({
   timeMs: z.int().positive(),

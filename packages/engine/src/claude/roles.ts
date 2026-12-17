@@ -79,6 +79,8 @@ export function loadDefinitions(agentsDir: string): { shared: string; definition
 
 /** The repository's agents folder, from src/claude or dist/claude alike. */
 export const AGENTS_DIR = fileURLToPath(new URL('../../../../agents', import.meta.url));
+/** The repository's skills folder. */
+export const SKILLS_DIR = fileURLToPath(new URL('../../../../skills', import.meta.url));
 
 /** The effort for a task: the role's per-task value, else its default. */
 export const effortFor = (role: ClaudeRole, task?: string): Effort =>

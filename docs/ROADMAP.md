@@ -177,12 +177,13 @@ Delivered in three pull requests:
 - CI validation of vendored skills against `skills/skills-lock.json` (agent and project skill validation runs since stage 2).
 - Short, cheap answers: each agent's prompt starts with the parts that do not change between runs (shared rules, role, skill list), so they are cached; an agent explains all its findings in one call; and references come from the check catalog, so Claude cites the check's sources instead of choosing its own.
 
-Built in four pull requests:
+Built in five pull requests:
 
 - **9a, base:** the Claude caller with its attempt policy, budget accounting and cost per agent, roles read from `agents/`, the skills loader, and the six vendored skills with their lock ([ADR-0028](adr/0028-claude-client-attempt-policy.md)).
 - **9b, specialists:** each specialist explains its findings in one batched call, with references from the catalog, a privacy test on every prompt, and "not explained (budget)" when the budget runs out ([ADR-0029](adr/0029-specialists-explain-findings.md)).
-- **9c, lead:** scenario proposals validated like the catalog's, skill drafting with quarantine and promotion, skills loaded as a tool, and prompt-injection tests on fixture pages.
-- **9d, evaluations:** on-demand evaluations with credentials, Haiku 5.5 against Opus 5.5 at low effort, and calibration of budgets and of the token estimate.
+- **9c, lead:** skills assigned by rule, one plan review by the lead (promote a budget-skipped scenario, add a catalog skill, draft at most two skills), drafts validated by code, and prompt-injection tests ([ADR-0030](adr/0030-lead-reviews-plan-with-claude.md)).
+- **9d, agent loop:** scenarios Claude composes from the safe action vocabulary, validated like the catalog's and run by a generic scenario runner, and skills loaded as a tool.
+- **9e, evaluations:** on-demand evaluations with credentials, Haiku 5.5 against Opus 5.5 at low effort, and calibration of budgets, of the token estimate and of the draft policy.
 
 **Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), with credentials the on-demand evaluations meet their thresholds on the fixture site, and an evaluation compares specialists on Haiku 5.5 against Opus 5.5 at low effort to confirm or change the default model.
 
