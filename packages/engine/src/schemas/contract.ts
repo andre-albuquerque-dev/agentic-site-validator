@@ -250,7 +250,21 @@ function hasReasonWhenNeeded(r: { status: string; reason?: string | undefined })
   return (r.status !== 'inconclusive' && r.status !== 'failed') || Boolean(r.reason?.trim());
 }
 
-export const LlmUsage = z.strictObject({ inputTokens: Count, outputTokens: Count });
+/** An agent's Claude spending in one run (ADR-0014): tokens, cost, and how its calls ended. */
+export const LlmUsage = z.strictObject({
+  calls: Count,
+  /** Uncached input tokens. */
+  inputTokens: Count,
+  outputTokens: Count,
+  cacheReadTokens: Count,
+  cacheWriteTokens: Count,
+  costUsd: z.number().nonnegative(),
+  /** Calls rerun on the role's escalation model. */
+  escalations: Count,
+  /** Calls the model declined; their findings stay as code produced them. */
+  refusals: Count,
+});
+export type LlmUsage = z.infer<typeof LlmUsage>;
 
 /** What an agent reports about its own work. Its output and its result share these fields. */
 const ReportedWork = {

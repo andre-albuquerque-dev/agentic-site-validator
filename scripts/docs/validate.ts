@@ -7,7 +7,15 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, type Problem } from './checks.ts';
+import {
+  anchors,
+  checkAgents,
+  checkSkill,
+  checkVendoredSkill,
+  linkTargets,
+  scenarioIds,
+  type Problem,
+} from './checks.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path: string): string => readFileSync(join(root, path), 'utf8');
@@ -23,12 +31,11 @@ function markdownFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function checkSkills(skillNames: string[]): Problem[] {
-  return skillNames.flatMap((dir) => {
+function checkSkills(skillNames: string[], vendored: readonly string[]): Problem[] {
+  return [...skillNames, ...vendored].flatMap((dir) => {
     const path = `skills/${dir}/SKILL.md`;
-    return existsSync(join(root, path))
-      ? checkSkill(dir, read(path))
-      : [{ file: path, message: 'missing', level: 'error' as const }];
+    if (!existsSync(join(root, path))) return [{ file: path, message: 'missing', level: 'error' as const }];
+    return vendored.includes(dir) ? checkVendoredSkill(dir, read(path)) : checkSkill(dir, read(path));
   });
 }
 
@@ -54,7 +61,10 @@ function brokenLink(file: string, target: string): string | undefined {
 }
 
 /** Checks every internal link; collects external URLs with the first file that uses each. */
-function checkLinks(files: string[]): {
+function checkLinks(
+  files: string[],
+  vendored: readonly string[],
+): {
   problems: Problem[];
   internal: number;
   external: Map<string, string>;
@@ -70,7 +80,9 @@ function checkLinks(files: string[]): {
     if (target.startsWith('mailto:')) return;
     internal++;
     const broken = brokenLink(file, target);
-    if (broken) problems.push({ file: from, message: `broken link ${target} (${broken})`, level: 'error' });
+    // Vendored text stays as upstream wrote it (ADR-0006): its broken links are reported, not fixed.
+    const level = vendored.some((name) => from.startsWith(`skills/${name}/`)) ? 'warning' : 'error';
+    if (broken) problems.push({ file: from, message: `broken link ${target} (${broken})`, level });
   };
   for (const file of files) {
     const from = relative(root, file).replaceAll('\\', '/');
@@ -115,8 +127,12 @@ async function checkExternalUrls(external: Map<string, string>): Promise<Problem
   return problems;
 }
 
+// Vendored skills are upstream's (ADR-0006): the lock names them, and they follow the spec, not our style.
+const vendored = Object.keys(
+  (JSON.parse(read('skills/skills-lock.json')) as { skills: Record<string, unknown> }).skills,
+).sort();
 const skillNames = readdirSync(join(root, 'skills'), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
+  .filter((d) => d.isDirectory() && !vendored.includes(d.name))
   .map((d) => d.name)
   .sort();
 const agentFiles = readdirSync(join(root, 'agents'))
@@ -125,11 +141,11 @@ const agentFiles = readdirSync(join(root, 'agents'))
   .map((fileName) => ({ fileName, text: read(`agents/${fileName}`) }));
 const scenarios = scenarioIds(read('docs/SCENARIOS.md'));
 const files = markdownFiles(root);
-const links = checkLinks(files);
+const links = checkLinks(files, vendored);
 
 const problems = [
-  ...checkSkills(skillNames),
-  ...checkAgents(agentFiles, skillNames, scenarios),
+  ...checkSkills(skillNames, vendored),
+  ...checkAgents(agentFiles, skillNames, scenarios, vendored),
   ...links.problems,
   ...(checkExternal ? await checkExternalUrls(links.external) : []),
 ];
@@ -137,7 +153,7 @@ const problems = [
 const errors = problems.filter((p) => p.level === 'error');
 const warnings = problems.filter((p) => p.level === 'warning');
 console.log(
-  `${skillNames.length} skills, ${agentFiles.length} agent files, ${scenarios.size} scenarios, ` +
+  `${skillNames.length} project skills, ${vendored.length} vendored, ${agentFiles.length} agent files, ${scenarios.size} scenarios, ` +
     `${files.length} Markdown files, ${links.internal} internal links, ${links.external.size} external URLs` +
     (checkExternal ? ' (checked)' : ' (not checked)'),
 );

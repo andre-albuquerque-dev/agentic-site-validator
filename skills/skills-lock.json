@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "skills": {
+    "accessibility": {
+      "source": "https://github.com/addyosmani/web-quality-skills",
+      "path": "skills/accessibility",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "license": "MIT",
+      "sha256": "46f1cb365a13f6b2809afbd78dfe97a8d866aa0eca455eb4391841ef2d7cf6fe"
+    },
+    "best-practices": {
+      "source": "https://github.com/addyosmani/web-quality-skills",
+      "path": "skills/best-practices",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "license": "MIT",
+      "sha256": "0301c8efc11edfd2bad3e7d53fda59fdb580ef6873b4429351d834424c577bdd"
+    },
+    "core-web-vitals": {
+      "source": "https://github.com/addyosmani/web-quality-skills",
+      "path": "skills/core-web-vitals",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "license": "MIT",
+      "sha256": "3013fa68bf9e3e67f1f660309f05659f88790a5b63ef6be09636c7b8dc84965d"
+    },
+    "performance": {
+      "source": "https://github.com/addyosmani/web-quality-skills",
+      "path": "skills/performance",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "license": "MIT",
+      "sha256": "22aba76f62eb424e8f65e8f3ea595dedd0e515507afd2b39bfc39ff572381669"
+    },
+    "seo": {
+      "source": "https://github.com/addyosmani/web-quality-skills",
+      "path": "skills/seo",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "license": "MIT",
+      "sha256": "51d4e7b8df5bcf5f0ccc11ea9ac5188edf45408dbc89d4ac581b68d6fb67514e"
+    },
+    "web-quality-audit": {
+      "source": "https://github.com/addyosmani/web-quality-skills",
+      "path": "skills/web-quality-audit",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "license": "MIT",
+      "sha256": "86df610ad9509b2528e2d31870cde5d687676e2ae93b03f0eb515f1a95dfb6ff"
+    }
+  }
+}

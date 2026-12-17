@@ -1,0 +1,183 @@
+/**
+ * Asks Claude for one structured answer on behalf of one agent (ADR-0014, ADR-0028).
+ *
+ * The attempt policy, in order:
+ * - the budget must hold the estimated input plus the whole output limit, or the call is not sent;
+ * - a refusal ends the request: the caller keeps the deterministic finding;
+ * - a reply cut at the output limit is retried once with a limit 30% higher;
+ * - an answer that is not valid JSON for the schema is retried once on the same model,
+ *   then, after the second failure, once more on the role's escalation model if it has one.
+ * The caller never throws: every way a request can end is an outcome, so a Claude problem
+ * never fails a run.
+ */
+import { z } from 'zod';
+import type { CallEnd, TokenAccount } from './account.ts';
+import { isModel, type Model, type TokenUse } from './pricing.ts';
+import { effortFor, type ClaudeRole, type Effort } from './roles.ts';
+import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
+
+/** The beta that lets Opus 5.5 and Sonnet 5.5 hand a refused request to another model. */
+export const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+/** Haiku 5.5 has no server-side fallback. */
+const HAS_FALLBACK: ReadonlySet<Model> = new Set(['claude-opus-5-5', 'claude-sonnet-5-5']);
+export const TRUNCATION_GROWTH = 1.3;
+export const SCHEMA_FAILURES_BEFORE_ESCALATION = 2;
+/** A conservative estimate: English prose and JSON run near four characters per token. */
+export const CHARS_PER_TOKEN = 3;
+
+export interface ClaudeRequest<T> {
+  /** The lead's task (plan, consolidation, directive), which picks the effort. */
+  task?: string;
+  /** The stable prefix: shared instructions, agent definition, skill metadata. Cached. */
+  system: readonly string[];
+  /** The per-run part: evidence and the question. */
+  prompt: string;
+  schema: z.ZodType<T>;
+  /** Start on the escalation model, for a task the lead reruns after a help request. */
+  escalate?: boolean;
+}
+
+export type ClaudeOutcome<T> =
+  | { kind: 'answered'; value: T; model: string; escalated: boolean }
+  | { kind: 'refused'; category: string | null }
+  | { kind: 'budget' }
+  | { kind: 'truncated' }
+  | { kind: 'invalid'; reason: string }
+  | { kind: 'error'; reason: string };
+
+interface Attempt {
+  model: Model;
+  effort: Effort;
+  maxTokens: number;
+  escalated: boolean;
+  schemaFailures: number;
+  truncations: number;
+}
+
+export class ClaudeCaller {
+  readonly #send: SendMessage;
+  readonly #role: ClaudeRole;
+  readonly #account: TokenAccount;
+
+  constructor(send: SendMessage, role: ClaudeRole, account: TokenAccount) {
+    this.#send = send;
+    this.#role = role;
+    this.#account = account;
+  }
+
+  async ask<T>(request: ClaudeRequest<T>): Promise<ClaudeOutcome<T>> {
+    let attempt = this.#first(request);
+    for (;;) {
+      if (!this.#account.canAfford(estimateInput(request) + attempt.maxTokens)) return { kind: 'budget' };
+      const reply = await this.#sendOnce(request, attempt);
+      if ('kind' in reply) return reply;
+      const next = this.#judge(reply, request.schema, attempt);
+      if ('kind' in next) return next;
+      attempt = next;
+    }
+  }
+
+  #first(request: ClaudeRequest<unknown>): Attempt {
+    const { escalation } = this.#role;
+    const escalate = request.escalate === true && escalation !== undefined;
+    return {
+      model: escalate ? escalation.model : this.#role.model,
+      effort: escalate ? escalation.effort : effortFor(this.#role, request.task),
+      maxTokens: this.#role.maxOutputTokens,
+      escalated: escalate,
+      schemaFailures: 0,
+      truncations: 0,
+    };
+  }
+
+  async #sendOnce(
+    request: ClaudeRequest<unknown>,
+    attempt: Attempt,
+  ): Promise<ClaudeReply | ClaudeOutcome<never>> {
+    try {
+      return await this.#send(paramsFor(request, attempt));
+    } catch (e) {
+      return { kind: 'error', reason: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  /** Records the reply and decides: an outcome, or the next attempt. */
+  #judge<T>(reply: ClaudeReply, schema: z.ZodType<T>, attempt: Attempt): ClaudeOutcome<T> | Attempt {
+    const answered = isModel(reply.model) ? reply.model : attempt.model;
+    const record = (end: CallEnd) => {
+      this.#account.record(answered, usageOf(reply), end);
+    };
+    if (reply.stop_reason === 'refusal') {
+      record('refused');
+      return { kind: 'refused', category: reply.stop_details?.category ?? null };
+    }
+    record(attempt.escalated ? 'escalated' : 'other');
+    if (reply.stop_reason === 'max_tokens') {
+      if (attempt.truncations > 0) return { kind: 'truncated' };
+      return { ...attempt, truncations: 1, maxTokens: Math.ceil(attempt.maxTokens * TRUNCATION_GROWTH) };
+    }
+    const parsed = parseAnswer(reply, schema);
+    if (parsed.ok)
+      return { kind: 'answered', value: parsed.value, model: answered, escalated: attempt.escalated };
+    return this.#afterSchemaFailure(attempt, parsed.reason);
+  }
+
+  #afterSchemaFailure(attempt: Attempt, reason: string): ClaudeOutcome<never> | Attempt {
+    const failures = attempt.schemaFailures + 1;
+    if (failures < SCHEMA_FAILURES_BEFORE_ESCALATION) return { ...attempt, schemaFailures: failures };
+    const { escalation } = this.#role;
+    if (attempt.escalated || !escalation) return { kind: 'invalid', reason };
+    return { ...attempt, ...escalation, escalated: true, schemaFailures: 0, truncations: 0 };
+  }
+}
+
+/** The request: adaptive thinking, explicit effort, a JSON schema, and the stable prefix cached. */
+export function paramsFor(request: ClaudeRequest<unknown>, attempt: Attempt): MessageParams {
+  const last = request.system.length - 1;
+  return {
+    model: attempt.model,
+    max_tokens: attempt.maxTokens,
+    thinking: { type: 'adaptive' },
+    output_config: {
+      effort: attempt.effort,
+      format: { type: 'json_schema', schema: z.toJSONSchema(request.schema) },
+    },
+    system: request.system.map((text, i) => ({
+      type: 'text' as const,
+      text,
+      ...(i === last ? { cache_control: { type: 'ephemeral' as const } } : {}),
+    })),
+    messages: [{ role: 'user', content: request.prompt }],
+    ...(HAS_FALLBACK.has(attempt.model) ? { betas: [FALLBACK_BETA], fallbacks: 'default' as const } : {}),
+  };
+}
+
+export const estimateInput = (request: ClaudeRequest<unknown>): number =>
+  Math.ceil([...request.system, request.prompt].join('').length / CHARS_PER_TOKEN);
+
+const usageOf = ({ usage }: ClaudeReply): TokenUse => ({
+  inputTokens: usage.input_tokens,
+  outputTokens: usage.output_tokens,
+  cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+  cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+});
+
+type Parsed<T> = { ok: true; value: T } | { ok: false; reason: string };
+
+/** The reply's text as JSON validated by the schema. */
+export function parseAnswer<T>(reply: ClaudeReply, schema: z.ZodType<T>): Parsed<T> {
+  const text = reply.content
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text ?? '')
+    .join('');
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: 'the answer is not JSON' };
+  }
+  const result = schema.safeParse(json);
+  return result.success
+    ? { ok: true, value: result.data }
+    : { ok: false, reason: `the answer does not match the schema: ${z.prettifyError(result.error)}` };
+}
