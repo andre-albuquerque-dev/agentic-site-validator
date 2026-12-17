@@ -21,10 +21,10 @@ export interface ClaudeReply {
   };
 }
 
-export type SendMessage = (params: MessageParams) => Promise<ClaudeReply>;
+export type SendMessage = (params: MessageParams, options?: { signal?: AbortSignal }) => Promise<ClaudeReply>;
 
 /** Sends through the official SDK. Its own retries handle rate limits and server errors. */
 export const anthropicSend =
   (client: Anthropic): SendMessage =>
-  (params) =>
-    client.beta.messages.create(params);
+  (params, options) =>
+    client.beta.messages.create(params, options);

@@ -5,6 +5,7 @@
  * result that says why, so one agent never breaks the run.
  */
 import type { CaptureReader } from '../capture/captures.ts';
+import type { Explain } from '../claude/explain.ts';
 import type { LoadTest } from '../capture/load.ts';
 import { checkById } from '../checks/catalog.ts';
 import { fingerprint } from '../checks/fingerprint.ts';
@@ -125,6 +126,8 @@ export interface RunContext {
   readonly random?: () => number;
   /** The confirmed load test on a local or verified target (ADR-0004); absent otherwise. */
   readonly loadTest?: LoadTest;
+  /** Claude's explanations of each agent's findings, when Claude is on (ADR-0029). */
+  readonly explain?: Explain;
 }
 
 /** How an agent ended: its own output, or a status and reason set by the runner. */
@@ -227,11 +230,29 @@ class AgentRun {
           shouldRetry: (error: unknown) => !(error instanceof ContractError),
         }),
       );
-      return this.#conclude(output);
+      return this.#conclude(await this.#explain(output));
     } catch (error) {
       if (this.#run.signal?.aborted) return this.#conclude({ status: 'inconclusive', reason: RUN_STOPPED });
       return this.#conclude(failureOutcome(error, this.#timeBudgets));
     }
+  }
+
+  /** Asks Claude to explain the findings; whatever happens, the output keeps them (ADR-0029). */
+  async #explain(output: AgentOutput): Promise<AgentOutput> {
+    const { explain, clock, signal } = this.#run;
+    if (!explain || output.findings.length === 0) return output;
+    const startedAt = clock.now();
+    let explained: Awaited<ReturnType<Explain>>;
+    try {
+      explained = await explain(this.#agent.id, output.findings, signal);
+    } catch (error) {
+      // A Claude problem never fails the agent: its findings stay as code wrote them.
+      this.#steps.record('claude.explain', 'failed', `not explained: ${errorMessage(error)}`, startedAt);
+      return output;
+    }
+    const all = explained.findings.every((f) => f.explanation === 'claude');
+    this.#steps.record('claude.explain', all ? 'passed' : 'inconclusive', explained.note, startedAt);
+    return compact({ ...output, findings: explained.findings, llm: explained.llm });
   }
 
   async #attempt(attempt: number, brief: AgentBrief): Promise<AgentOutput> {

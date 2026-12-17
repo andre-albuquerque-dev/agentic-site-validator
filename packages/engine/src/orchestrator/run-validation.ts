@@ -33,6 +33,10 @@ import {
 import type { AgentResult, Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import type { RunOptions, RunPlan } from '../schemas/messages.ts';
 import type { Report } from '../schemas/report.ts';
+import { createExplainer, type Explain } from '../claude/explain.ts';
+import { AGENTS_DIR, loadDefinitions, loadRoles } from '../claude/roles.ts';
+import type { SendMessage } from '../claude/transport.ts';
+import type { Redactor } from '../safety/redaction.ts';
 import { runAgent, type RunContext, type SpecialistAgent } from './agent-runner.ts';
 import { openLoadTest, withLoadTime, type ConfirmLoadTest, type LoadDependencies } from './load-gate.ts';
 import { budgetFor, createPlan } from './plan.ts';
@@ -69,6 +73,11 @@ export interface EngineDependencies {
   browserVersions?: () => Readonly<Record<string, string>>;
   /** The load test's generator, ownership fetch and lower limits; real ones by default (ADR-0004). */
   load?: LoadDependencies;
+  /**
+   * Sends requests to Claude (anthropicSend). Used only when the run's `claude`
+   * option is on; without it every check still runs (ADR-0002, ADR-0029).
+   */
+  claude?: SendMessage;
 }
 
 export interface RunRequest {
@@ -228,6 +237,11 @@ async function gateLoadTest(
 }
 
 /** Runs the plan's agents, which share one evidence board, guard and supervisor. */
+/** The run's explainer, from the agents' definitions in the repository. */
+function explainerFor(send: SendMessage, redactor: Redactor): Explain {
+  return createExplainer({ send, roles: loadRoles(AGENTS_DIR), ...loadDefinitions(AGENTS_DIR), redactor });
+}
+
 async function runAgents(
   run: RunState,
   deps: EngineDependencies,
@@ -254,6 +268,7 @@ async function runAgents(
     loadTest,
     backoff: deps.backoff,
     random: deps.random,
+    explain: run.options.claude && deps.claude ? explainerFor(deps.claude, run.bus.redactor) : undefined,
   });
   return dispatch(plan, guard, run.signal, (agentId) => {
     const agent = agents.get(agentId);

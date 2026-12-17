@@ -35,6 +35,8 @@ export interface ClaudeRequest<T> {
   schema: z.ZodType<T>;
   /** Start on the escalation model, for a task the lead reruns after a help request. */
   escalate?: boolean;
+  /** Stops the request when the run stops. */
+  signal?: AbortSignal;
 }
 
 export type ClaudeOutcome<T> =
@@ -68,6 +70,7 @@ export class ClaudeCaller {
   async ask<T>(request: ClaudeRequest<T>): Promise<ClaudeOutcome<T>> {
     let attempt = this.#first(request);
     for (;;) {
+      if (request.signal?.aborted) return { kind: 'error', reason: 'the run stopped' };
       if (!this.#account.canAfford(estimateInput(request) + attempt.maxTokens)) return { kind: 'budget' };
       const reply = await this.#sendOnce(request, attempt);
       if ('kind' in reply) return reply;
@@ -95,7 +98,8 @@ export class ClaudeCaller {
     attempt: Attempt,
   ): Promise<ClaudeReply | ClaudeOutcome<never>> {
     try {
-      return await this.#send(paramsFor(request, attempt));
+      const options = request.signal ? { signal: request.signal } : undefined;
+      return await this.#send(paramsFor(request, attempt), options);
     } catch (e) {
       return { kind: 'error', reason: e instanceof Error ? e.message : String(e) };
     }

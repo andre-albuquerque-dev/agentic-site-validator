@@ -101,15 +101,16 @@ const hits = (path: string) => site.hits.filter((h) => h.path.split('?')[0] === 
 
 describe('performance.load-test', { timeout: 60_000 }, () => {
   it('stops at the knee of a server whose latency grows with every visitor', async () => {
-    // At 30 connections the queue holds each request about 1.2 s: far past five times any baseline
-    // a loaded machine measures, so the knee does not depend on the machine's speed.
-    const result = await runLoad('/api/queue?ms=40', { steps: [1, 30], stepMs: 1_500 });
+    // At 60 connections the queue holds each request about 2.4 s: five times a baseline would
+    // need the one-connection request to take 480 ms, which even a machine busy with the whole
+    // suite does not reach (at 30 connections, 1.2 s, it did once).
+    const result = await runLoad('/api/queue?ms=40', { steps: [1, 60], stepMs: 3_000 });
 
     expect(capacity(result)).toMatchObject({ status: 'review', device: 'load' });
-    expect(result.metrics['performance.load.knee-connections']).toBe(30);
+    expect(result.metrics['performance.load.knee-connections']).toBe(60);
     expect(result.findings).toEqual([
       expect.objectContaining({
-        title: 'The server degrades at 30 concurrent connections',
+        title: 'The server degrades at 60 concurrent connections',
         checkId: 'performance.load-capacity',
         confidence: 'possible',
       }),
