@@ -33,7 +33,7 @@ export const MAX_ERROR_FINDINGS = 5;
  * The browser's own messages about requests: a failed one belongs to the
  * network agent's request checks, an insecure one to `network.no-mixed-content`.
  */
-const NETWORK_MESSAGE = /^(?:Failed to load resource\b|Mixed Content:)/;
+export const NETWORK_MESSAGE = /^(?:Failed to load resource\b|Mixed Content:)/;
 
 /**
  * Hydration mismatches as React, Vue, Nuxt, Svelte and Angular report them, in

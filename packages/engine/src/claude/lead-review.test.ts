@@ -54,7 +54,7 @@ const vendored = new Set([
 ]);
 const context = { catalog, vendored, pageTexts: textsIn(profile) };
 
-const empty: LeadSuggestions = { promote: [], skills: [], drafts: [] };
+const empty: LeadSuggestions = { promote: [], skills: [], drafts: [], journeys: [] };
 const plan = (): RunPlan => {
   const p = createPlan(['visual', 'dom', 'network'], profile);
   return {

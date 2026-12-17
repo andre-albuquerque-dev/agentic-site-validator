@@ -321,8 +321,15 @@ function leadReviewFor(send: SendMessage, vendored: ReadonlySet<string>, redacto
 }
 
 /** The run's explainer, from the agents' definitions in the repository. */
-function explainerFor(send: SendMessage, redactor: Redactor): Explain {
-  return createExplainer({ send, roles: loadRoles(AGENTS_DIR), ...loadDefinitions(AGENTS_DIR), redactor });
+function explainerFor(send: SendMessage, redactor: Redactor, plan: RunPlan): Explain {
+  const drafts = new Map((plan.drafts ?? []).map((d) => [d.name, d]));
+  return createExplainer({
+    send,
+    roles: loadRoles(AGENTS_DIR),
+    ...loadDefinitions(AGENTS_DIR),
+    redactor,
+    skills: { library: new SkillLibrary(SKILLS_DIR), drafts },
+  });
 }
 
 async function runAgents(
@@ -351,7 +358,8 @@ async function runAgents(
     loadTest,
     backoff: deps.backoff,
     random: deps.random,
-    explain: run.options.claude && deps.claude ? explainerFor(deps.claude, run.bus.redactor) : undefined,
+    explain:
+      run.options.claude && deps.claude ? explainerFor(deps.claude, run.bus.redactor, plan) : undefined,
   });
   return dispatch(plan, guard, run.signal, (agentId) => {
     const agent = agents.get(agentId);

@@ -12,7 +12,18 @@ export interface ClaudeReply {
   model: string;
   stop_reason: string | null;
   stop_details?: { category: string | null } | null;
-  content: readonly { type: string; text?: string }[];
+  content: readonly {
+    type: string;
+    text?: string | null;
+    /** Thinking blocks, which go back unchanged between tool calls. */
+    thinking?: string | null;
+    signature?: string | null;
+    data?: string | null;
+    /** Tool calls. */
+    id?: string | null;
+    name?: string | null;
+    input?: unknown;
+  }[];
   usage: {
     input_tokens: number;
     output_tokens: number;

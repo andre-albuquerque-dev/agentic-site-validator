@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product details</title>
+  </head>
+  <body>
+    <main>
+      <h1>Trail shoe</h1>
+      <!-- The defect only a sequence reaches: the Specs tab exists after the accordion opens, and it throws. -->
+      <button id="details" type="button" aria-expanded="false" aria-controls="panel">Product details</button>
+      <section id="panel" hidden>
+        <div role="tablist">
+          <button role="tab" id="specs" type="button" aria-selected="false">Specs</button>
+          <button role="tab" id="reviews" type="button" aria-selected="true">Reviews</button>
+        </div>
+        <p id="tab-body">Four reviews.</p>
+      </section>
+      <!-- The executor refuses it, whatever a journey asks. -->
+      <button id="buy" type="button">Buy now</button>
+      <output id="status"></output>
+    </main>
+    <script>
+      const panel = document.getElementById('panel');
+      const body = document.getElementById('tab-body');
+      document.getElementById('details').onclick = (event) => {
+        panel.hidden = !panel.hidden;
+        event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
+      };
+      document.getElementById('reviews').onclick = () => (body.textContent = 'Four reviews.');
+      document.getElementById('specs').onclick = () => {
+        const specs = undefined;
+        body.textContent = specs.weight;
+      };
+      document.getElementById('buy').onclick = () =>
+        (document.getElementById('status').textContent = 'bought');
+    </script>
+  </body>
+</html>

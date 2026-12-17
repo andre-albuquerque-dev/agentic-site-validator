@@ -12,6 +12,7 @@ import {
   analyzeThirdPartyErrors,
   consoleErrors,
 } from '../analyzers/console-errors.ts';
+import { proposedJourneys } from './console-journeys.ts';
 import type { AgentContext, SpecialistAgent } from '../orchestrator/agent-runner.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import type { AgentOutput, Finding, ScenarioRef } from '../schemas/contract.ts';
@@ -58,6 +59,11 @@ export const consoleAgent: SpecialistAgent = {
     const scenariosRun: string[] = [];
     const scenariosSkipped: ScenarioRef[] = [];
     for (const { id } of scenarios) {
+      if (id === 'console.proposed-journeys') {
+        findings.push(...(await proposedJourneys(ctx)));
+        scenariosRun.push(id);
+        continue;
+      }
       const plan = byScenario[id];
       if (!plan) {
         scenariosSkipped.push({ id, reason: 'this version of the console agent does not run it' });

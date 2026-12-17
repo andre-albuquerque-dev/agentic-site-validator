@@ -137,6 +137,10 @@ export const CATALOG: readonly ScenarioDefinition[] = [
   S('dom.search', 'search', anyFeature('search field', 'search')),
   S('console.core', 'passive'),
   S('console.interaction-smoke', 'interactive', interactiveOrSearch),
+  // The lead adds it, with the journeys it composed, when Claude is on (ADR-0031).
+  S('console.proposed-journeys', 'interactive', () =>
+    no('it runs only the journeys the lead composes with Claude'),
+  ),
   S('console.hydration', 'passive', hydration),
   S('console.third-party', 'passive', anyFeature('third-party requests', 'third-party-requests')),
   S('network.core', 'passive'),

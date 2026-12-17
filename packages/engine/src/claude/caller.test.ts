@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { TokenAccount } from './account.ts';
-import { ClaudeCaller, estimateInput, FALLBACK_BETA, outputFormat, type ClaudeRequest } from './caller.ts';
+import {
+  ClaudeCaller,
+  estimateInput,
+  FALLBACK_BETA,
+  outputFormat,
+  type ClaudeRequest,
+  MAX_TOOL_ROUNDS,
+} from './caller.ts';
+import type { ClaudeTool } from './tools.ts';
 import type { ClaudeRole } from './roles.ts';
 import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
 
@@ -207,5 +215,85 @@ describe('outputFormat', () => {
     expect(json).toContain('maxLength: 600');
     expect(json).toContain('"additionalProperties":false');
     expect(schema.safeParse({ items: [{ text: 'x'.repeat(601) }] }).success).toBe(false);
+  });
+});
+
+describe('tool calls (ADR-0031)', () => {
+  const echo: ClaudeTool = {
+    name: 'load_skill',
+    description: 'Loads a skill.',
+    input: z.strictObject({ name: z.string() }),
+    run: (input) => `body of ${(input as { name: string }).name}`,
+  };
+  const toolUse = (id: string, input: unknown, name = 'load_skill'): ClaudeReply => ({
+    model: 'claude-haiku-5-5',
+    stop_reason: 'tool_use',
+    content: [
+      { type: 'thinking', thinking: 'I need the skill.', signature: 'sig-1' },
+      { type: 'tool_use', id, name, input },
+    ],
+    usage: { input_tokens: 100, output_tokens: 20 },
+  });
+  const withTools = { ...request, tools: [echo] };
+
+  it('runs the tool, sends thinking back unchanged with the result, then takes the answer', async () => {
+    const { send, caller, account } = setup([toolUse('t1', { name: 'seo' }), ok]);
+    expect(await caller.ask(withTools)).toMatchObject({ kind: 'answered' });
+    expect(sent(send, 0)).toMatchObject({
+      tools: [
+        { name: 'load_skill', strict: true, input_schema: { type: 'object', additionalProperties: false } },
+      ],
+    });
+    expect(sent(send, 0)).not.toHaveProperty('tool_choice');
+    expect(sent(send, 1).messages).toEqual([
+      { role: 'user', content: 'explain the finding' },
+      {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: 'I need the skill.', signature: 'sig-1' },
+          { type: 'tool_use', id: 't1', name: 'load_skill', input: { name: 'seo' } },
+        ],
+      },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'body of seo' }] },
+    ]);
+    expect(account.usage()?.calls).toBe(2);
+  });
+
+  it('answers errors to bad calls, and makes the last round answer without tools', async () => {
+    const { send, caller } = setup([toolUse('t1', { other: 1 }), toolUse('t2', {}, 'rm_rf'), ok]);
+    await caller.ask(withTools);
+    expect(sent(send, 1).messages[2]).toEqual({
+      role: 'user',
+      content: [
+        {
+          type: 'tool_result',
+          tool_use_id: 't1',
+          content: 'the input does not match the schema',
+          is_error: true,
+        },
+      ],
+    });
+    expect(sent(send, 2).messages[4]).toEqual({
+      role: 'user',
+      content: [{ type: 'tool_result', tool_use_id: 't2', content: 'no tool named rm_rf', is_error: true }],
+    });
+    expect(sent(send, 2)).toMatchObject({ tool_choice: { type: 'none' } });
+    expect(send).toHaveBeenCalledTimes(MAX_TOOL_ROUNDS + 1);
+  });
+
+  it('turns a tool that throws into an error result, never a crash', async () => {
+    const failing: ClaudeTool = { ...echo, run: () => Promise.reject(new Error('no such skill')) };
+    const { send, caller } = setup([toolUse('t1', { name: 'x' }), ok]);
+    expect((await caller.ask({ ...request, tools: [failing] })).kind).toBe('answered');
+    expect(sent(send, 1).messages[2]).toMatchObject({
+      content: [{ content: 'no such skill', is_error: true }],
+    });
+  });
+
+  it('counts the tool results against the budget before the next call', async () => {
+    const big: ClaudeTool = { ...echo, run: () => 'x'.repeat(60_000) };
+    const { send, caller } = setup([toolUse('t1', { name: 'seo' }), ok]);
+    expect(await caller.ask({ ...request, tools: [big] })).toEqual({ kind: 'budget' });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

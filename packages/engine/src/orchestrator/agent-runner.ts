@@ -32,6 +32,7 @@ import {
   type ResultStatus,
   type ScenarioRef,
   type SiteProfile,
+  type SkillRef,
   type SpecialistId,
 } from '../schemas/contract.ts';
 import { briefFor, budgetFor } from './plan.ts';
@@ -205,6 +206,7 @@ class AgentRun {
       brief: briefFor(this.#agent.id, this.#budget, profile, {
         scenarios: this.#plannedScenarios(),
         skills: this.#planned()?.skills ?? [],
+        journeys: this.#planned()?.journeys ?? [],
       }),
     }).payload.brief;
 
@@ -237,7 +239,7 @@ class AgentRun {
           shouldRetry: (error: unknown) => !(error instanceof ContractError),
         }),
       );
-      return this.#conclude(await this.#explain(output));
+      return this.#conclude(await this.#explain(output, brief.skills));
     } catch (error) {
       if (this.#run.signal?.aborted) return this.#conclude({ status: 'inconclusive', reason: RUN_STOPPED });
       return this.#conclude(failureOutcome(error, this.#timeBudgets));
@@ -245,13 +247,13 @@ class AgentRun {
   }
 
   /** Asks Claude to explain the findings; whatever happens, the output keeps them (ADR-0029). */
-  async #explain(output: AgentOutput): Promise<AgentOutput> {
+  async #explain(output: AgentOutput, skills: readonly SkillRef[]): Promise<AgentOutput> {
     const { explain, clock, signal } = this.#run;
     if (!explain || output.findings.length === 0) return output;
     const startedAt = clock.now();
     let explained: Awaited<ReturnType<Explain>>;
     try {
-      explained = await explain(this.#agent.id, output.findings, signal);
+      explained = await explain(this.#agent.id, output.findings, signal, skills);
     } catch (error) {
       // A Claude problem never fails the agent: its findings stay as code wrote them.
       this.#steps.record('claude.explain', 'failed', `not explained: ${errorMessage(error)}`, startedAt);

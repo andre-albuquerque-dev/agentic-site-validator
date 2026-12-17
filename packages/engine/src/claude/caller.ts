@@ -10,11 +10,13 @@
  * The caller never throws: every way a request can end is an outcome, so a Claude problem
  * never fails a run.
  */
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { CallEnd, TokenAccount } from './account.ts';
 import { isModel, type Model, type TokenUse } from './pricing.ts';
 import { effortFor, type ClaudeRole, type Effort } from './roles.ts';
+import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import { outputFormat } from './output-format.ts';
+import { assistantTurn, runTools, toolParams, type ClaudeTool } from './tools.ts';
 import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
 
 /** The beta that lets Opus 5.5 and Sonnet 5.5 hand a refused request to another model. */
@@ -38,7 +40,12 @@ export interface ClaudeRequest<T> {
   escalate?: boolean;
   /** Stops the request when the run stops. */
   signal?: AbortSignal;
+  /** Tools Claude may call before it answers (ADR-0031); each round trip is one more call. */
+  tools?: readonly ClaudeTool[];
 }
+
+/** Rounds of tool calls in one attempt; the next call must answer. */
+export const MAX_TOOL_ROUNDS = 2;
 
 export type ClaudeOutcome<T> =
   | { kind: 'answered'; value: T; model: string; escalated: boolean }
@@ -71,14 +78,38 @@ export class ClaudeCaller {
   async ask<T>(request: ClaudeRequest<T>): Promise<ClaudeOutcome<T>> {
     let attempt = this.#first(request);
     for (;;) {
-      if (request.signal?.aborted) return { kind: 'error', reason: 'the run stopped' };
-      if (!this.#account.canAfford(estimateInput(request) + attempt.maxTokens)) return { kind: 'budget' };
-      const reply = await this.#sendOnce(request, attempt);
-      if ('kind' in reply) return reply;
-      const next = this.#judge(reply, request.schema, attempt);
+      const next = await this.#converse(request, attempt);
       if ('kind' in next) return next;
       attempt = next;
     }
+  }
+
+  /** One attempt: the question, then at most MAX_TOOL_ROUNDS rounds of tool calls before the answer. */
+  async #converse<T>(request: ClaudeRequest<T>, attempt: Attempt): Promise<ClaudeOutcome<T> | Attempt> {
+    const turns: BetaMessageParam[] = [{ role: 'user', content: request.prompt }];
+    for (let round = 0; ; round++) {
+      if (request.signal?.aborted) return { kind: 'error', reason: 'the run stopped' };
+      if (!this.#account.canAfford(estimateInput(request, turns) + attempt.maxTokens))
+        return { kind: 'budget' };
+      const lastRound = round >= MAX_TOOL_ROUNDS;
+      const reply = await this.#sendOnce(request, paramsFor(request, attempt, turns, lastRound));
+      if ('kind' in reply) return reply;
+      if (reply.stop_reason !== 'tool_use' || !request.tools || lastRound)
+        return this.#judge(reply, request.schema, attempt);
+      this.#account.record(
+        this.#answered(reply, attempt),
+        usageOf(reply),
+        attempt.escalated ? 'escalated' : 'other',
+      );
+      turns.push(
+        { role: 'assistant', content: assistantTurn(reply.content) },
+        { role: 'user', content: await runTools(request.tools, reply.content) },
+      );
+    }
+  }
+
+  #answered(reply: ClaudeReply, attempt: Attempt): Model {
+    return isModel(reply.model) ? reply.model : attempt.model;
   }
 
   #first(request: ClaudeRequest<unknown>): Attempt {
@@ -96,11 +127,11 @@ export class ClaudeCaller {
 
   async #sendOnce(
     request: ClaudeRequest<unknown>,
-    attempt: Attempt,
+    params: MessageParams,
   ): Promise<ClaudeReply | ClaudeOutcome<never>> {
     try {
       const options = request.signal ? { signal: request.signal } : undefined;
-      return await this.#send(paramsFor(request, attempt), options);
+      return await this.#send(params, options);
     } catch (e) {
       return { kind: 'error', reason: e instanceof Error ? e.message : String(e) };
     }
@@ -108,7 +139,7 @@ export class ClaudeCaller {
 
   /** Records the reply and decides: an outcome, or the next attempt. */
   #judge<T>(reply: ClaudeReply, schema: z.ZodType<T>, attempt: Attempt): ClaudeOutcome<T> | Attempt {
-    const answered = isModel(reply.model) ? reply.model : attempt.model;
+    const answered = this.#answered(reply, attempt);
     const record = (end: CallEnd) => {
       this.#account.record(answered, usageOf(reply), end);
     };
@@ -137,7 +168,12 @@ export class ClaudeCaller {
 }
 
 /** The request: adaptive thinking, explicit effort, a JSON schema, and the stable prefix cached. */
-export function paramsFor(request: ClaudeRequest<unknown>, attempt: Attempt): MessageParams {
+export function paramsFor(
+  request: ClaudeRequest<unknown>,
+  attempt: Attempt,
+  turns: BetaMessageParam[] = [{ role: 'user', content: request.prompt }],
+  lastRound = false,
+): MessageParams {
   const last = request.system.length - 1;
   return {
     model: attempt.model,
@@ -152,23 +188,24 @@ export function paramsFor(request: ClaudeRequest<unknown>, attempt: Attempt): Me
       text,
       ...(i === last ? { cache_control: { type: 'ephemeral' as const } } : {}),
     })),
-    messages: [{ role: 'user', content: request.prompt }],
+    messages: turns,
+    ...(request.tools?.length
+      ? { tools: toolParams(request.tools), ...(lastRound ? { tool_choice: { type: 'none' as const } } : {}) }
+      : {}),
     ...(HAS_FALLBACK.has(attempt.model) ? { betas: [FALLBACK_BETA], fallbacks: 'default' as const } : {}),
   };
 }
 
-/**
- * The JSON schema the API accepts. Structured outputs reject string lengths,
- * numeric bounds and array sizes, so the SDK's transform drops them; our own Zod
- * validation still enforces them on the answer.
- */
-export function outputFormat(schema: z.ZodType): { type: 'json_schema'; schema: Record<string, unknown> } {
-  const { type, schema: json } = betaZodOutputFormat(schema);
-  return { type, schema: json };
-}
+export { outputFormat } from './output-format.ts';
 
-export const estimateInput = (request: ClaudeRequest<unknown>): number =>
-  Math.ceil([...request.system, request.prompt].join('').length / CHARS_PER_TOKEN);
+export const estimateInput = (
+  request: ClaudeRequest<unknown>,
+  turns: readonly BetaMessageParam[] = [],
+): number =>
+  Math.ceil(
+    ([...request.system, request.prompt].join('').length + JSON.stringify(turns.slice(1)).length - 2) /
+      CHARS_PER_TOKEN,
+  );
 
 const usageOf = ({ usage }: ClaudeReply): TokenUse => ({
   inputTokens: usage.input_tokens,

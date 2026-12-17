@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
-import type { AgentResult, Budget } from '../schemas/contract.ts';
+import type { AgentResult, Budget, Journey } from '../schemas/contract.ts';
 import { runOnPage } from '../testing/agent-harness.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
@@ -91,5 +91,50 @@ describe('the console agent', { timeout: 120_000 }, () => {
       scenariosRun: ['console.core'],
       scenariosSkipped: [{ id: 'dom.seo', reason: 'this version of the console agent does not run it' }],
     });
+  });
+});
+
+describe('the journeys the lead composed (ADR-0031)', { timeout: 120_000 }, () => {
+  const journey = (id: string, steps: Journey['steps']): Journey => ({ id, reason: 'test', steps });
+  const openThen = (tab: string): Journey['steps'] => [
+    { action: 'click', role: 'button', name: 'Product details' },
+    { action: 'click', role: 'tab', name: tab },
+  ];
+  const run = (journeys: Journey[]) =>
+    runOnPage({
+      pool,
+      agent: consoleAgent,
+      url: site.url('/journey.html'),
+      scenarios: ['console.proposed-journeys'],
+      journeys,
+    });
+
+  it('confirms the error only a sequence reaches, and attributes it to its step', async () => {
+    const result = await run([journey('journey.open-specs', openThen('Specs'))]);
+    const check = result.checks.find((c) => c.checkId === 'console.no-journey-errors');
+    expect(check?.status).toBe('failed');
+    expect(result.findings).toHaveLength(1);
+    const [finding] = result.findings;
+    expect(finding?.confidence).toBe('confirmed');
+    expect(finding?.title).toMatch(/^Uncaught exception in journey\.open-specs: TypeError/);
+    expect(finding?.description).toContain('step 2 (click the tab "Specs")');
+  });
+
+  it('passes a journey whose controls work, and never buys whatever a journey asks', async () => {
+    const result = await run([
+      journey('journey.open-reviews', openThen('Reviews')),
+      journey('journey.buy', [{ action: 'click', role: 'button', name: 'Buy now' }]),
+    ]);
+    expect(result.checks.find((c) => c.checkId === 'console.no-journey-errors')?.status).toBe('passed');
+    expect(result.findings).toEqual([]);
+  });
+
+  it('is inconclusive when no step could be done', async () => {
+    const result = await run([
+      journey('journey.buy', [{ action: 'click', role: 'button', name: 'Buy now' }]),
+    ]);
+    const check = result.checks.find((c) => c.checkId === 'console.no-journey-errors');
+    expect(check?.status).toBe('inconclusive');
+    expect(check?.reason).toContain('no step of the journeys could be done');
   });
 });

@@ -16,6 +16,7 @@ safety-classes: [passive, interactive]
 scenarios:
   - console.core
   - console.interaction-smoke
+  - console.proposed-journeys
   - console.hydration
   - console.third-party
 skills:
@@ -70,8 +71,9 @@ Surface every error and warning the page produces in the browser, separate real 
 1. Collect entries during the page load and the readiness ladder, then normalize and group them by message and source location.
 2. Confirm each group on a second load. An entry that appears on both loads is persistent; on one load only, it is intermittent and at most `likely`.
 3. In `console.interaction-smoke`, collect the entries that appear after the safe interactions and the search typing. Confirm an error caused by an interaction by replaying that interaction in a fresh context.
-4. Publish `console.error` observations, so `network` can link a CORS error to its request and `visual` can link visible error text to an exception.
-5. For each group, explain what it means, the likely cause and how to fix it, with an MDN or framework reference.
+4. In `console.proposed-journeys`, run each journey the lead composed on a fresh load, through the safe action executor, and attribute every error to the step that raised it. Run a journey that raised errors again on another load before calling them confirmed.
+5. Publish `console.error` observations, so `network` can link a CORS error to its request and `visual` can link visible error text to an exception.
+6. For each group, explain what it means, the likely cause and how to fix it, with an MDN or framework reference.
 
 ## Judgment rules
 
@@ -92,6 +94,7 @@ A noisy console is also a maintainability signal for the judge: report the total
 |---|---|---|
 | Errors on load | A = the page's own uncaught exceptions and console errors during the load | 0, the catalog's consistency oracle (`console.no-errors`) |
 | Errors after interactions | A = errors first seen after the safe actions | 0 (`console.no-interaction-errors`) |
+| Errors in journeys | A = distinct errors the lead's journeys raised | 0 (`console.no-journey-errors`) |
 | Hydration mismatches | A = errors and warnings that report a mismatch | 0, the frameworks' own documentation (`console.no-hydration-errors`) |
 | Third-party errors | A = errors from other sites' scripts | 0, or `review`: a heuristic (`console.third-party-errors`) |
 | Reproduction rate | A = errors seen again on the second load; B = errors seen on the first; X = A / B | Reported: 1.0 means every error persists, below it some come and go |

@@ -237,12 +237,51 @@ export const SiteProfile = z.strictObject({
 });
 export type SiteProfile = z.infer<typeof SiteProfile>;
 
+/** Roles a journey step may point at: interface controls, never links or form fields (ADR-0009, section 5). */
+export const JOURNEY_ROLES = [
+  'button',
+  'tab',
+  'menuitem',
+  'switch',
+  'checkbox',
+  'option',
+  'treeitem',
+] as const;
+const Target = { role: z.enum(JOURNEY_ROLES), name: z.string().min(1).max(80) };
+
+/** One step of a journey, from the safe action vocabulary (ADR-0009, section 5). Typing is not one of them. */
+export const JourneyStep = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('click'), ...Target }),
+  z.strictObject({ action: z.literal('hover'), ...Target }),
+  z.strictObject({ action: z.literal('scroll'), deltaY: z.int().min(-5000).max(5000) }),
+  z.strictObject({ action: z.literal('escape') }),
+  z.strictObject({ action: z.literal('resize'), width: z.int().min(320).max(1920) }),
+  z.strictObject({ action: z.literal('wait'), ms: z.int().min(100).max(3000) }),
+]);
+export type JourneyStep = z.infer<typeof JourneyStep>;
+
+/** Steps per journey: the interactions a scenario may have (ADR-0009, section 8). */
+export const MAX_JOURNEY_STEPS = 20;
+
+/** A journey the lead composed with Claude (ADR-0031): the console agent runs it and watches for errors. */
+export const Journey = z.strictObject({
+  id: z
+    .string()
+    .regex(/^journey\.[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(64),
+  reason: z.string().min(1).max(200),
+  steps: z.array(JourneyStep).min(1).max(MAX_JOURNEY_STEPS),
+});
+export type Journey = z.infer<typeof Journey>;
+
 export const AgentBrief = z.strictObject({
   agentId: SpecialistId,
   objective: NonEmpty,
   scenarios: z.array(ScenarioRef),
   techniques: z.array(z.string()),
   skills: z.array(SkillRef),
+  /** Journeys the lead composed for this agent, validated by code (ADR-0031). */
+  journeys: z.array(Journey).optional(),
   expectedOutput: NonEmpty,
   budget: Budget,
   profile: SiteProfile,

@@ -13,11 +13,12 @@
  */
 import { z } from 'zod';
 import { checkById } from '../checks/catalog.ts';
-import type { Finding, LlmUsage, Severity, SpecialistId } from '../schemas/contract.ts';
+import type { Finding, LlmUsage, Severity, SkillRef, SpecialistId } from '../schemas/contract.ts';
+import { skillList, skillTool, type SkillSource } from './skill-tool.ts';
 import { TEXT_LIMITS } from '../schemas/contract.ts';
 import type { Redactor } from '../safety/redaction.ts';
 import { TokenAccount } from './account.ts';
-import { ClaudeCaller, type ClaudeOutcome } from './caller.ts';
+import { ClaudeCaller, type ClaudeOutcome, type ClaudeRequest } from './caller.ts';
 import type { ClaudeRole } from './roles.ts';
 import type { SendMessage } from './transport.ts';
 
@@ -50,6 +51,8 @@ export type Explain = (
   agentId: SpecialistId,
   findings: readonly Finding[],
   signal?: AbortSignal,
+  /** The skills the agent was given for this run (ADR-0012), which Claude may load (ADR-0031). */
+  skills?: readonly SkillRef[],
 ) => Promise<Explained>;
 
 export interface ExplainerOptions {
@@ -60,6 +63,8 @@ export interface ExplainerOptions {
   /** Each agent's definition, without its frontmatter. */
   definitions: ReadonlyMap<string, string>;
   redactor: Redactor;
+  /** Where skill bodies come from; without it, no skill is offered. */
+  skills?: SkillSource;
 }
 
 const TASK = [
@@ -82,7 +87,7 @@ export function createExplainer(options: ExplainerOptions): Explain {
     return entry;
   };
 
-  return async (agentId, findings, signal) => {
+  return async (agentId, findings, signal, skills = []) => {
     const role = options.roles.get(agentId);
     const definition = options.definitions.get(agentId);
     if (findings.length === 0) return { findings: [...findings], note: 'no findings to explain' };
@@ -90,13 +95,32 @@ export function createExplainer(options: ExplainerOptions): Explain {
     const chosen = choose(findings);
     const { caller, account } = callerFor(role);
     const outcome = await caller.ask({
+      ...requestFor(
+        findings.filter((f) => chosen.has(f.id)),
+        skills,
+        options,
+      ),
       system: [options.shared, definition],
-      prompt: options.redactor.text(promptFor(findings.filter((f) => chosen.has(f.id)))),
-      schema: Explanations,
       ...(signal ? { signal } : {}),
     });
     const usage = account.usage();
     return { ...applyOutcome(findings, chosen, outcome), ...(usage ? { llm: usage } : {}) };
+  };
+}
+
+/** The prompt, and the load_skill tool when the agent has skills to offer. */
+function requestFor(
+  chosen: readonly Finding[],
+  skills: readonly SkillRef[],
+  { skills: source, redactor }: ExplainerOptions,
+): Pick<ClaudeRequest<Explanations>, 'prompt' | 'schema' | 'tools'> {
+  const prompt = promptFor(chosen);
+  if (!source || skills.length === 0) return { prompt: redactor.text(prompt), schema: Explanations };
+  return {
+    // The skill list depends on the page, so it follows the cached prefix.
+    prompt: redactor.text(`${prompt}\n\n<skills>\n${skillList(skills, source)}\n</skills>`),
+    schema: Explanations,
+    tools: [skillTool(skills, source)],
   };
 }
 
