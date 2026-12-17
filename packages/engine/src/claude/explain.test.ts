@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Redactor } from '../safety/redaction.ts';
-import type { Finding, Severity } from '../schemas/contract.ts';
+import type { Finding, Severity, SkillRef } from '../schemas/contract.ts';
 import { estimateInput } from './caller.ts';
 import { createExplainer, MAX_EXPLAINED, promptFor, type ExplainerOptions } from './explain.ts';
-import { AGENTS_DIR, loadDefinitions, loadRoles } from './roles.ts';
+import { AGENTS_DIR, loadDefinitions, loadRoles, SKILLS_DIR } from './roles.ts';
+import { skillTool } from './skill-tool.ts';
+import { SkillLibrary } from './skills.ts';
 import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
 
 const finding = (id: string, extra: Partial<Finding> = {}): Finding => ({
@@ -197,5 +199,52 @@ describe('createExplainer', () => {
     const result = await explain('dom', [finding('f1')]);
     expect(result).toEqual({ findings: [finding('f1')], note: 'no Claude role for dom' });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('skills as a tool (ADR-0031)', () => {
+  const library = new SkillLibrary(SKILLS_DIR);
+  const draft = {
+    name: 'draft-product-carousel',
+    agentId: 'dom' as const,
+    reason: 'carousels',
+    text: '---\nname: draft-product-carousel\ndescription: "Judges carousels. Use when a page rotates offers."\n---\n\n# Carousels\n\nCheck the arrows.\n',
+  };
+  const source = { library, drafts: new Map([[draft.name, draft]]) };
+  const skills: SkillRef[] = [
+    { name: 'privacy-guard', source: 'project', reason: 'always' },
+    { name: 'accessibility', source: 'vendored', reason: 'always' },
+    { name: draft.name, source: 'drafted', reason: 'drafted' },
+  ];
+  const tool = skillTool(skills, source);
+
+  it('lists the agent skills after the cached prefix and offers load_skill', async () => {
+    const { send, explain } = setup([answer(['f1'])], { skills: source });
+    await explain('dom', [finding('f1')], undefined, skills);
+    const params = sent(send);
+    expect(params.tools?.map((t) => ('name' in t ? t.name : ''))).toEqual(['load_skill']);
+    const prompt = params.messages[0]?.content;
+    expect(prompt).toMatch(
+      /<skills>\n- privacy-guard: .+\n- accessibility: Audit and improve web accessibility/,
+    );
+    expect(prompt).toContain('- draft-product-carousel: Judges carousels. Use when a page rotates offers.');
+    expect(JSON.stringify(params.system)).not.toContain('<skills>');
+  });
+
+  it('offers no tool when the agent has no skills or there is no source', async () => {
+    const { send, explain } = setup([answer(['f1'])]);
+    await explain('dom', [finding('f1')], undefined, skills);
+    expect(sent(send)).not.toHaveProperty('tools');
+  });
+
+  it('serves a body, a reference and a draft, and nothing outside the agent skills', async () => {
+    expect(await tool.run({ name: 'accessibility' })).toMatch(/^# Accessibility/);
+    expect(await tool.run({ name: 'accessibility', reference: 'references/WCAG.md' })).not.toHaveLength(0);
+    expect(await tool.run({ name: draft.name })).toBe('# Carousels\n\nCheck the arrows.');
+    expect(() => tool.run({ name: 'seo' })).toThrow('"seo" is not one of your skills');
+    expect(() => tool.run({ name: 'accessibility', reference: '../seo/SKILL.md' })).toThrow(
+      'not a reference file',
+    );
+    expect(() => tool.run({ name: draft.name, reference: 'references/X.md' })).toThrow('no reference files');
   });
 });
