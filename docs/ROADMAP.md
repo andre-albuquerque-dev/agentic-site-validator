@@ -16,8 +16,8 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 6 | `visual` and `responsive` agents | Done |
 | 7 | `dom` agent | Done |
 | 8 | `performance` agent | Done |
-| 9 | Optional Claude layer and skills | In progress |
-| 10 | `judge` agent | Planned |
+| 9 | Optional Claude layer and skills | Done |
+| 10 | `judge` agent | Done |
 | 11 | Server, UI and report | Planned |
 | 12 | One-command start and v1.0.0 | Planned |
 
