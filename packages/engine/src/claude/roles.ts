@@ -4,6 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { MODELS } from './pricing.ts';
@@ -63,6 +64,21 @@ export function loadRoles(agentsDir: string): Map<string, ClaudeRole> {
   }
   return roles;
 }
+
+/** A definition's text without its frontmatter: what goes in the prompt. */
+export const bodyOf = (text: string): string => text.replace(FRONTMATTER, '').trim();
+
+/** agents/shared.md and each agent's definition, as prompt text. */
+export function loadDefinitions(agentsDir: string): { shared: string; definitions: Map<string, string> } {
+  const definitions = new Map<string, string>();
+  for (const role of loadRoles(agentsDir).keys()) {
+    definitions.set(role, bodyOf(readFileSync(join(agentsDir, `${role}.md`), 'utf8')));
+  }
+  return { shared: bodyOf(readFileSync(join(agentsDir, 'shared.md'), 'utf8')), definitions };
+}
+
+/** The repository's agents folder, from src/claude or dist/claude alike. */
+export const AGENTS_DIR = fileURLToPath(new URL('../../../../agents', import.meta.url));
 
 /** The effort for a task: the role's per-task value, else its default. */
 export const effortFor = (role: ClaudeRole, task?: string): Effort =>

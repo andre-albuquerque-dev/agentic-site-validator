@@ -16,7 +16,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 6 | `visual` and `responsive` agents | Done |
 | 7 | `dom` agent | Done |
 | 8 | `performance` agent | Done |
-| 9 | Optional Claude layer and skills | In progress (9a) |
+| 9 | Optional Claude layer and skills | In progress |
 | 10 | `judge` agent | Planned |
 | 11 | Server, UI and report | Planned |
 | 12 | One-command start and v1.0.0 | Planned |
@@ -180,8 +180,8 @@ Delivered in three pull requests:
 Built in four pull requests:
 
 - **9a, base:** the Claude caller with its attempt policy, budget accounting and cost per agent, roles read from `agents/`, the skills loader, and the six vendored skills with their lock ([ADR-0028](adr/0028-claude-client-attempt-policy.md)).
-- **9b, specialists:** each specialist explains its findings in one batched call, with references from the catalog, a privacy test on every prompt, and "not explained (budget)" when the budget runs out.
-- **9c, lead:** scenario proposals validated like the catalog's, skill drafting with quarantine and promotion, and prompt-injection tests on fixture pages.
+- **9b, specialists:** each specialist explains its findings in one batched call, with references from the catalog, a privacy test on every prompt, and "not explained (budget)" when the budget runs out ([ADR-0029](adr/0029-specialists-explain-findings.md)).
+- **9c, lead:** scenario proposals validated like the catalog's, skill drafting with quarantine and promotion, skills loaded as a tool, and prompt-injection tests on fixture pages.
 - **9d, evaluations:** on-demand evaluations with credentials, Haiku 5.5 against Opus 5.5 at low effort, and calibration of budgets and of the token estimate.
 
 **Accepted when:** every test still passes without credentials, the lock check runs in CI, scenarios proposed by Claude pass the same validation as catalog scenarios and an unsafe proposal is rejected (tested), a draft skill with forbidden instructions is rejected and instructions injected in a fixture page never reach a draft (tested), synthetic personal data never appears in a report, prompt or draft (tested), with credentials the on-demand evaluations meet their thresholds on the fixture site, and an evaluation compares specialists on Haiku 5.5 against Opus 5.5 at low effort to confirm or change the default model.

@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import type { ClaudeReply, SendMessage } from '../claude/transport.ts';
 import { fingerprint } from '../checks/fingerprint.ts';
 import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
@@ -918,5 +919,82 @@ describe('the load test gate (ADR-0004)', () => {
     const report = await runValidation({ url: 'shop.example', confirmLoadTest: confirm }, deps());
     expect(confirm).not.toHaveBeenCalled();
     expect(leadSteps(report)).toEqual([]);
+  });
+});
+
+describe('Claude explanations (ADR-0029)', () => {
+  const explained = (ids: readonly string[]): ClaudeReply => ({
+    model: 'claude-haiku-5-5',
+    stop_reason: 'end_turn',
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          explanations: ids.map((id) => ({
+            id,
+            description: 'Visitors see a broken hero image on every device.',
+            recommendation: 'Restore /hero.png or update the img src.',
+          })),
+        }),
+      },
+    ],
+    usage: { input_tokens: 200, output_tokens: 80 },
+  });
+  const withFinding = () => [
+    stub('network', () =>
+      Promise.resolve({ ...clean(), status: 'issues', findings: [finding('network', 'n1')] }),
+    ),
+  ];
+
+  it('never calls Claude when the run has it off, even with a client', async () => {
+    const send = vi.fn<SendMessage>();
+    const report = await runValidation(
+      { url: 'shop.example' },
+      deps({ agents: withFinding(), claude: send }),
+    );
+    expect(send).not.toHaveBeenCalled();
+    expect(agentResult(report, 'network')?.findings[0]).not.toHaveProperty('explanation');
+    expect(agentResult(report, 'network')).not.toHaveProperty('llm');
+  });
+
+  it('explains each agent findings in one call and reports the tokens and cost', async () => {
+    const send = vi.fn<SendMessage>().mockResolvedValue(explained(['n1']));
+    const report = await runValidation(
+      { url: 'shop.example', options: { claude: true } },
+      deps({ agents: [...withFinding(), stub('console')], claude: send }),
+    );
+    expect(Report.parse(report)).toEqual(report);
+    // The clean console agent costs nothing.
+    expect(send).toHaveBeenCalledTimes(1);
+    const network = agentResult(report, 'network');
+    expect(network?.findings[0]).toMatchObject({
+      explanation: 'claude',
+      title: 'Hero image is missing',
+      severity: 'major',
+    });
+    expect(network?.llm).toMatchObject({ calls: 1, inputTokens: 200, outputTokens: 80 });
+    expect(network?.steps.map((s) => [s.name, s.status, s.note])).toContainEqual([
+      'claude.explain',
+      'passed',
+      '1 of 1 findings explained',
+    ]);
+    expect(agentResult(report, 'console')).not.toHaveProperty('llm');
+  });
+
+  it('keeps the findings when Claude is unreachable', async () => {
+    const send = vi.fn<SendMessage>().mockRejectedValue(new Error('connection refused'));
+    const report = await runValidation(
+      { url: 'shop.example', options: { claude: true } },
+      deps({ agents: withFinding(), claude: send }),
+    );
+    const network = agentResult(report, 'network');
+    expect(network?.status).toBe('issues');
+    expect(network?.findings[0]).toMatchObject({
+      description: 'The hero image request fails.',
+      explanation: 'failed',
+    });
+    expect(network?.steps.find((s) => s.name === 'claude.explain')?.note).toBe(
+      'not explained: connection refused',
+    );
   });
 });

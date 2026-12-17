@@ -84,6 +84,11 @@ export const Finding = z.strictObject({
   /** The check this finding explains (ADR-0019); absent for exploration, follow-ups and Claude. */
   checkId: z.string().optional(),
   devices: z.array(z.string()).optional(),
+  /**
+   * With Claude on (ADR-0029): `claude` when Claude rewrote the description and
+   * recommendation; otherwise why the text stayed as code wrote it.
+   */
+  explanation: z.enum(['claude', 'budget', 'refused', 'failed']).optional(),
 });
 export type Finding = z.infer<typeof Finding>;
 
