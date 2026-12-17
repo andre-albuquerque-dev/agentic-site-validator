@@ -15,16 +15,6 @@ export interface Problem {
 const error = (file: string, message: string): Problem => ({ file, message, level: 'error' });
 const warning = (file: string, message: string): Problem => ({ file, message, level: 'warning' });
 
-/** Skills referenced by agents that are vendored in stage 9 (docs/SKILLS.md), not yet in skills/. */
-export const VENDORED_SKILLS = [
-  'accessibility',
-  'performance',
-  'core-web-vitals',
-  'best-practices',
-  'seo',
-  'web-quality-audit',
-] as const;
-
 /** Models an agent may use (ADR-0014). Update together with the price table when models change. */
 export const KNOWN_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -77,6 +67,23 @@ const errorsWhere = (file: string, checks: readonly Check[]): Problem[] =>
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Validates one skills/<dir>/SKILL.md against the Agent Skills specification and project rules. */
+/**
+ * A vendored skill (ADR-0006) is checked against the Agent Skills specification
+ * only: its text is upstream's, unchanged, and skills/skills-lock.json pins it.
+ */
+export function checkVendoredSkill(dir: string, text: string): Problem[] {
+  const file = `skills/${dir}/SKILL.md`;
+  const parsed = parseFrontmatter(file, text);
+  if ('problem' in parsed) return [parsed.problem];
+  const { name, description } = parsed.data;
+  return [
+    ...skillName(file, name, dir),
+    ...(typeof description === 'string' && description.length > 0 && description.length <= 1024
+      ? []
+      : [error(file, 'description must have 1 to 1024 characters')]),
+  ];
+}
+
 export function checkSkill(dir: string, text: string): Problem[] {
   const file = `skills/${dir}/SKILL.md`;
   const parsed = parseFrontmatter(file, text);
@@ -216,8 +223,9 @@ export function checkAgents(
   agentFiles: AgentFile[],
   skillNames: string[],
   scenarios: Set<string>,
+  vendored: readonly string[] = [],
 ): Problem[] {
-  const known = new Set<string>([...skillNames, ...VENDORED_SKILLS]);
+  const known = new Set<string>([...skillNames, ...vendored]);
   const problems: Problem[] = [];
   const agents: AgentCheck[] = [];
   for (const { fileName, text } of agentFiles) {

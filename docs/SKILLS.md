@@ -15,7 +15,7 @@ Research snapshot: **2026-12-13**, reviewed on **2026-12-16** ([ADR-0024](adr/00
 
 | Mode | What it means | Examples |
 |---|---|---|
-| **Loaded as-is** | Copied unchanged at a pinned commit, with its license, into `skills/` (roadmap stage 9), and loaded by agents | The six `addyosmani/web-quality-skills` |
+| **Loaded as-is** | Copied unchanged at a pinned commit, with its license, into `skills/`, locked by hash in `skills/skills-lock.json` ([ADR-0028](adr/0028-claude-client-attempt-policy.md)), and loaded by agents | The six `addyosmani/web-quality-skills` |
 | **Adapted** | Ideas and rules rewritten into a project skill, with attribution in its References. The upstream text is not shipped | Vercel's Web Interface Guidelines in `interface-guidelines` |
 | **Development time** | Used by contributors working with Claude Code on this repository, never loaded by the tool's agents | `hallmark`, `skill-creator`, `web-design-guidelines` |
 
@@ -165,7 +165,9 @@ A third-party skill or tool is accepted only if it:
 | `best-practices` | same repository | MIT | 35k installs | `console`, `network` |
 | `web-quality-audit` | same repository | MIT | 44k installs | `lead`, `judge` |
 
-Install counts are from [skills.sh](https://www.skills.sh/). These skills are written for site owners improving their own code; our agents use them to diagnose and recommend, never to edit anything. `web-quality-audit` ships scripts, which are kept for license completeness and never executed.
+Install counts are from [skills.sh](https://www.skills.sh/). These skills are written for site owners improving their own code; our agents use them to diagnose and recommend, never to edit anything. `web-quality-audit` ships scripts, which are kept for license completeness and never executed. Where these skills name tools (Chrome DevTools MCP, the Lighthouse CLI, axe), our agents read that as background: the engine runs its own pinned tools and grants none.
+
+They were reviewed in full before vendoring: no instruction to send data anywhere, run code on the user's machine or act on a third-party site. `npm run check:skills-lock` fails CI when a copy changes; to update one, review the upstream diff, copy the folder, then run `node scripts/skills/check.ts --write`. One upstream link in `best-practices` points at a missing anchor; it stays, reported as a warning.
 
 ## Adapted
 

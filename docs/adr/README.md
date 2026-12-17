@@ -31,3 +31,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0025](0025-adaptive-lab-runs.md) | Lighthouse runs in its own browser through the egress proxy, one to three times per preset | Accepted |
 | [0026](0026-performance-live-measurements.md) | The performance agent measures interactions, images and scrolling with what the browser reports | Accepted |
 | [0027](0027-load-generator-and-gate.md) | The load test uses Node's HTTP client behind a gate the lead opens before the plan | Accepted |
+| [0028](0028-claude-client-attempt-policy.md) | One Claude caller per agent, with a fixed attempt policy, an injected transport and vendored skills locked by hash | Accepted |
