@@ -203,6 +203,7 @@ The tool accepts any public website, with any stack and in any language ([ADR-00
 - **Public addresses only.** Addresses in your private network, such as your router or `localhost`, are refused, and the check repeats on every redirect. To test your own development server, enable local targets explicitly.
 - **Whatever the site returns is analyzed.** A 404 or 500 page is reported and still validated. An invalid certificate stops the run unless you choose to continue. A PDF, image or JSON response is reported as such.
 - **Protections are respected.** CAPTCHAs, bot challenges, login walls and paywalls are reported as blocked, never bypassed. The tool always identifies itself in its user agent.
+- **Certificates on Windows.** WebKit needs certificate roots that Windows installs only on demand, so the first run asks Windows to install the public ones it trusts. They stay on the machine ([ADR-0038](docs/adr/0038-public-roots-for-webkit-on-windows.md)).
 - **Slow or heavy sites** get partial results with reasons when a limit is reached, instead of a failed run.
 - **Stated gaps.** Content inside cross-origin iframes and closed shadow roots cannot be inspected, and the report says so.
 

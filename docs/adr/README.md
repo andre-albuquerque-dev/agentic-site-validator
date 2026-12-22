@@ -41,3 +41,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0035](0035-ui-and-html-export.md) | The UI is three React screens on one locked design, and the HTML export renders the report page's own components | Accepted |
 | [0036](0036-ui-e2e-and-self-validation.md) | The UI is tested end to end in Chromium, the tool validates its own report page, and no screenshot is ever kept | Accepted |
 | [0037](0037-real-site-audit-and-rubric-per-check.md) | A real site audits the tool; the rubric takes points once per failed check, never for review, and the report shows the arithmetic | Accepted |
+| [0038](0038-public-roots-for-webkit-on-windows.md) | On Windows, the tool has the system install the public certificate roots that WebKit needs | Accepted |

@@ -12,6 +12,7 @@ import { EgressProxy, type EgressProxyOptions, type Refusal } from '../safety/eg
 import { AdmissionGate, type AdmissionGateOptions } from '../safety/admission-gate.ts';
 import type { BrowserEngine, DeviceProfile } from './devices.ts';
 import { BrowserSession } from './session.ts';
+import { ensurePublicRoots } from './windows-roots.ts';
 
 /** Appended to every user agent, so sites can tell the tool from a person (ADR-0010). */
 export const TOOL_TAG =
@@ -185,7 +186,10 @@ export class BrowserPool {
   #browser(engine: BrowserEngine): Promise<Browser> {
     let browser = this.#browsers.get(engine);
     if (!browser) {
-      browser = LAUNCHERS[engine].launch({ proxy: { server: this.#proxy.url } });
+      const launch = LAUNCHERS[engine].launch({ proxy: { server: this.#proxy.url } });
+      // WebKit on Windows needs the public roots in place before its first page (ADR-0038).
+      browser =
+        engine === 'webkit' ? Promise.all([launch, ensurePublicRoots()]).then(([webkit]) => webkit) : launch;
       // A failed launch is not cached, so the next session tries again.
       browser.then(
         (launched) => this.#versions.set(engine, launched.version()),
