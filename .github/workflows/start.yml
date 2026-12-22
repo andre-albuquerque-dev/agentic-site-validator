@@ -40,9 +40,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      # What the README asks of Linux: WebKit's system libraries need root, so npm start does not install them.
+      # The two steps the README asks of Linux. Both need root, so npm start does not do them.
       - name: System libraries
         if: runner.os == 'Linux'
         run: npx --yes "playwright@$(jq -er '.packages["node_modules/playwright"].version' package-lock.json)" install-deps chromium webkit
+      - name: Chromium's sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo cp scripts/start/chromium.apparmor /etc/apparmor.d/asv-chromium
+          sudo apparmor_parser -r /etc/apparmor.d/asv-chromium
       - name: npm start and one validation
         run: node scripts/start/smoke.ts

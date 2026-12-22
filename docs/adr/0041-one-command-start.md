@@ -19,7 +19,7 @@ To use the tool, a person had to install the dependencies, download two browsers
 5. **Build,** skipped when no source changed since the last good one.
 6. **Server and page.** It waits for `/api/health`, prints the address and opens the default browser, unless started with `-- --no-open`. Requests are not logged (`ASV_LOG_LEVEL`, `warn` here and `info` when the server starts alone).
 
-It never asks for administrator rights. On Linux, the browsers' system libraries need them, so the README gives that command to the person.
+It never asks for administrator rights. On Linux, two things need them, so the README gives the commands to the person: the browsers' system libraries, and, on Ubuntu 23.10 and later, an AppArmor profile that lets Playwright's Chromium start its sandbox. The profile names that Chromium alone. A program that can write to its folder could use the same permission.
 
 The `Start` workflow runs it on fresh clones on the three systems and validates a local page through the API. The run must complete with at least 0.8 of its results concluded, which needs both browsers. It runs only when a file the start depends on changes, since Windows and macOS minutes cost more.
 
@@ -28,6 +28,7 @@ The `Start` workflow runs it on fresh clones on the three systems and validates 
 - **A `prestart` script or a chain of npm commands.** It cannot explain an old Node.js, a taken port or a failed step, and repeats every step on each start. Rejected.
 - **A published npm package run with `npx`.** It needs no clone, but it is a second way to ship, with its own release process. Not for v1.0.0.
 - **Installing the Linux libraries with `sudo`.** A start command should not change the system or ask for a password. Rejected.
+- **On Ubuntu, turning Chromium's sandbox off or the system's restriction off.** The first exposes the machine to the pages the tool opens; the second drops a protection for every program. Rejected.
 
 ## Consequences
 

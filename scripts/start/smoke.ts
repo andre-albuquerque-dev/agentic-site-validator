@@ -20,7 +20,10 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 
 interface Report {
   status: string;
-  verdict: { score: number | null; coverage?: { value: number } };
+  /** Why the run did not complete. */
+  reason?: string;
+  /** Null when nothing could be judged. */
+  verdict: { score: number | null; coverage?: { value: number | null } } | null;
 }
 
 async function until<T>(what: string, timeoutMs: number, attempt: () => Promise<T | undefined>): Promise<T> {
@@ -81,13 +84,13 @@ try {
     if (npm.exitCode !== null) throw new Error(`npm start ended with code ${npm.exitCode}`);
     return get('/api/health');
   });
-  const { status, verdict } = await validate(
+  const { status, reason, verdict } = await validate(
     `http://127.0.0.1:${String((site.address() as AddressInfo).port)}/`,
   );
-  const coverage = verdict.coverage?.value ?? 0;
-  console.log(`\nsmoke: ${status}, score ${String(verdict.score)}, coverage ${coverage}`);
+  const coverage = verdict?.coverage?.value ?? 0;
+  console.log(`\nsmoke: ${status}, score ${String(verdict?.score)}, coverage ${coverage}`);
   if (status !== 'completed' || coverage < MIN_COVERAGE)
-    throw new Error('the validation did not conclude; a browser may not open on this system');
+    throw new Error(`the validation did not conclude: ${reason ?? 'a browser may not open on this system'}`);
 } finally {
   stop(npm);
   site.close();

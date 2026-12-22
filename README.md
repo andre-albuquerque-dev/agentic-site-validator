@@ -20,6 +20,13 @@ It installs the dependencies, downloads Playwright's Chromium and WebKit (a few 
 npx playwright install-deps chromium webkit
 ```
 
+Ubuntu 23.10 and later also stop a downloaded Chromium from starting its sandbox. This AppArmor profile allows it for Playwright's Chromium alone, the [safer way](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md) in Chromium's documentation:
+
+```sh
+sudo cp scripts/start/chromium.apparmor /etc/apparmor.d/asv-chromium
+sudo apparmor_parser -r /etc/apparmor.d/asv-chromium
+```
+
 | Option | What it does |
 |---|---|
 | `npm start -- --no-open` | Starts without opening the browser |

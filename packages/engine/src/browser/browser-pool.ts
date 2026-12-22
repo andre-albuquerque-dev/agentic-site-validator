@@ -217,7 +217,7 @@ async function launchChromium(options: LaunchOptions): Promise<Browser> {
   } catch (error) {
     if (!/no usable sandbox/i.test(errorMessage(error))) throw error;
     throw new Error(
-      'Chromium cannot start its sandbox on this system: allow unprivileged user namespaces, or, inside a container only, set ASV_CHROMIUM_SANDBOX=0',
+      'Chromium cannot start its sandbox on this system: allow it unprivileged user namespaces (README.md, Quick start, On Linux), or, inside a container only, set ASV_CHROMIUM_SANDBOX=0',
       { cause: error },
     );
   }
