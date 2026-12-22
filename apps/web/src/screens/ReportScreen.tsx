@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { Empty, ErrorState, Loading, TopBar } from '../components/ui.tsx';
 import { api, ApiError, exportLinks, type Report, type ReportSummary } from '../lib/api.ts';
 import { dateTime } from '../lib/format.ts';
@@ -18,7 +18,11 @@ function useReport(runId: string): Load {
     Promise.all([api.report(runId), api.reports().catch(() => [])])
       .then(([report, list]) => {
         const summary = list.find((s) => s.runId === runId);
-        if (live) setLoad(summary ? { state: 'ready', report, summary } : { state: 'ready', report });
+        // A report is thousands of elements: a transition renders them in short slices, so the page
+        // still answers a tap, where one update would hold a phone's main thread for half a second.
+        startTransition(() => {
+          if (live) setLoad(summary ? { state: 'ready', report, summary } : { state: 'ready', report });
+        });
       })
       .catch((error: unknown) => {
         if (!live) return;
