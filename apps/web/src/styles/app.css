@@ -211,8 +211,146 @@ a:hover {
 
 .grid-areas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--space-sm);
+}
+.area-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+/* How the grade is computed (ADR-0037): the bands, each area's part and each area's ledger. */
+.scale {
+  position: relative;
+  display: flex;
+  margin-top: var(--space-lg);
+}
+/* Each band as wide as its range of scores, so the marker sits where the score is. */
+.band {
+  flex-basis: 0;
+  min-width: 0;
+  padding: var(--space-xs) 0;
+  text-align: center;
+  border-right: 2px solid var(--color-paper-2);
+}
+.band:first-child {
+  border-radius: var(--radius-tag) 0 0 var(--radius-tag);
+}
+.band:last-of-type {
+  border-right: 0;
+  border-radius: 0 var(--radius-tag) var(--radius-tag) 0;
+}
+.band strong {
+  font-size: var(--text-md);
+}
+.scale-ticks {
+  position: relative;
+  height: 16px;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.scale-ticks > span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+.scale-ticks > span:first-child {
+  transform: none;
+}
+.scale-ticks > span:last-child {
+  transform: translateX(-100%);
+}
+.band-good {
+  background: var(--color-ok-bg);
+  color: var(--color-ok-ink);
+}
+.band-mid {
+  background: var(--color-rev-bg);
+  color: var(--color-rev-ink);
+}
+.band-bad {
+  background: var(--color-bad-bg);
+  color: var(--color-bad-ink);
+}
+.band[data-current='true'] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+.scale-marker {
+  position: absolute;
+  top: calc(-1 * var(--space-lg));
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-ink);
+}
+.scale-marker > span {
+  position: absolute;
+  top: 0;
+  left: var(--space-2xs);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 160px;
+}
+.share-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-track);
+  overflow: hidden;
+  flex: none;
+  max-width: 70%;
+}
+@media (max-width: 40rem) {
+  .share {
+    min-width: 0;
+  }
+  .table-stack tfoot tr {
+    border-bottom: 0;
+  }
+}
+.share-track > span {
+  display: block;
+  height: 100%;
+  background: var(--color-ok-bar);
+}
+.table tfoot th,
+.table tfoot td {
+  border-top: 1px solid var(--color-rule);
+  font-weight: 600;
+}
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+.ledger-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--space-xs);
+  align-items: baseline;
+}
+.ledger-points {
+  text-align: right;
+  color: var(--color-bad-ink);
+}
+.ledger-row:first-child .ledger-points,
+.ledger-total .ledger-points {
+  color: var(--color-ink);
+}
+.ledger-total {
+  border-top: 1px solid var(--color-rule);
+  padding-top: var(--space-2xs);
 }
 .title {
   display: flex;

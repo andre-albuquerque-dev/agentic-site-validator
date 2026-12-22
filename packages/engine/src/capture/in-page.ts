@@ -105,8 +105,10 @@ export function serializeDom(maxChars: number): { html: string; capped: boolean 
     field.removeAttribute('selected');
     if (field.tagName === 'TEXTAREA') field.textContent = '';
   }
+  // Removing the text nodes, not assigning `textContent`: a page that requires Trusted Types
+  // (YouTube, Google's sites) refuses any assignment to a script's text, even on a detached copy.
   for (const script of root.querySelectorAll('script:not([type="application/ld+json"])'))
-    script.textContent = '';
+    script.replaceChildren();
   const html = `<!DOCTYPE html>${root.outerHTML}`;
   return { html: html.slice(0, maxChars), capped: html.length > maxChars };
 }

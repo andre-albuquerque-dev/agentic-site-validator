@@ -46,6 +46,19 @@
         display: block;
         line-height: 40px;
       }
+      .fixes {
+        display: flex;
+        flex-direction: column;
+        max-width: 320px;
+        padding-left: 20px;
+        font:
+          13px/19px Inter,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
     </style>
   </head>
   <body>
@@ -127,6 +140,14 @@
         <a href="/article-40">Related article 40</a>
       </nav>
       <a href="/contact">Contact us</a>
+      <!-- A link that wraps, with a note after it: the center of its bounding box falls on the note,
+           yet every line of the link takes a click (ADR-0037). -->
+      <ol class="fixes">
+        <li>
+          <a href="/fix-1">Uncaught exception while the page loads: Uncaught widget failure</a>
+          <span>(major, confirmed)</span>
+        </li>
+      </ol>
     </main>
   </body>
 </html>

@@ -44,6 +44,16 @@ Each status is a colour pair and a shape. The shape keeps it readable in greysca
 
 Failed and passed differ in lightness as well as hue: blue against orange, never red against green.
 
+## Grade and scoring
+
+The report shows how the grade comes out, top down ([ADR-0037](docs/adr/0037-real-site-audit-and-rubric-per-check.md)):
+
+- **Scale:** the bands F, D, C, B and A side by side, each as wide as its range of scores, with the score as a marker. F, D and C use the failed and review pairs; B and A use the passed pair. The current band has a 2px ink outline, so it reads without colour.
+- **Parts:** one row per area with its score, its weight and a bar as wide as its share of the weight, filled to its score. The rows add up to the score.
+- **Ledger:** each area card lists 100, then one line per failed check with the points it took, then the score. Points taken use the failed ink. Checks for review are listed apart, with no points.
+
+On phones the parts table stacks, one block per area.
+
 ## Type
 
 The body is 14px for dense screens, with tables and lists at 13px. Labels are 12px in sentence case, never in capitals. Headings use one weight, 600:

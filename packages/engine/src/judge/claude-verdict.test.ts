@@ -7,7 +7,24 @@ import { checkSentences, createVerdictWriter, promptFor } from './claude-verdict
 
 const verdict: JudgeVerdict = {
   areas: [
-    { area: 'dom', weight: 15, score: 85, reason: '1 incidents subtract 15', incidentIds: ['incident-1'] },
+    {
+      area: 'dom',
+      weight: 15,
+      score: 85,
+      reason: '1 failed check subtracts 15',
+      incidentIds: ['incident-1'],
+      deductions: [
+        {
+          checkId: 'dom.accessible-names',
+          severity: 'major',
+          confidence: 'confirmed',
+          points: 15,
+          incidentIds: ['incident-1'],
+          occurrences: 1,
+        },
+      ],
+      reviewIds: [],
+    },
   ],
   score: 97,
   grade: 'A',

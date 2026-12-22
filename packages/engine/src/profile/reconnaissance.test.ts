@@ -8,6 +8,7 @@ import { runValidation } from '../orchestrator/run-validation.ts';
 import { PRIORITIES } from '../scenarios/catalog.ts';
 import { planScenarios } from '../scenarios/planner.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
+import type { Capture } from '../schemas/capture.ts';
 import type { SiteProfile, SpecialistId } from '../schemas/contract.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { createReconnaissance, type Reconnaissance } from './reconnaissance.ts';
@@ -68,6 +69,19 @@ describe('reconnaissance on each page type', { timeout: 30_000 }, () => {
     if (PRIORITIES[profile.pageType]) expect(priorities.length).toBeGreaterThan(0);
     for (const { reason } of priorities)
       expect(reason).toContain(`ranked first for ${profile.pageType} pages`);
+  });
+
+  it('reads a page that requires Trusted Types without leaving an error of its own in the console', async () => {
+    let kept: Capture | undefined;
+    const profile = await recon(new URL(site.url('/trusted-types.html')), {
+      signal: AbortSignal.timeout(20_000),
+      escalation: 0,
+      steps: new StepRecorder(),
+      capture: (capture) => (kept = capture),
+    });
+    expect(profile.rendering).toBe('server');
+    expect(kept?.console.filter((m) => m.level === 'error')).toEqual([]);
+    expect(kept?.dom.html).not.toContain('tt-inline-secret');
   });
 
   it('records the redirect chain and the final URL', async () => {

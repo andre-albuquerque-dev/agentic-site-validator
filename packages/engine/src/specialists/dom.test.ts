@@ -48,8 +48,18 @@ describe('the dom agent', { timeout: 120_000 }, () => {
   it('finds every seeded defect, confirmed on the reload, with a locator suggestion for each weak element', async () => {
     const result = await runDom('/dom-defects.html');
 
-    // The judge's score for the area (ADR-0033): fixed by the seeded defects, whatever the machine.
-    expect(domArea(result)).toMatchObject({ score: 0, reason: '22 incidents subtract 185' });
+    // The judge's score for the area (ADR-0033, ADR-0037): each failed check takes its points once,
+    // however many places show it, fixed by the seeded defects whatever the machine.
+    expect(domArea(result)).toMatchObject({ score: 15, reason: '7 failed checks subtract 85' });
+    expect(domArea(result)?.deductions.map((d) => `${d.checkId} ${d.points} ${d.occurrences}`)).toEqual([
+      'dom.accessible-names 15 6',
+      'dom.automated-accessibility 15 3',
+      'dom.page-language 15 1',
+      'dom.page-title 15 1',
+      'dom.unique-ids 15 2',
+      'dom.fragment-targets 5 1',
+      'dom.structured-data 5 1',
+    ]);
 
     expect(statusOf(result)).toEqual({
       'dom.accessible-names': 'failed',
@@ -140,7 +150,7 @@ describe('the dom agent', { timeout: 120_000 }, () => {
     const result = await runDom('/dom-clean.html');
 
     expect(result.findings).toEqual([]);
-    expect(domArea(result)).toMatchObject({ score: 100, reason: 'no incident' });
+    expect(domArea(result)).toMatchObject({ score: 100, reason: 'no failed check', deductions: [] });
     expect(new Set(result.checks.map((c) => c.status))).toEqual(new Set(['passed']));
     expect(result.metrics).toMatchObject({
       'dom.testability-score': 100,

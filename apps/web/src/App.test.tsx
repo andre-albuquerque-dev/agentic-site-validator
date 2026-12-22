@@ -16,6 +16,7 @@ import {
   definition,
 } from './lib/report-views.ts';
 import { href, parseRoute } from './lib/route.ts';
+import { areaViews, bands, contributions } from './lib/scoring-views.ts';
 import { escapeHtml, reportHtml } from './report/export-html.tsx';
 import { ReportView } from './report/ReportView.tsx';
 import { newToken, proofLocation } from './screens/Home.tsx';
@@ -269,6 +270,107 @@ describe('report views, edge cases', () => {
     expect(oracleOf(heuristic).label).toMatch(/^Heuristic: \S/);
   });
 });
+
+describe('how the grade is computed (ADR-0037)', () => {
+  const verdict = report.verdict;
+  if (!verdict) throw new Error('the fixture has a verdict');
+
+  it('lays the bands end to end from 0 to 100, F first', () => {
+    const all = bands();
+    expect(all.map((b) => b.grade)).toEqual(['F', 'D', 'C', 'B', 'A']);
+    expect(all[0]?.from).toBe(0);
+    expect(all.at(-1)?.to).toBe(100);
+    for (const [i, b] of all.entries()) if (i > 0) expect(b.from).toBe((all[i - 1]?.to ?? 0) + 1);
+  });
+
+  it("adds the areas' parts up to the grade's score", () => {
+    const { rows, counted } = contributions(verdict);
+    const sum = rows.reduce((n, r) => n + (r.points ?? 0), 0);
+    expect(Math.round(sum)).toBe(verdict.score);
+    expect(rows.filter((r) => r.share !== null).reduce((n, r) => n + (r.share ?? 0), 0)).toBeCloseTo(100);
+    expect(counted).toBe(verdict.areas.filter((a) => a.score !== null).reduce((n, a) => n + a.weight, 0));
+  });
+
+  it('leaves an area without a score out, its weight shared by the others', () => {
+    const partial = {
+      ...verdict,
+      areas: verdict.areas.map((a) => (a.area === 'console' ? { ...a, score: null } : a)),
+    };
+    const { rows, counted, total } = contributions(partial);
+    expect(rows.find((r) => r.area === 'console')).toMatchObject({ share: null, points: null });
+    expect(rows.reduce((n, r) => n + (r.share ?? 0), 0)).toBeCloseTo(100);
+    expect(counted).toBe(total - (verdict.areas.find((a) => a.area === 'console')?.weight ?? 0));
+  });
+
+  it("explains each area's score: 100 less its failed checks, with what it tested and against what", () => {
+    const views = areaViews(report);
+    expect(views.map((v) => v.area)).toEqual(verdict.areas.map((a) => a.area));
+    for (const v of views) {
+      if (v.score === null || v.area === 'performance') continue;
+      expect(Math.max(0, Math.round(100 - v.lost))).toBe(v.score);
+      expect(Object.values(v.checks).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+      expect(v.oracles.length).toBeGreaterThan(0);
+      for (const d of v.deductions) {
+        expect(d.title).toBe(definition(d.checkId)?.verifies ?? d.checkId);
+        expect(d.anchor && markupOf(report)).toContain(`id="${d.anchor}"`);
+      }
+    }
+    expect(views.find((v) => v.area === 'performance')?.lighthouse).toBeDefined();
+  });
+
+  it('says where a check that failed in one area took its points, when the cause is rooted in another', () => {
+    // The fixture's broken image and the request that failed for it are one incident, rooted in network.
+    const visual = areaViews(report).find((v) => v.area === 'visual');
+    expect(visual?.checks.failed).toBeGreaterThan(0);
+    expect(visual?.deductions).toEqual([]);
+    expect(visual?.elsewhere).toEqual([
+      expect.objectContaining({ checkId: 'visual.images-load', area: 'Network' }) as unknown,
+    ]);
+    expect(markupOf(report)).toContain('counted once under Network');
+  });
+
+  it('counts a check once over its devices, failed anywhere first, and never sends an area to itself', () => {
+    const check = (status: CheckStatus, device: string) => ({
+      checkId: 'visual.images-load',
+      agentId: 'visual' as const,
+      status,
+      device,
+      measurements: [],
+      findingIds: [],
+      fingerprint: '0123456789abcdef',
+    });
+    const info = { ...verdict.areas[0], area: 'visual' as const, score: 100, deductions: [], reviewIds: [] };
+    const synthetic = {
+      ...report,
+      agents: report.agents.map((a) =>
+        a.agentId === 'visual'
+          ? {
+              ...a,
+              checks: [check('passed', 'desktop-24'), check('failed', 'iphone-17')],
+              findings: [{ ...a.findings[0], id: 'visual.images-load#9', checkId: 'visual.images-load' }],
+            }
+          : a,
+      ),
+      incidents: [
+        { id: 'incident-99', severity: 'info', findingIds: ['visual.images-load#9'], agents: ['visual'] },
+      ],
+      verdict: { ...verdict, areas: [{ ...info, incidentIds: ['incident-99'] }] },
+    } as unknown as Report;
+    const [visual] = areaViews(synthetic);
+    expect(visual?.checks).toMatchObject({ failed: 1, passed: 0 });
+    expect(visual?.elsewhere).toEqual([]);
+  });
+
+  it('shows the scale, the parts and each ledger on the page', () => {
+    const markup = markupOf(report);
+    expect(markup).toContain('How the grade is computed');
+    expect(markup).toContain('data-testid="grade-scale"');
+    expect(markup).toContain('data-testid="contributions"');
+    expect(markup.indexOf('How the grade is computed')).toBeLessThan(markup.indexOf('Checkpoints'));
+  });
+});
+
+const markupOf = (r: Report) => renderToStaticMarkup(<ReportView report={r} />);
 
 describe('the report page and its HTML export', () => {
   const markup = renderToStaticMarkup(<ReportView report={report} deletesAt="2027-01-16T10:00:00.000Z" />);

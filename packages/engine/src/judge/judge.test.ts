@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { consolidate } from '../report/incidents.ts';
-import type { AgentResult, Confidence, Finding, Severity, SpecialistId } from '../schemas/contract.ts';
+import type {
+  AgentResult,
+  CheckResult,
+  CheckStatus,
+  Confidence,
+  Finding,
+  Severity,
+  SpecialistId,
+} from '../schemas/contract.ts';
 import { JudgeVerdict } from '../schemas/report.ts';
 import { bandOf, gradeOf, judgeIncidents, scoreAreas, topFixes } from './score.ts';
 import { judgeRun, STANDING_LIMITS } from './verdict.ts';
@@ -214,6 +222,139 @@ describe('the rubric (site-rating-rubric)', () => {
 
   it('gives no grade when nothing was scored', () => {
     expect(gradeOf([], []).grade).toBeNull();
+  });
+});
+
+/** A finding its check reported, with the check's result on one device. */
+const checked = (id: string, checkId: string, severity: Severity, confidence: Confidence, selector = id) => ({
+  ...finding(id, 'dom', severity, confidence, selector),
+  checkId,
+});
+const run = (
+  checkId: string,
+  status: CheckStatus,
+  findingIds: string[],
+  device = 'desktop-24',
+): CheckResult => ({
+  checkId,
+  agentId: 'dom',
+  status,
+  device,
+  measurements: [],
+  findingIds,
+  fingerprint: '0123456789abcdef',
+});
+const domWith = (findings: Finding[], checks: CheckResult[]): AgentResult[] => [
+  ...clean().filter((a) => a.agentId !== 'dom'),
+  result('dom', findings, { checks }),
+];
+
+describe('the rubric per check (ADR-0037)', () => {
+  it('subtracts a failed check once, from its worst incident, and counts where it shows', () => {
+    const findings = [
+      checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed', 'a'),
+      checked('dom.unique-ids#2', 'dom.unique-ids', 'minor', 'possible', 'b'),
+      checked('dom.unique-ids#3', 'dom.unique-ids', 'minor', 'confirmed', 'c'),
+    ];
+    const verdict = verdictOf(
+      domWith(findings, [
+        run(
+          'dom.unique-ids',
+          'failed',
+          findings.map((f) => f.id),
+        ),
+      ]),
+    );
+    const dom = verdict.areas.find((a) => a.area === 'dom');
+    expect(dom).toMatchObject({
+      score: 95,
+      reason: '1 failed check subtracts 5',
+      deductions: [
+        {
+          checkId: 'dom.unique-ids',
+          severity: 'minor',
+          confidence: 'confirmed',
+          points: 5,
+          incidentIds: ['incident-1', 'incident-2', 'incident-3'],
+          occurrences: 3,
+        },
+      ],
+      reviewIds: [],
+    });
+  });
+
+  it('takes no points for a check sent to review, lists it, and ranks it after the failed ones', () => {
+    const findings = [
+      checked('dom.heading-outline#1', 'dom.heading-outline', 'major', 'confirmed', 'h'),
+      checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed', 'u'),
+    ];
+    const verdict = verdictOf(
+      domWith(findings, [
+        run('dom.heading-outline', 'review', ['dom.heading-outline#1']),
+        run('dom.unique-ids', 'failed', ['dom.unique-ids#1']),
+      ]),
+    );
+    const dom = verdict.areas.find((a) => a.area === 'dom');
+    expect(dom).toMatchObject({ score: 95, reviewIds: ['incident-1'] });
+    expect(dom?.deductions.map((d) => d.checkId)).toEqual(['dom.unique-ids']);
+    expect(verdict.topFixes.map((f) => [f.findingIds[0], f.review])).toEqual([
+      ['dom.unique-ids#1', undefined],
+      ['dom.heading-outline#1', true],
+    ]);
+    expect(verdict.sentences.find((t) => t.text.startsWith('Fix 2'))?.text).toContain(', for review)');
+  });
+
+  it('subtracts a check that failed on one device and went to review on another', () => {
+    const findings = [checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed')];
+    const verdict = verdictOf(
+      domWith(findings, [
+        run('dom.unique-ids', 'review', [], 'iphone-17'),
+        run('dom.unique-ids', 'failed', ['dom.unique-ids#1']),
+      ]),
+    );
+    expect(verdict.areas.find((a) => a.area === 'dom')?.score).toBe(95);
+  });
+
+  it('counts every finding of an incident as a place, and takes nothing for a check whose findings are info', () => {
+    const findings = [
+      checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed', 'same'),
+      checked('dom.unique-ids#2', 'dom.unique-ids', 'minor', 'confirmed', 'same'),
+      checked('dom.landmarks#1', 'dom.landmarks', 'info', 'confirmed', 'other'),
+    ];
+    const verdict = verdictOf(
+      domWith(findings, [
+        run('dom.unique-ids', 'failed', ['dom.unique-ids#1', 'dom.unique-ids#2']),
+        run('dom.landmarks', 'failed', ['dom.landmarks#1']),
+      ]),
+    );
+    expect(verdict.areas.find((a) => a.area === 'dom')?.deductions).toEqual([
+      expect.objectContaining({ checkId: 'dom.unique-ids', incidentIds: ['incident-1'], occurrences: 2 }),
+    ]);
+  });
+
+  it('lists no info incident for review', () => {
+    const findings = [
+      checked('dom.heading-outline#1', 'dom.heading-outline', 'info', 'confirmed', 'h'),
+      checked('dom.heading-outline#2', 'dom.heading-outline', 'minor', 'confirmed', 'i'),
+    ];
+    const verdict = verdictOf(
+      domWith(findings, [
+        run(
+          'dom.heading-outline',
+          'review',
+          findings.map((f) => f.id),
+        ),
+      ]),
+    );
+    expect(verdict.areas.find((a) => a.area === 'dom')?.reviewIds).toEqual(['incident-2']);
+  });
+
+  it('does not cap the grade for a critical incident of a check sent to review', () => {
+    const findings = [checked('dom.heading-outline#1', 'dom.heading-outline', 'critical', 'confirmed')];
+    const verdict = verdictOf(
+      domWith(findings, [run('dom.heading-outline', 'review', ['dom.heading-outline#1'])]),
+    );
+    expect(verdict).toMatchObject({ grade: 'A', gradeNote: '' });
   });
 });
 

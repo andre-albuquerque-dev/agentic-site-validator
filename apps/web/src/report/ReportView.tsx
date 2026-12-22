@@ -3,7 +3,8 @@ import { Section } from '../components/ui.tsx';
 import { dateTime, duration, shortUrl } from '../lib/format.ts';
 import { Checks, Devices } from './Checks.tsx';
 import { AgentSteps, Incidents, ProfileAndPlan, Skills, Timeline } from './Details.tsx';
-import { Areas, Measures, Summary, VerdictText } from './Summary.tsx';
+import { Areas, Scoring } from './Scoring.tsx';
+import { Measures, Summary, VerdictText } from './Summary.tsx';
 
 const STATUS_WORD = {
   completed: 'Completed',
@@ -33,6 +34,7 @@ export function ReportView({ report, deletesAt }: { report: Report; deletesAt?: 
         {report.reason && <p className="note">{report.reason}</p>}
       </section>
       <Summary report={report} />
+      <Scoring report={report} />
       <Areas report={report} />
       <VerdictText report={report} />
       <Checks report={report} />
@@ -72,6 +74,7 @@ function Limits({ report }: { report: Report }) {
           <li>A check is a test with a stated oracle: a standard, a benchmark or a consistency rule.</li>
           <li>A failure is confirmed only when it reproduces, as in a second capture.</li>
           <li>Inconclusive checks are left out of the grade, never counted as failures.</li>
+          <li>A check for review needs a person's look; it takes no points from the grade.</li>
           <li>
             Areas follow ISO/IEC 25010:2023, and the report follows the test completion report of ISO/IEC/IEEE
             29119-3.
@@ -95,7 +98,7 @@ function Privacy({ report, deletesAt }: { report: Report; deletesAt?: string }) 
               : 'none were needed'}
             .
           </li>
-          <li>Screenshots mask inputs and personal-data fields, and stay on this machine.</li>
+          <li>Screenshots are masked, analysed in memory during the run and never kept.</li>
           <li>
             {report.privacy.claudeUsed
               ? 'Redacted findings were sent to Claude.'

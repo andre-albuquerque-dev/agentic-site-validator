@@ -94,6 +94,15 @@ describe('a capture', () => {
     expect(dom.html).toContain('"@type": "WebPage"');
   });
 
+  it('records a page that requires Trusted Types, still without its inline script body', async () => {
+    const { dom, axe } = captured(await storeFor('/trusted-types.html').reproduction());
+    expect(dom.html).toContain('A page that requires Trusted Types');
+    expect(dom.html).not.toContain('tt-inline-secret');
+    expect(dom.html).not.toContain('tt-user@example.com');
+    expect(dom.html).toContain('"@type": "WebPage"');
+    expect(axe).toBeDefined();
+  });
+
   it('is taken once per device, emulates that device, and is redacted before agents read it', async () => {
     const before = pageLoads('/defects.html');
     const store = storeFor('/defects.html?email=maria.silva@example.com');

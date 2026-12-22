@@ -1,6 +1,6 @@
 import type { Report } from '@agentic-site-validator/engine';
-import { Chip, Section, StatusBar, Track } from '../components/ui.tsx';
-import { AREA_LABEL, percent } from '../lib/format.ts';
+import { Section, StatusBar } from '../components/ui.tsx';
+import { percent } from '../lib/format.ts';
 import { anchorsOf, definition } from '../lib/report-views.ts';
 
 const RELEASE_LABEL = {
@@ -56,16 +56,23 @@ function FixFirst({ verdict }: { verdict: Report['verdict'] }) {
     <div className="card" data-testid="fix-first">
       <h2>Fix first</h2>
       {fixes.length > 0 ? (
-        <ol className="list">
-          {fixes.map((fix) => (
-            <li key={fix.incidentId}>
-              <a href={`#${fix.incidentId}`}>{fix.title}</a>{' '}
-              <span className="note">
-                ({fix.severity}, {fix.confidence})
-              </span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="list">
+            {fixes.map((fix) => (
+              <li key={fix.incidentId}>
+                <a href={`#${fix.incidentId}`}>{fix.title}</a>{' '}
+                <span className="note">
+                  ({fix.severity}, {fix.confidence}
+                  {fix.review ? ', for review' : ''})
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="note small">
+            Ranked by code: failed checks before those for review, then severity, confidence and how many
+            places show it.
+          </p>
+        </>
       ) : (
         <p className="note">Nothing to fix: no incident above info.</p>
       )}
@@ -130,39 +137,6 @@ export function Measures({ report }: { report: Report }) {
             ))}
           </dl>
         </div>
-      </div>
-    </Section>
-  );
-}
-
-const AREA_CHARACTERISTIC: Record<string, string> = {
-  visual: 'Interaction capability',
-  responsive: 'Flexibility: adaptability',
-  dom: 'Maintainability: testability',
-  console: 'Reliability: faultlessness',
-  network: 'Reliability and security',
-  performance: 'Performance efficiency',
-};
-
-export function Areas({ report }: { report: Report }) {
-  const areas = report.verdict?.areas ?? [];
-  if (areas.length === 0) return null;
-  return (
-    <Section title="Areas" note="Each area maps to a quality characteristic of ISO/IEC 25010:2023" id="areas">
-      <div className="grid-areas">
-        {areas.map((a) => (
-          <div className="card" key={a.area} data-testid="area">
-            <strong>{AREA_LABEL[a.area]}</strong>
-            <span className="figure area-score">{a.score === null ? 'n/a' : Math.round(a.score)}</span>
-            <Track
-              value={a.score ?? 0}
-              label={a.score === null ? 'No score' : `${Math.round(a.score)} of 100`}
-            />
-            <span className="small note">{AREA_CHARACTERISTIC[a.area]}</span>
-            <span className="small">{a.reason}</span>
-            {a.score === null && <Chip kind="inconclusive">Left out of the grade</Chip>}
-          </div>
-        ))}
       </div>
     </Section>
   );

@@ -206,6 +206,8 @@ Built in three pull requests:
 
 **Accepted when:** end-to-end tests cover starting, following, reading and exporting a run, and the report page passes the tool's own validation.
 
+**Audit on a real site, after stage 11:** the tool validated `https://www.youtube.com/` and each result was read against the site. Six defects in captures, profiling and navigation parity were fixed. The rubric now takes points once per failed check and none for review, and the report shows how the grade is computed, area by area ([ADR-0037](adr/0037-real-site-audit-and-rubric-per-check.md)).
+
 ## 12. One-command start and v1.0.0
 
 - `npm start` on a fresh clone checks the Node.js version, installs dependencies, downloads Chromium and WebKit after saying so, builds, starts the server and opens the browser.

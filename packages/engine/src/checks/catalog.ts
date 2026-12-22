@@ -343,7 +343,7 @@ export const CHECKS: readonly CheckDefinition[] = [
     verifies: 'On phones, the navigation reaches every destination the desktop navigation offers',
     oracle: {
       kind: 'consistency',
-      rule: 'a phone reaches the destinations a desktop reaches, shown or behind the menu',
+      rule: 'a phone reaches the destinations a desktop reaches: shown, behind the menu, or as a control of the same name in its own navigation; a phone without a menu that reaches some of them sends the rest to review',
     },
     quality: { characteristic: 'functional suitability', subcharacteristic: 'functional completeness' },
     threshold: { metric: 'desktop destinations reached', unit: '%', direction: 'at-least', pass: 100 },

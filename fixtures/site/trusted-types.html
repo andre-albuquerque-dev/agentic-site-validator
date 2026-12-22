@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Trusted Types, as large sites enforce them: a script's text can only be set through a policy. -->
+    <meta http-equiv="Content-Security-Policy" content="require-trusted-types-for 'script'" />
+    <title>Trusted Types</title>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "WebPage", "name": "Trusted Types" }
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>A page that requires Trusted Types</h1>
+      <p>Its inline script holds a synthetic secret that no capture may keep.</p>
+      <p>
+        The server sends this text in its HTML, so the page is server-rendered: the profile reads that from
+        the raw response, in Node, since this page refuses HTML handed to a parser through its own scripts. A
+        capture keeps the page's markup without the bodies of its inline scripts and without the values of its
+        form fields.
+      </p>
+      <label>E-mail <input type="email" autocomplete="email" value="tt-user@example.com" /></label>
+    </main>
+    <script>
+      window.ttSecret = 'tt-inline-secret';
+    </script>
+  </body>
+</html>

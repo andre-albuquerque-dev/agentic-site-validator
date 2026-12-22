@@ -219,11 +219,13 @@ export function navigationOf(textMax: number, h: Helpers): NavigationLink[] {
     const to = h.destinationOf(a);
     if (to === undefined) continue;
     const known = links.get(to);
+    const name = (a.getAttribute('aria-label') ?? a.innerText).replace(/\s+/g, ' ').trim();
     if (known) {
       known.shown ||= h.isShown(a);
+      // A logo often comes first with no text; the navigation's own link names the destination.
+      known.name ||= name.slice(0, textMax);
       continue;
     }
-    const name = (a.getAttribute('aria-label') ?? a.innerText).replace(/\s+/g, ' ').trim();
     links.set(to, { name: name.slice(0, textMax), to: to.slice(0, textMax), shown: h.isShown(a) });
   }
   return [...links.values()];

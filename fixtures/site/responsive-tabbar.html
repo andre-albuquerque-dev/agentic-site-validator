@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tab bar on phones</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      .side a {
+        display: block;
+        padding: 12px 16px;
+      }
+      .tabs {
+        display: none;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        justify-content: space-around;
+        background: #fff;
+        border-top: 1px solid #ccc;
+      }
+      .tabs [role='tab'] {
+        padding: 14px 12px;
+        min-width: 48px;
+        text-align: center;
+        cursor: pointer;
+      }
+      main {
+        padding: 16px 16px 80px;
+      }
+      @media (max-width: 760px) {
+        .side {
+          display: none;
+        }
+        .tabs {
+          display: flex;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Desktop: a side navigation of links. Phones: a tab bar of role="tab" controls with no links, as YouTube's. -->
+    <nav class="side" aria-label="Main">
+      <a href="/responsive-tabbar.html">Home</a>
+      <a href="/shorts">Shorts</a>
+      <a href="/library">Library</a>
+      <a href="/history">History</a>
+    </nav>
+    <main>
+      <h1>A page whose phones navigate with a tab bar</h1>
+      <p>History sits inside Library on phones, one level deeper than a run follows.</p>
+    </main>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <div role="tab" tabindex="0" aria-selected="true">Home</div>
+      <div role="tab" tabindex="-1">Shorts</div>
+      <div role="tab" tabindex="-1">Library</div>
+    </div>
+  </body>
+</html>
