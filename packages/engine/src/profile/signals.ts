@@ -7,6 +7,7 @@
  * sample only feeds the wording rules.
  */
 import type { Page } from 'playwright';
+import { measure } from '../browser/natives.ts';
 import { CHALLENGES, COUNTS, FEATURES, TECHNOLOGIES, type CountName, type Probe } from './probes.ts';
 
 export interface ProbeHit {
@@ -49,8 +50,8 @@ export interface CollectArgs {
 
 /** Reads the page in two evaluations: the markers and counts, then the structured data. */
 export async function readSignals(page: Page): Promise<PageSignals> {
-  const signals = await page.evaluate(collectSignals, COLLECT_ARGS);
-  return { ...signals, structuredTypes: await page.evaluate(structuredTypes) };
+  const signals = await measure(page, collectSignals, COLLECT_ARGS);
+  return { ...signals, structuredTypes: await measure(page, structuredTypes) };
 }
 
 export const COLLECT_ARGS: CollectArgs = {

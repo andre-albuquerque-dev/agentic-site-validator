@@ -41,7 +41,7 @@ import { SETTLE_MS } from '../capture/interact.ts';
 import { contextShare } from '../orchestrator/plan.ts';
 import type { AgentContext } from '../orchestrator/agent-runner.ts';
 import type { Finding } from '../schemas/contract.ts';
-import { ON_LOAD, runChecks, type CheckRun } from './checks-on-captures.ts';
+import { guarded, ON_LOAD, runChecks, type CheckRun } from './checks-on-captures.ts';
 import { FindingJoiner } from './joined-findings.ts';
 
 /** The phone the agent measures on: the matrix's smallest Android, a mid-range screen. */
@@ -64,7 +64,7 @@ export interface ScenarioResult {
 
 /** Reports one analysis and returns its findings. */
 function report(ctx: AgentContext, analysis: Analysis): Finding[] {
-  ctx.check(analysis.report);
+  ctx.check(analysis.report, analysis.findings);
   return analysis.findings;
 }
 
@@ -82,7 +82,7 @@ export async function mediaWeight(ctx: AgentContext): Promise<ScenarioResult> {
   findings.push(
     ...joiner.report(
       ctx,
-      MEDIA.map(({ analyze }) => analyze(phone.capture)),
+      MEDIA.map((check) => guarded(ctx, check)(phone.capture)),
     ),
   );
   return { findings, metrics: {} };
@@ -90,9 +90,9 @@ export async function mediaWeight(ctx: AgentContext): Promise<ScenarioResult> {
 
 /** Taps the slowest control again and measures it, when it was slow and can still be found. */
 async function tapAgain(view: LiveView, slowest: Interaction | undefined): Promise<Interaction | undefined> {
-  if (!slowest?.selector || !isSlow(slowest)) return undefined;
+  if (!slowest?.path || !isSlow(slowest)) return undefined;
   await view.read(observeInteractions, null);
-  const { outcome } = await view.executor.click(view.locate(slowest.selector));
+  const { outcome } = await view.executor.click(view.locate(slowest.path));
   await view.executor.wait(SETTLE_MS);
   const [again] = interactionsOf(await view.read(readInteractions, null));
   await view.executor.pressEscape();

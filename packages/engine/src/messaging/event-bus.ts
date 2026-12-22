@@ -6,7 +6,9 @@
  * and observations reach listeners but are no longer logged, and the bus
  * counts them. Steps stay in each agent's result, and observations on the board.
  */
+import type { z } from 'zod';
 import { iso, systemClock, type Clock } from '../core/clock.ts';
+import { clip } from '../core/text.ts';
 import { Redactor } from '../safety/redaction.ts';
 import type { AgentId } from '../schemas/contract.ts';
 import { payloadSchema, type BusEvent, type MessageType, type Payload } from '../schemas/messages.ts';
@@ -55,8 +57,7 @@ export class EventBus {
     sender: AgentId,
     payload: Payload<T>,
   ): Extract<BusEvent, { type: T }> {
-    const redacted = this.redactor.deep(payload);
-    const parsed = payloadSchema(type).parse(redacted) as Payload<T>;
+    const parsed = parseRedacted(payloadSchema(type), this.redactor.deep(payload)) as Payload<T>;
     const event = deepFreeze({
       runId: this.runId,
       seq: this.#published++,
@@ -101,6 +102,29 @@ export class EventBus {
     return true;
   }
 }
+
+/**
+ * Validates a redacted message. A mask can be longer than what it hides, so a
+ * text cut to its limit may pass it once redacted: it is cut again, instead of
+ * a long URL in one title ending the run. Any other problem is an error.
+ */
+function parseRedacted(schema: z.ZodType, redacted: unknown): unknown {
+  const first = schema.safeParse(redacted);
+  if (first.success) return first.data;
+  const { issues } = first.error;
+  const long = issues.flatMap((issue) =>
+    issue.code === 'too_big' && issue.origin === 'string' ? [{ path: issue.path, limit: issue.maximum }] : [],
+  );
+  if (long.length < issues.length) throw first.error;
+  for (const { path, limit } of long) {
+    const parent = path.slice(0, -1).reduce((at, key) => at[key] as Tree, redacted as Tree);
+    const key = path.at(-1) ?? '';
+    parent[key] = clip(String(parent[key]), Number(limit));
+  }
+  return schema.parse(redacted);
+}
+
+type Tree = Record<PropertyKey, unknown>;
 
 export function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {

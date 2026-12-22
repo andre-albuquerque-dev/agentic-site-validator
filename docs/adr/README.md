@@ -45,3 +45,7 @@ Each file records one significant decision: the context, the decision and its co
 | [0039](0039-engine-security-review.md) | The engine's security review before v1.0.0: hostile answers cannot stop the process, Chromium runs in its sandbox, and WebSockets obey the network guard | Accepted |
 | [0040](0040-low-coverage-grade-and-claude-in-the-server.md) | Low coverage caps the grade, and the server offers Claude when it is started with it | Accepted |
 | [0041](0041-one-command-start.md) | `npm start` installs, downloads the browsers, builds, starts the server and opens the page, and CI proves it on three systems | Accepted |
+| [0042](0042-every-failure-lowers-the-grade.md) | Every failure, of any severity, lowers one technical grade, and a page cannot break its own measurement | Accepted |
+| [0043](0043-design-grade-and-review.md) | The design has a grade of its own: 21 criteria measured on every run, and a review by Claude when asked | Accepted |
+| [0044](0044-a-report-for-the-owner-of-the-site.md) | The report and the start page speak to the owner of the site, in words, in Portuguese and in English | Accepted |
+| [0045](0045-brand-and-pdf.md) | The tool has a brand (three colors, a logo, a color per grade and its author's name) and medals, and the report downloads as PDF or HTML | Accepted |

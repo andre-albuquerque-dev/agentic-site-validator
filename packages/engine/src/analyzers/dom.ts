@@ -262,6 +262,12 @@ export function analyzeLocators(capture: CaptureData, { itemsChecked = false } =
   const check = checks.locators;
   const facts = factsOf(check, capture);
   if (isAnalysis(facts)) return facts;
+  if (facts.checked === 0 && facts.total > 0)
+    return inconclusive(
+      check,
+      capture,
+      'no locator could be tried: the page replaces what the test tool needs',
+    );
   if (facts.checked === 0) return notApplicable(check, capture, 'the page shows no interactive element');
   const resilient = facts.elements.slice(0, facts.checked).filter((el) => el.locator && !el.weakness).length;
   const pct = Math.round((resilient / facts.checked) * 1000) / 10;

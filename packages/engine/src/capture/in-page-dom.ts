@@ -600,3 +600,8 @@ export function popupOf(field: Element, h: DomHelpers): { controlsShown: boolean
 }
 
 export const SEARCH_HELPERS: SearchHelpers = { ...DOM_HELPERS, popupOf };
+
+/** Removes what a reading kept in the page under a private symbol. */
+export function forget(key: string): boolean {
+  return Reflect.deleteProperty(globalThis, Symbol.for(key));
+}

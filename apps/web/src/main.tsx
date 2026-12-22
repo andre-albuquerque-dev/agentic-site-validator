@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { loadCopy, preferredLanguage, storedLanguage } from './i18n/language.ts';
+import './styles/fonts.css';
 import './styles/app.css';
 
 const root = document.getElementById('root');
@@ -11,13 +13,25 @@ interface Config {
   allowLocal?: boolean;
   claude?: boolean;
 }
-const config: Config = await fetch('/api/config')
-  .then((r) => (r.ok ? (r.json() as Promise<Config>) : {}))
-  .catch(() => ({}));
+
+const askConfig = async (): Promise<Config> => {
+  try {
+    const response = await fetch('/api/config');
+    return response.ok ? ((await response.json()) as Config) : {};
+  } catch {
+    return {};
+  }
+};
+
+const [config, copy] = await Promise.all([
+  askConfig(),
+  loadCopy(preferredLanguage(storedLanguage(), navigator.languages)),
+]);
 
 createRoot(root).render(
   <StrictMode>
     <App
+      copy={copy}
       initialHash={window.location.hash}
       allowLocal={config.allowLocal === true}
       allowClaude={config.claude === true}

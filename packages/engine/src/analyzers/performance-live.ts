@@ -12,6 +12,7 @@
 import { requireCheck } from '../checks/catalog.ts';
 import { judgeValue } from '../checks/judge.ts';
 import type { EventRecord, FrameRecord, InteractionTimings } from '../capture/in-page-performance.ts';
+import { compact } from '../core/compact.ts';
 import type { Evidence } from '../schemas/contract.ts';
 import type { Analysis } from './confirm.ts';
 import { conclude, inconclusive, notApplicable, type Problem, type Source } from './conclude.ts';
@@ -33,7 +34,9 @@ export const MAX_HEAP_GROWTH_BYTES = 8 * 1024 * 1024;
 export interface Interaction {
   /** What the slowest event of the interaction was, such as `pointerup` or `click`. */
   name: string;
+  /** The control's short selector, and its path to tap it again. */
   selector?: string;
+  path?: string;
   durationMs: number;
   inputDelayMs: number;
   processingMs: number;
@@ -71,11 +74,11 @@ function interactionOf(events: readonly EventRecord[], frames: readonly FrameRec
   const frame = events.filter((e) => e.startMs >= slowest.startMs);
   const processingStart = Math.min(...frame.map((e) => e.processingStartMs));
   const processingEnd = Math.max(...frame.map((e) => e.processingEndMs));
-  const selector = slowest.selector ?? events.find((e) => e.selector)?.selector;
+  const { selector, path } = slowest.selector ? slowest : (events.find((e) => e.selector) ?? slowest);
   const script = scriptDuring(frames, slowest.startMs, end);
   return {
     name: slowest.name,
-    ...(selector ? { selector } : {}),
+    ...compact({ selector, path }),
     durationMs: round(slowest.durationMs),
     inputDelayMs: round(processingStart - slowest.startMs),
     processingMs: round(processingEnd - processingStart),

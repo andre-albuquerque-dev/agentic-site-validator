@@ -208,6 +208,14 @@ Built in three pull requests:
 
 **Audit on a real site, after stage 11:** the tool validated `https://www.youtube.com/` and each result was read against the site. Six defects in captures, profiling and navigation parity were fixed. The rubric now takes points once per failed check and none for review, and the report shows how the grade is computed, area by area ([ADR-0037](adr/0037-real-site-audit-and-rubric-per-check.md)).
 
+**First feedback from use, before v1.0.0:** a dated login page got 92 (A), with full marks for its looks and no responsiveness result. What came out of it:
+
+- Every failure lowers the grade, and an agent without a result holds it at B ([ADR-0042](adr/0042-every-failure-lowers-the-grade.md)).
+- Old scripts that replace the browser's built-in functions no longer break the measurements, one refused value costs its check instead of its agent, and waiting for memory is no longer a failure.
+- The design has its own grade, from 21 measured criteria and, when the user asks, a design critic that sees the page ([ADR-0043](adr/0043-design-grade-and-review.md)).
+- The home page explains the tool, and the report is written for the owner of the site, in Portuguese and English ([ADR-0044](adr/0044-a-report-for-the-owner-of-the-site.md)).
+- The tool has a palette, a color per grade, medals, a logo and its author's name, and the report downloads as PDF or HTML ([ADR-0045](adr/0045-brand-and-pdf.md)).
+
 ## 12. One-command start and v1.0.0
 
 - `npm start` on a fresh clone checks the Node.js version, installs dependencies, downloads Chromium and WebKit after saying so, builds, starts the server and opens the browser.

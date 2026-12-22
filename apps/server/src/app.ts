@@ -4,7 +4,7 @@ import Fastify, {
   type FastifyRequest,
   type FastifyServerOptions,
 } from 'fastify';
-import { toJUnit, type RunRequest } from '@agentic-site-validator/engine';
+import { Language, renderPdf, toJUnit, type RunRequest } from '@agentic-site-validator/engine';
 import { z } from 'zod';
 import { RunBusyError, type LiveMessage, type Runs } from './runs.ts';
 import { delivery } from './delivery.ts';
@@ -24,6 +24,8 @@ export interface AppOptions extends FastifyServerOptions {
   heartbeatMs?: number;
   /** The built UI's folder, served on every path outside `/api/`; none in tests of the API alone. */
   webDir?: string;
+  /** Turns the exported report into a PDF; tests may replace it. */
+  pdf?: typeof renderPdf;
 }
 
 const StartBody = z.strictObject({
@@ -32,6 +34,8 @@ const StartBody = z.strictObject({
     .strictObject({
       allowLocal: z.boolean().optional(),
       claude: z.boolean().optional(),
+      designReview: z.boolean().optional(),
+      language: Language.optional(),
       loadTest: z.boolean().optional(),
       ownershipToken: z
         .string()
@@ -39,6 +43,14 @@ const StartBody = z.strictObject({
         .optional(),
     })
     .optional(),
+});
+
+/** A long report with its fonts inside is well under this. */
+const PDF_BODY_BYTES = 16 * 2 ** 20;
+const PdfBody = z.strictObject({
+  html: z.string().min(1),
+  author: z.string().max(200),
+  page: z.string().max(200),
 });
 
 const ConfirmBody = z.strictObject({ accept: z.boolean() });
@@ -53,6 +65,7 @@ export function buildApp({
   claude = false,
   heartbeatMs = 15_000,
   webDir,
+  pdf = renderPdf,
   ...fastify
 }: AppOptions): FastifyInstance {
   const app = Fastify(fastify);
@@ -63,25 +76,40 @@ export function buildApp({
   runRoutes(app, runs, { allowLocal, claude });
   followRoutes(app, runs, heartbeatMs);
   reportRoutes(app, store);
+  pdfRoute(app, pdf);
   if (webDir) serveUi(app, webDir);
   return app;
 }
 
-function runRoutes(app: FastifyInstance, runs: Runs, allows: { allowLocal: boolean; claude: boolean }): void {
+interface Allows {
+  allowLocal: boolean;
+  claude: boolean;
+}
+
+/** Why a run may not start with these options: something the server was not started with, or half of a pair. */
+function refusalOf(
+  { allowLocal, claude, designReview }: NonNullable<z.infer<typeof StartBody>['options']>,
+  allows: Allows,
+): { code: 400 | 403; error: string } | undefined {
+  if (allowLocal && !allows.allowLocal)
+    return { code: 403, error: 'local addresses are off; start the server with ASV_ALLOW_LOCAL=1' };
+  if (claude && !allows.claude)
+    return {
+      code: 403,
+      error: 'Claude is off; start the server with ASV_CLAUDE=1. Every check runs without it',
+    };
+  if (designReview && !claude)
+    return { code: 400, error: 'the design review needs Claude: turn on both for this run' };
+  return undefined;
+}
+
+function runRoutes(app: FastifyInstance, runs: Runs, allows: Allows): void {
   app.post('/api/runs', async (request, reply) => {
     const body = StartBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: z.prettifyError(body.error) });
     const options = body.data.options ?? {};
-    if (options.allowLocal && !allows.allowLocal) {
-      return reply
-        .code(403)
-        .send({ error: 'local addresses are off; start the server with ASV_ALLOW_LOCAL=1' });
-    }
-    if (options.claude && !allows.claude) {
-      return reply
-        .code(403)
-        .send({ error: 'Claude is off; start the server with ASV_CLAUDE=1. Every check runs without it' });
-    }
+    const refusal = refusalOf(options, allows);
+    if (refusal) return reply.code(refusal.code).send({ error: refusal.error });
     try {
       const run = runs.start({ url: body.data.url, options: runOptions(options) });
       return await reply.code(202).send(run);
@@ -159,6 +187,16 @@ function reportRoutes(app: FastifyInstance, store: ReportStore): void {
   app.delete('/api/reports', async () => ({ deleted: await store.deleteAll() }));
 }
 
+/** The page exports the report as HTML and gets it back printed (ADR-0045). */
+function pdfRoute(app: FastifyInstance, pdf: typeof renderPdf): void {
+  app.post('/api/pdf', { bodyLimit: PDF_BODY_BYTES }, async (request, reply) => {
+    const body = PdfBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: z.prettifyError(body.error) });
+    const { html, ...footer } = body.data;
+    return reply.type('application/pdf').send(await pdf(html, footer));
+  });
+}
+
 /**
  * Loopback alone does not stop a web page in the user's browser from calling
  * the server: DNS rebinding gives it a loopback address under its own name,
@@ -189,6 +227,8 @@ function runOptions(
   return {
     allowLocal: options.allowLocal ?? false,
     claude: options.claude ?? false,
+    ...(options.designReview === undefined ? {} : { designReview: options.designReview }),
+    ...(options.language === undefined ? {} : { language: options.language }),
     ...(options.loadTest === undefined ? {} : { loadTest: options.loadTest }),
     ...(options.ownershipToken === undefined ? {} : { ownershipToken: options.ownershipToken }),
   };

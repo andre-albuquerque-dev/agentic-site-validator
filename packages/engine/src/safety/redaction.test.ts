@@ -109,6 +109,11 @@ describe('Redactor.text', () => {
       'GET https://api.example.com/v1?token=[REDACTED:url-param]&page=2 failed',
     );
   });
+
+  it('leaves the ellipsis of a text cut inside a URL as it is', () => {
+    const cut = 'Text sent without compression: https://x.example/styles/ma…';
+    expect(redact(cut).out).toBe(cut);
+  });
 });
 
 describe('Redactor.url', () => {
@@ -187,6 +192,22 @@ describe('Redactor.deep', () => {
       ],
     });
     expect(input.title).toBe('Error for ana@example.com');
+  });
+
+  it('redacts a part held in several places once, and keeps it shared', () => {
+    const r = new Redactor();
+    const capture = { requests: [{ url: 'https://x.example/', note: 'to ana@example.com' }] };
+    const out = r.deep({
+      before: capture,
+      states: [
+        { ...capture, name: 'a' },
+        { ...capture, name: 'b' },
+      ],
+    });
+    expect(out.before.requests[0]?.note).toBe('to [REDACTED:email]');
+    expect(out.states[0]?.requests).toBe(out.before.requests);
+    expect(out.states[1]?.requests).toBe(out.before.requests);
+    expect(r.summary()).toEqual({ email: 1 });
   });
 });
 

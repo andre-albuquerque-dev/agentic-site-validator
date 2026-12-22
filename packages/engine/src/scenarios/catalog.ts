@@ -104,6 +104,7 @@ const S = (
 /** Every scenario, in the order of docs/SCENARIOS.md. */
 export const CATALOG: readonly ScenarioDefinition[] = [
   S('visual.core', 'passive'),
+  S('visual.design', 'passive'),
   S('visual.lazy-media', 'interactive', lazyMedia),
   S('visual.carousel', 'interactive', anyFeature('carousel', 'carousels')),
   S('visual.tabs-accordions', 'interactive', anyFeature('tabs or accordions', 'tabs', 'accordions')),
@@ -192,6 +193,6 @@ export const PRIORITIES: Readonly<Partial<Record<PageType, readonly string[]>>> 
   ],
   app: ['console.interaction-smoke', 'network.api-health', 'console.hydration', 'dom.dynamic-content'],
   docs: ['dom.search', 'responsive.mobile-navigation', 'dom.in-page-links', 'responsive.core'],
-  landing: ['performance.core', 'visual.core', 'responsive.core', 'dom.seo'],
+  landing: ['visual.design', 'performance.core', 'visual.core', 'responsive.core', 'dom.seo'],
   form: ['dom.forms', 'responsive.core', 'network.privacy-signals'],
 };

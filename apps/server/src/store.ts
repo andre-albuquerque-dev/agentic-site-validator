@@ -5,7 +5,7 @@
  */
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Report } from '@agentic-site-validator/engine';
+import { readStoredReport, type Grade, type Report } from '@agentic-site-validator/engine';
 
 /** Run ids are UUIDs, so a requested id can never name another path. */
 export const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -23,12 +23,18 @@ export interface ReportSummary {
   runId: string;
   url: string;
   status: Report['status'];
-  grade: string | null;
-  score: number | null;
+  /** How well it works and how good it looks (ADR-0042, ADR-0043); null without a grade. */
+  technical: GradeSummary;
+  design: GradeSummary;
   startedAt: string;
   finishedAt: string;
   /** When retention deletes it. */
   deletesAt: string;
+}
+
+export interface GradeSummary {
+  grade: Grade | null;
+  score: number | null;
 }
 
 interface Entry {
@@ -58,13 +64,12 @@ export class ReportStore {
     await this.prune();
   }
 
-  /** The stored report, or undefined when there is none or it does not parse. */
+  /** The stored report in this version's shape, or undefined when there is none or it does not parse. */
   async get(runId: string): Promise<Report | undefined> {
     if (!RUN_ID.test(runId)) return undefined;
     const text = await readFile(this.#path(runId), 'utf8').catch(() => undefined);
     if (text === undefined) return undefined;
-    const parsed = Report.safeParse(parseJson(text));
-    return parsed.success ? parsed.data : undefined;
+    return readStoredReport(parseJson(text));
   }
 
   /** Newest first. */
@@ -118,8 +123,8 @@ export class ReportStore {
       runId: report.runId,
       url: report.url,
       status: report.status,
-      grade: report.verdict?.grade ?? null,
-      score: report.verdict?.score ?? null,
+      technical: gradeOf(report.verdict?.technical),
+      design: gradeOf(report.verdict?.design),
       startedAt: report.startedAt,
       finishedAt: report.finishedAt,
       deletesAt: new Date(entry.savedAt + this.#retentionMs).toISOString(),
@@ -146,6 +151,11 @@ export class ReportStore {
     return join(this.#dir, `${runId}.json`);
   }
 }
+
+const gradeOf = (graded: GradeSummary | undefined): GradeSummary => ({
+  grade: graded?.grade ?? null,
+  score: graded?.score ?? null,
+});
 
 function parseJson(text: string): unknown {
   try {

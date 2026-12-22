@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interactive repeated</title>
+    <!--
+      Two lists of questions written with the same markup, so a short selector
+      for one of the second list matches the first one too. The content of a
+      question is added when it opens, with one more question inside, as a
+      framework does. Every question opens with content.
+    -->
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Questions</h1>
+      <p>
+        Everything we are asked the most about ordering, delivery and returns, in the words our customers use
+        when they write to us. Open a question to read its answer, or write to us when yours is not here.
+      </p>
+      <section class="topic">
+        <h2>Orders</h2>
+        <div class="list">
+          <div class="item">
+            <details>
+              <summary>How long does it take?</summary>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section class="topic">
+        <h2>Returns</h2>
+        <div class="list">
+          <div class="item">
+            <details>
+              <summary>How long do I have?</summary>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      for (const question of document.querySelectorAll('details')) {
+        question.addEventListener('toggle', () => {
+          if (question.children.length > 1) return;
+          const answer = document.createElement('div');
+          answer.className = 'item';
+          answer.innerHTML =
+            '<p>Three days, on any order.</p><details><summary>And on weekends?</summary><p>Five.</p></details>';
+          question.append(answer);
+        });
+      }
+    </script>
+  </body>
+</html>

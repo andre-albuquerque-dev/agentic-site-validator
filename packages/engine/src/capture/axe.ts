@@ -8,11 +8,14 @@
  * (`incomplete`) is kept as a count for manual review, never as a finding.
  *
  * The script is read from node_modules and evaluated in the page: no request
- * goes out, and nothing in the page changes but a global it removes after.
+ * goes out, and nothing in the page changes. In Chromium it runs in an
+ * isolated world, as a browser extension does, so a page that replaces the
+ * browser's built-ins cannot break it (ADR-0042). WebKit has no such world to
+ * offer: there axe runs beside the page's scripts, and removes its global after.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import type { Page } from 'playwright';
+import type { CDPSession, Page } from 'playwright';
 import { CAPTURE_LIMITS, type Capture } from '../schemas/capture.ts';
 
 /** The WCAG tags axe runs: levels A and AA of WCAG 2.0, 2.1 and 2.2. */
@@ -113,17 +116,54 @@ async function runInPage(args: AxeArgs): Promise<AxeFacts | 'timeout'> {
   };
 }
 
+const ARGS: AxeArgs = {
+  tags: AXE_TAGS,
+  off: AXE_RULES_OFF,
+  targets: TARGETS_PER_RULE,
+  snippet: SNIPPET_MAX,
+  max: CAPTURE_LIMITS.axeRules,
+  timeoutMs: AXE_TIMEOUT_MS,
+};
+
+/** Runs axe in a world of its own, over the page's DevTools session. */
+async function runIsolated(cdp: CDPSession): Promise<AxeFacts | 'timeout'> {
+  const { frameTree } = await cdp.send('Page.getFrameTree');
+  const { executionContextId } = await cdp.send('Page.createIsolatedWorld', {
+    frameId: frameTree.frame.id,
+    worldName: 'asv-axe',
+  });
+  const loaded = await cdp.send('Runtime.evaluate', {
+    expression: axeSource(),
+    contextId: executionContextId,
+  });
+  const ran = await cdp.send('Runtime.callFunctionOn', {
+    functionDeclaration: String(runInPage),
+    arguments: [{ value: ARGS }],
+    executionContextId,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  const failure = loaded.exceptionDetails ?? ran.exceptionDetails;
+  if (failure) throw new Error(failure.exception?.description ?? failure.text);
+  return ran.result.value as AxeFacts | 'timeout';
+}
+
+async function run(page: Page): Promise<AxeFacts | 'timeout'> {
+  if (page.context().browser()?.browserType().name() !== 'chromium') {
+    await page.evaluate(axeSource());
+    return page.evaluate(runInPage, ARGS);
+  }
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    return await runIsolated(cdp);
+  } finally {
+    await cdp.detach().catch(() => undefined);
+  }
+}
+
 /** axe's WCAG A and AA failures on the page, or the cap that stopped it. */
 export async function measureAxe(page: Page): Promise<{ axe?: AxeFacts; capsReached: string[] }> {
-  await page.evaluate(axeSource());
-  const result = await page.evaluate(runInPage, {
-    tags: AXE_TAGS,
-    off: AXE_RULES_OFF,
-    targets: TARGETS_PER_RULE,
-    snippet: SNIPPET_MAX,
-    max: CAPTURE_LIMITS.axeRules,
-    timeoutMs: AXE_TIMEOUT_MS,
-  });
+  const result = await run(page);
   if (result === 'timeout') return { capsReached: ['axe: time'] };
   return { axe: result, capsReached: [] };
 }

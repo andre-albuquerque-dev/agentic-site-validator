@@ -3,9 +3,9 @@
  * recorded once and read by every agent that needs that state. It keeps
  * metadata and a redacted snapshot, never response bodies or form values, and
  * every list has a cap. A capture can be stored as JSON and read back, so
- * analyzers run in golden tests without a browser; the masked screenshot is
- * the one part kept only in memory. Cookies are kept by name and flags, never
- * values, and an API response only by what its body showed.
+ * analyzers run in golden tests without a browser; images of the page, taken
+ * only for the designer's review, stay in memory. Cookies are kept by name and
+ * flags, never values, and an API response only by what its body showed.
  */
 import { z } from 'zod';
 
@@ -432,6 +432,79 @@ const AxeFacts = z.strictObject({
   incomplete: z.int().nonnegative(),
 });
 
+const Measured = z.number().nonnegative();
+const Part = z.number().min(0).max(1);
+
+/** The design facts that single elements show, so the report can name one. */
+export const EXEMPLIFIED = [
+  'crowdedText',
+  'centeredText',
+  'longLines',
+  'defaultLinks',
+  'faintText',
+  'smallText',
+  'controlHeight',
+  'plainControls',
+  'blurredImages',
+  'stretchedImages',
+] as const;
+
+/** An element that shows a fact, by what it says on the page (capture/in-page-design.ts, `saying`). */
+export const DesignExample = z.strictObject({ fact: z.enum(EXEMPLIFIED), text: z.string().min(1) });
+export type DesignExample = z.infer<typeof DesignExample>;
+
+/**
+ * What the page's design is judged by (ADR-0043, capture/design.ts); null
+ * where the page has nothing to measure. Shares go from 0 to 1, sizes are in
+ * CSS pixels as they show on the screen, and a first look is two screens.
+ */
+export const DesignFacts = z.strictObject({
+  /** Characters of the page's text, its footer left out. */
+  textChars: Measured,
+  /** Texts a first look meets, each in an element of its own. */
+  textBlocks: Measured,
+  /** Those closer to another than a space between two words. */
+  crowdedText: Part.nullable(),
+  /** The first screen's pixels on a contour (capture/pixels.ts). */
+  contours: Part.nullable(),
+  /** Text centered or justified. */
+  centeredText: Part.nullable(),
+  /** Text of paragraphs whose lines run over 85 characters. */
+  longLines: Part.nullable(),
+  /** The largest text of the first screen over the body's. */
+  typeScale: Measured.nullable(),
+  /** The largest picture's part of the first screen. */
+  imagery: Part,
+  /** Buttons of the first look that stand out from what is behind them. */
+  mainActions: Measured.nullable(),
+  /** Hues, out of twelve, that the first look's text and surfaces use. */
+  hues: Measured,
+  /** Texts of links in the browser's own blue or purple. */
+  defaultLinks: Part.nullable(),
+  /** Text of the first screen under WCAG's minimum contrast with a plain background. */
+  faintText: Part.nullable(),
+  /** Text under 14 px. */
+  smallText: Part.nullable(),
+  /** Line height of paragraphs over their font size. */
+  lineHeight: Measured.nullable(),
+  /** Text in the font a browser uses when the page chooses none. */
+  defaultFont: Part.nullable(),
+  fontFamilies: Measured,
+  controlHeight: Measured.nullable(),
+  /** Fields and buttons as the browser draws them by default. */
+  plainControls: Part.nullable(),
+  /** Images shown larger than their own pixels, and out of their proportion. */
+  blurredImages: Part.nullable(),
+  stretchedImages: Part.nullable(),
+  /** Elements and attributes HTML declares obsolete. */
+  obsoleteMarkup: Measured,
+  /** The part of the first screen a table lays out. */
+  tableLayout: Part,
+  /** At most two examples of each fact, the clearest first, whether or not the page falls short of it. */
+  examples: z.array(DesignExample).max(EXEMPLIFIED.length * 2),
+});
+export type DesignFacts = z.infer<typeof DesignFacts>;
+
 export const Capture = z.strictObject({
   /** `A` (reconnaissance), `B` (reproduction), `I` (interactions), `R` (interactions replayed) or `device:<id>`. */
   id: z.string().regex(/^(A|B|I|R|device:[a-z0-9-]+)$/),
@@ -519,6 +592,8 @@ export const Capture = z.strictObject({
     ...LayoutFacts,
   }),
   visual: VisualFacts.optional(),
+  /** What its design is judged by; captures A and one phone's, from ADR-0043. */
+  design: DesignFacts.optional(),
   /** What a test could find each interactive element by (testability-selectors); captures A and B, from stage 7. */
   testability: Testability.optional(),
   /** The document's metadata and outline (seo, semantic-html-aria); captures A and B, from stage 7. */
@@ -612,5 +687,13 @@ export const Capture = z.strictObject({
 });
 export type CaptureData = z.infer<typeof Capture>;
 
-/** A capture in memory: the stored data plus the masked full-page screenshot. */
-export type Capture = CaptureData & { screenshot?: { png: Buffer; capped: boolean } };
+/**
+ * A capture in memory: the stored data, plus images of the page with its form
+ * fields covered, only when the run asks for the designer's review (ADR-0043).
+ */
+export type Capture = CaptureData & {
+  /** The whole page, on the computer. */
+  screenshot?: { png: Buffer; capped: boolean };
+  /** WebP, on the two devices the design is judged on. */
+  firstScreen?: Buffer;
+};

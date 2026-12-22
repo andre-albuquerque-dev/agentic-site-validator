@@ -1,0 +1,583 @@
+/* What every screen uses: container, bar, buttons, the margin, folds, tables, notices. */
+.wrap {
+  width: 100%;
+  max-width: calc(1120px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.lead {
+  font-size: var(--t-3);
+  line-height: 1.55;
+}
+.quiet {
+  color: var(--ink-2);
+}
+.small {
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+
+/* bar */
+.bar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding-block: 10px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.brand:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.logo {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+}
+.logo-window {
+  fill: var(--ink);
+}
+.logo-gap {
+  fill: var(--paper);
+}
+.logo-gap path,
+.logo-tick {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.logo .logo-tick {
+  stroke: var(--link);
+  stroke-width: 13;
+}
+.bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  background: var(--paper);
+  color: var(--link);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+.btn:hover {
+  border-color: var(--ink);
+  background: var(--desk);
+  color: var(--ink);
+}
+.btn-primary {
+  border-color: var(--action-edge);
+  background: var(--action);
+  color: var(--on-action);
+}
+.btn-primary:hover {
+  border-color: var(--action-edge);
+  background: var(--action-deep);
+  color: var(--on-action);
+}
+.btn-danger {
+  color: var(--red-deep);
+}
+.btn[disabled] {
+  opacity: 0.75;
+  cursor: progress;
+}
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.btn-quiet:hover {
+  text-decoration-thickness: 2px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* parts of a page */
+.part {
+  padding-block: var(--section);
+}
+.part-desk {
+  background: var(--paper);
+}
+/* two parts in a row on the same color */
+.part:not(.part-desk) + .part:not(.part-desk) {
+  border-top: 1px solid var(--rule);
+}
+.part-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+.part-head p {
+  color: var(--ink-2);
+  font-size: var(--t-3);
+  line-height: 1.55;
+}
+
+/* the pen */
+.ink-good {
+  color: var(--good);
+}
+.ink-red {
+  color: var(--red);
+}
+.ink-pencil {
+  color: var(--pencil);
+}
+/* wider around wide things, so that the curve clears their corners */
+.loop {
+  --out-x: max(14px, 5%);
+  --out-y: max(9px, 7%);
+  position: absolute;
+  inset: calc(-1 * var(--out-y)) calc(-1 * var(--out-x));
+  width: calc(100% + 2 * var(--out-x));
+  max-width: none;
+  height: calc(100% + 2 * var(--out-y));
+  overflow: visible;
+  pointer-events: none;
+}
+.loop path {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.mark-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--paper);
+  font-size: var(--t-least);
+  font-weight: 700;
+  line-height: 1;
+}
+.grade {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 112px;
+  height: 112px;
+}
+.grade svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--grade);
+}
+.grade-A {
+  --grade: var(--grade-a);
+  color: var(--on-grade-a);
+}
+.grade-B {
+  --grade: var(--grade-b);
+  color: var(--on-grade-b);
+}
+.grade-C {
+  --grade: var(--grade-c);
+  color: var(--on-grade-c);
+}
+.grade-D {
+  --grade: var(--grade-d);
+  color: var(--on-grade-d);
+}
+.grade-F {
+  --grade: var(--grade-f);
+  color: var(--on-grade-f);
+}
+.grade-none {
+  --grade: var(--grade-none);
+  color: var(--ink-2);
+}
+.grade strong {
+  position: relative;
+  font-size: 3.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.grade-small {
+  width: 48px;
+  height: 48px;
+}
+.grade-small strong {
+  font-size: 1.5rem;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* beside other text, a status sits on the word's baseline, not on the drawing's */
+.status > span {
+  align-self: baseline;
+}
+.status svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.status-passed {
+  color: var(--good);
+}
+.status-failed {
+  color: var(--red);
+}
+.status-review {
+  padding-inline: 6px 8px;
+  border-radius: 4px;
+  background: var(--marker);
+  color: var(--on-marker);
+}
+.status-inconclusive,
+.status-not-applicable {
+  color: var(--pencil);
+}
+.status-inconclusive svg {
+  stroke-dasharray: 1.5 3.6;
+}
+
+/* the margin and the sheet */
+.entry {
+  display: grid;
+  gap: 10px;
+  padding: 24px 0 24px 18px;
+  border-left: 2px solid var(--margin);
+}
+.entry + .entry {
+  border-top: 1px solid var(--rule);
+}
+.entry-margin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.entry-sheet {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+.points {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+@media (min-width: 768px) {
+  .entry {
+    grid-template-columns: var(--margin-column) minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    border-left: 0;
+  }
+  .entry-margin {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    padding: 28px 24px 28px 0;
+    text-align: right;
+  }
+  .entry-sheet {
+    padding: 28px 0 32px 32px;
+    border-left: 2px solid var(--margin);
+  }
+}
+
+/* folds */
+.fold > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 650;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.12s;
+}
+.fold[open] > summary::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+.fold-body {
+  display: grid;
+  gap: 16px;
+  padding-block: 8px 20px;
+}
+
+/* tables */
+.table-box {
+  position: relative;
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.table th,
+.table td {
+  padding: 14px 24px 14px 0;
+  border-top: 1px solid var(--rule);
+  vertical-align: top;
+}
+.table thead th {
+  border-top: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.table tbody th {
+  font-weight: 700;
+}
+.table .number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* states of a region */
+.notice {
+  display: grid;
+  gap: 8px;
+  padding: 20px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.notice h2 {
+  font-size: var(--t-3);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.notice .actions {
+  margin-top: 8px;
+}
+.notice-error {
+  border-color: var(--red);
+  background: var(--red-wash);
+}
+.notice-marker {
+  border-color: var(--marker);
+  background: var(--marker-wash);
+}
+.raw {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.state {
+  display: grid;
+  gap: 16px;
+  max-width: 320px;
+  padding-block: 40px;
+  color: var(--ink-2);
+}
+.writing {
+  height: 3px;
+  background: var(--link);
+  transform-origin: left;
+  animation: write-line 1.2s ease-in-out infinite;
+}
+@keyframes write-line {
+  from {
+    transform: scaleX(0);
+  }
+  70%,
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* the eight screens, drawn to scale */
+.screens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 28px 13px;
+}
+.screens li {
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: 10px;
+  width: max(calc(var(--w) * var(--scale) * 1px), 88px);
+  font-size: var(--t-small);
+  line-height: 1.35;
+}
+/* room for a name on two lines, so every drawing stands on the same line */
+.screens li > span {
+  min-height: 2.7em;
+}
+.screens svg {
+  width: calc(var(--w) * var(--scale) * 1px);
+  height: auto;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+}
+.screens {
+  --scale: 0.0625;
+}
+@media (min-width: 1184px) {
+  .screens {
+    --scale: 0.1;
+  }
+}
+
+/* who made it, at the foot of every screen */
+.footer {
+  padding-block: 28px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 32px;
+}
+.footer strong {
+  color: var(--ink);
+}
+
+/* a question over the page */
+.dialog {
+  width: min(560px, calc(100vw - 2 * var(--gutter)));
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.dialog::backdrop {
+  background: rgb(31 39 68 / 0.5);
+}
+.dialog h2 {
+  font-size: 1.5rem;
+}
+.dialog-body {
+  display: grid;
+  gap: 18px;
+}
+.formats {
+  display: grid;
+  gap: 12px;
+}
+.format {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 14px 18px;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.format:hover {
+  border-color: var(--link);
+  background: var(--desk);
+}
+.format strong {
+  font-size: var(--t-3);
+}
+.format span {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+.format[disabled] {
+  opacity: 0.75;
+  cursor: progress;
+}

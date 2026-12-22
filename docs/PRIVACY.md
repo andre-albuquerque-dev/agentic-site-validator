@@ -15,17 +15,18 @@ This page describes how the software behaves. It is not legal advice.
 - Never infers or labels personal characteristics of anyone, such as health, religion or political opinion.
 - Never collects personal data on purpose, extracts it into lists or builds profiles of people.
 - Never uses your own browser profile, cookies or saved passwords. Each run uses a fresh, isolated browser context that is discarded at the end.
-- Never sends anything to Claude unless you turn Claude on, and never sends screenshots to Claude.
+- Never sends anything to Claude unless you turn Claude on, and never sends it an image of the page unless you also ask for its opinion of the design, in that run ([ADR-0043](adr/0043-design-grade-and-review.md)).
+- Never keeps an image of the page, in the report or anywhere on the disk ([ADR-0036](adr/0036-ui-e2e-and-self-validation.md)).
 
 ## What a run keeps
 
 | Data | What is kept | Where |
 |---|---|---|
-| Findings and evidence | Selectors, short text snippets and request details, after redaction | Your local report folder |
+| Findings and evidence | Selectors, short text snippets and request details, after redaction. A design criterion that falls short keeps up to two short texts of the page as examples | Your local report folder |
 | Cookies and web storage | Names, domains, flags and expiry, never values | Your local report folder |
 | API responses | What the body showed (JSON that does not parse, a count of GraphQL errors) and, for a failed call only, its first 300 characters after redaction; never the body | Your local report folder |
-| Screenshots | Nothing. Masked images are analysed in memory during the run and discarded when it ends | Never stored |
-| Search terms | The terms the agents typed and why the field counted as search | Your local report folder |
+| Images of the page | Nothing. The first screen on a computer and on a phone is measured in memory, with every form field covered, and discarded. The whole page is pictured only when you ask Claude for its opinion of the design | Never stored |
+| Search terms | How many of the tool's two neutral terms were typed, and what the page showed for them when it was a defect | Your local report folder |
 | Event log | Every step, message and timing of the run, after redaction | Your local report folder |
 
 Redaction masks e-mail addresses, CPF and CNPJ numbers, phone numbers, payment card numbers, JSON Web Tokens, API keys, credential headers, URL parameters with credential-like or personal-data names, and IP addresses inside response snippets. When in doubt, it masks.
@@ -38,16 +39,17 @@ Redaction masks e-mail addresses, CPF and CNPJ numbers, phone numbers, payment c
 
 ## Claude is optional
 
-Claude is off by default, and the tool runs every check without it. It takes a server started with `ASV_CLAUDE=1` and a checkbox on each run ([ADR-0040](adr/0040-low-coverage-grade-and-claude-in-the-server.md)). If you turn it on:
+Claude is off by default, and the tool runs every check without it. It takes a server started with `ASV_CLAUDE=1` and a checkbox on each run ([ADR-0040](adr/0040-low-coverage-grade-and-claude-in-the-server.md)). Its opinion of the design takes a second checkbox, also unchecked. If you turn Claude on:
 
 - redacted, structured findings and short snippets are sent to Anthropic's API, outside Brazil, which is an international transfer under Art. 33 of the LGPD when personal data is involved;
-- the design aims to send no personal data at all, and never sends cookies, form values or response bodies;
-- data sent to the API is governed by your own Anthropic account terms;
-- the report records that Claude was on, and the tokens and cost of each agent's calls.
+- the tool aims to send no personal data in those texts, and never sends cookies, form values or response bodies;
+- if you also ask for its opinion of the design, it receives three images: the first screen on a computer and on a phone, and the whole page on the computer. Every form field is covered, but the rest shows as visitors see it, names and photos included, so do not ask for it on a page whose personal data you have no reason to share;
+- data sent to the API is governed by your own Anthropic account terms. The model that reviews the design, Claude Opus 5.6, needs an account that lets Anthropic keep the data for 30 days;
+- the report records that Claude was on, whether it received images, and the tokens and cost of each agent's calls.
 
 ## Consent banners
 
-Agents choose "reject all" or "necessary only" when the banner offers it. Otherwise they hide the banner for screenshots without interacting with it. Scrolling or using the page never counts as consent. The `network.privacy-signals` scenario reports what the banner offers and which cookies and third parties were present before any choice, compared with the ANPD's good practices for cookie banners. Those are signals for your review, not a legal assessment.
+Agents choose "reject all" or "necessary only" when the banner offers it. Otherwise they hide the banner without interacting with it. Scrolling or using the page never counts as consent. The `network.privacy-signals` scenario reports what the banner offers and which cookies and third parties were present before any choice, compared with the ANPD's good practices for cookie banners. Those are signals for your review, not a legal assessment.
 
 ## Your role
 
@@ -60,7 +62,7 @@ You decide which pages to validate, so you are the controller of any personal da
 
 ## Every report includes a privacy section
 
-The section lists the categories of data collected, how many items of each kind were redacted, what was masked, what happened to the consent banner, the typed search terms, whether Claude was on, and when the report will be deleted.
+The section says how many items of each kind were covered, whether Claude was on and received images, and when the report will be deleted. What happened to the consent banner is in the site profile of the JSON export.
 
 ## References
 

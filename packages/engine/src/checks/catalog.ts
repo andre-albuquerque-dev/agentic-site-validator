@@ -8,6 +8,7 @@
  * passes each one and one that fails it.
  */
 import type { Reference, Severity, SpecialistId } from '../schemas/contract.ts';
+import { DESIGN_CHECKS, type DesignCriterion } from './design.ts';
 
 /** What decides whether a result is correct: the ISTQB "test oracle". */
 export type Oracle =
@@ -44,7 +45,8 @@ export interface Threshold {
   review?: number;
 }
 
-export type DeviceScope = 'all' | 'mobile' | 'desktop';
+/** `showcase`: the computer and the phone the design is judged on (browser/devices.ts). */
+export type DeviceScope = 'all' | 'mobile' | 'desktop' | 'showcase';
 
 export interface CheckDefinition {
   id: string;
@@ -60,6 +62,8 @@ export interface CheckDefinition {
   /** The severity of a failure. */
   severity: Severity;
   devices: DeviceScope;
+  /** What a design criterion measures: it builds the design grade, never the technical one (ADR-0043). */
+  design?: DesignCriterion;
 }
 
 export const CHECKS: readonly CheckDefinition[] = [
@@ -237,6 +241,7 @@ export const CHECKS: readonly CheckDefinition[] = [
     severity: 'major',
     devices: 'all',
   },
+  ...DESIGN_CHECKS,
   {
     id: 'responsive.no-horizontal-scroll',
     agentId: 'responsive',

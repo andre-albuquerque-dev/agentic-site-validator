@@ -35,7 +35,7 @@ export class FindingJoiner {
         ids.set(finding.id, kept.id);
       }
       const findingIds = [...new Set((report.findingIds ?? []).map((id) => ids.get(id) ?? id))];
-      ctx.check({ ...report, findingIds });
+      ctx.check({ ...report, findingIds }, [...this.#joined.values()]);
     }
     return added;
   }

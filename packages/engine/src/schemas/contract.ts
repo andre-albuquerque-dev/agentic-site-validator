@@ -122,6 +122,8 @@ export const CheckResult = z
     reason: z.string().optional(),
     device: z.string().optional(),
     measurements: z.array(Measurement).max(MAX_MEASUREMENTS),
+    /** What on the page shows it, by what it says there, for a criterion that reports no finding (ADR-0043). */
+    examples: z.array(NonEmpty).max(2).optional(),
     findingIds: z.array(NonEmpty),
     confidence: Confidence.optional(),
     /** A stable hash of the check, the device and the normalized evidence, to compare runs. */

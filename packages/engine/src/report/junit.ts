@@ -3,10 +3,11 @@
  * agent and one test case per check and device. `failed` becomes a
  * `<failure>`; `inconclusive` and `not-applicable` become `<skipped>` with the
  * reason; `review` passes with a marker unless the pipeline opts in to fail on
- * it. An agent that failed before reporting its checks gets one `<error>`, so
- * an empty suite never reads as a pass.
+ * it, which never fails a design criterion. An agent that failed before
+ * reporting its checks gets one `<error>`, so an empty suite never reads as a
+ * pass.
  */
-import { CHECKS } from '../checks/catalog.ts';
+import { CHECKS, checkById } from '../checks/catalog.ts';
 import type { AgentResult, CheckResult } from '../schemas/contract.ts';
 import type { Report } from '../schemas/report.ts';
 
@@ -87,7 +88,7 @@ function bodyFor(
       counts.failures += 1;
       return `<failure type="failed" message="${message}"/>`;
     case 'review':
-      if (options.failOnReview) {
+      if (options.failOnReview && !checkById(check.checkId)?.design) {
         counts.failures += 1;
         return `<failure type="review" message="${message}"/>`;
       }

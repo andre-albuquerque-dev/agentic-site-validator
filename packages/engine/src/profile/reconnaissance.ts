@@ -32,6 +32,8 @@ export interface ReconContext {
   fallback?: URL | undefined;
   /** Receives capture A, recorded from this same load (ADR-0018). */
   capture?: ((capture: Capture) => void) | undefined;
+  /** Whether capture A keeps its first screen as an image, for the designer's review (ADR-0043). */
+  pictures?: boolean | undefined;
 }
 
 export type Reconnaissance = (url: URL, context: ReconContext) => Promise<SiteProfile>;
@@ -81,6 +83,7 @@ async function survey(
             response,
             signals,
             refusals: pool.refusals,
+            pictures: context.pictures,
           }),
         );
       })

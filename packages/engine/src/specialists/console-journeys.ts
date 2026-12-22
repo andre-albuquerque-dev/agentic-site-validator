@@ -63,6 +63,6 @@ export async function proposedJourneys(ctx: AgentContext): Promise<Finding[]> {
     const again = await runAll(ctx, failing);
     if (typeof again !== 'string') analysis = markReproduction(analysis, analyzeJourneys(again, source));
   }
-  ctx.check(analysis.report);
+  ctx.check(analysis.report, analysis.findings);
   return analysis.findings;
 }

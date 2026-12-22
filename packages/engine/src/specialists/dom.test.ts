@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
 import { DEVICES } from '../browser/devices.ts';
 import type { AgentResult } from '../schemas/contract.ts';
-import { judgeRun } from '../judge/verdict.ts';
+import { technicalGrade } from '../judge/score.ts';
 import { consolidate } from '../report/incidents.ts';
 import { runOnPage } from '../testing/agent-harness.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
@@ -36,9 +36,8 @@ const loads = (path: string) => site.hits.filter((h) => h.path.split('?')[0] ===
 const runDom = (path: string, scenarios = SCENARIOS): Promise<AgentResult> =>
   runOnPage({ pool, agent: domAgent, url: site.url(path), scenarios });
 
-/** The judge's DOM area for this result alone (ADR-0033). */
-const domArea = (result: AgentResult) =>
-  judgeRun([result], consolidate(result.findings))?.areas.find((a) => a.area === 'dom');
+/** What this result alone takes from the technical grade (ADR-0042). */
+const lossesOf = (result: AgentResult) => technicalGrade([result], consolidate(result.findings)).losses;
 
 const statusOf = (result: AgentResult) => Object.fromEntries(result.checks.map((c) => [c.checkId, c.status]));
 const titles = (result: AgentResult) =>
@@ -48,17 +47,20 @@ describe('the dom agent', { timeout: 120_000 }, () => {
   it('finds every seeded defect, confirmed on the reload, with a locator suggestion for each weak element', async () => {
     const result = await runDom('/dom-defects.html');
 
-    // The judge's score for the area (ADR-0033, ADR-0037): each failed check takes its points once,
-    // however many places show it, fixed by the seeded defects whatever the machine.
-    expect(domArea(result)).toMatchObject({ score: 15, reason: '7 failed checks subtract 85' });
-    expect(domArea(result)?.deductions.map((d) => `${d.checkId} ${d.points} ${d.occurrences}`)).toEqual([
-      'dom.accessible-names 15 6',
-      'dom.automated-accessibility 15 3',
-      'dom.page-language 15 1',
-      'dom.page-title 15 1',
-      'dom.unique-ids 15 2',
-      'dom.fragment-targets 5 1',
-      'dom.structured-data 5 1',
+    // What the judge takes for it (ADR-0042): each check once, however many places show it, more for
+    // a serious one, fixed by the seeded defects whatever the machine.
+    expect(lossesOf(result).map((l) => `${l.checkId} ${l.severity} ${String(l.occurrences)}`)).toEqual([
+      'dom.accessible-names major 6',
+      'dom.automated-accessibility major 3',
+      'dom.unique-ids major 2',
+      'dom.page-language major 1',
+      'dom.page-title major 1',
+      'dom.fragment-targets minor 1',
+      'dom.structured-data minor 1',
+      // Sent to review, so they take about a third.
+      'dom.search-metadata minor 4',
+      'dom.heading-outline minor 2',
+      'dom.share-preview minor 1',
     ]);
 
     expect(statusOf(result)).toEqual({
@@ -150,7 +152,7 @@ describe('the dom agent', { timeout: 120_000 }, () => {
     const result = await runDom('/dom-clean.html');
 
     expect(result.findings).toEqual([]);
-    expect(domArea(result)).toMatchObject({ score: 100, reason: 'no failed check', deductions: [] });
+    expect(lossesOf(result)).toEqual([]);
     expect(new Set(result.checks.map((c) => c.status))).toEqual(new Set(['passed']));
     expect(result.metrics).toMatchObject({
       'dom.testability-score': 100,

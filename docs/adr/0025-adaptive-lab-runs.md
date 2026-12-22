@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-16
 - **Builds on:** [ADR-0004](0004-load-testing-only-on-verified-targets.md) (the tool's tag), [ADR-0016](0016-address-pinning-egress-proxy.md) (egress proxy), [ADR-0018](0018-capture-once-analyze-many.md) (loads of the target), [ADR-0020](0020-resource-aware-admission.md) (the exclusive phase)
+- **Amended by:** [ADR-0042](0042-every-failure-lowers-the-grade.md): a run waits up to 30 seconds for the page to load, and one that waited that long is not repeated
 
 ## Context
 

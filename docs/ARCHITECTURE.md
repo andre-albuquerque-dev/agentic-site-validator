@@ -10,7 +10,7 @@ This document describes how Agentic Site Validator is built: its components, the
 - **Run locally with one command.** No telemetry. Claude is optional; every check works without it.
 - **Safe for the target:** single-page analysis, no crawling, only safe interactions, load testing only on verified targets.
 - **Safe for the user's machine:** bounded concurrency, timeouts, memory and disk limits.
-- **Private by design (LGPD):** one purpose, data minimization, redaction, masked screenshots, no consent on anyone's behalf and local retention ([PRIVACY.md](PRIVACY.md)).
+- **Private by design (LGPD):** one purpose, data minimization, redaction, no image of the page kept, no consent on anyone's behalf and local retention ([PRIVACY.md](PRIVACY.md)).
 
 ## System context
 
@@ -30,11 +30,11 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| `apps/web` | React UI on the locked design in `DESIGN.md`: start a run, follow agents live, read and export the report. The HTML export renders the report page's own components into one file that loads nothing ([ADR-0035](adr/0035-ui-and-html-export.md)). |
+| `apps/web` | React UI on the locked design in `DESIGN.md`, in Portuguese and English (`src/i18n`): what the tool is, start a run, follow agents live, read and export the report. The HTML export renders the report page's own components into one file that loads nothing ([ADR-0035](adr/0035-ui-and-html-export.md)). |
 | `apps/server` | Fastify server bound to `127.0.0.1`: REST endpoints to start and cancel runs, Server-Sent Events for live progress, serves the UI and stored reports. |
 | `packages/engine` | Everything that performs a validation. Usable without the UI, which keeps a future CLI and CI usage cheap. |
 | `engine/orchestrator` | Runtime of the lead agent: reconnaissance, run plan, dispatch, supervision, consolidation. |
-| `engine/agents` | The six specialist agents and the judge agent. |
+| `engine/agents` | The six specialist agents, the judge and the design critic. |
 | `engine/bus` | Typed messages, the run's event log, and the feed for live progress. |
 | `engine/board` | The evidence board: run-scoped, append-only observations shared by all agents. |
 | `engine/profile` | Reconnaissance and the site profiler: status, redirect chain, obstacles, page type, rendering mode, technologies, features and the element inventory, each conclusion with its evidence. Markers are data tables matched in the page by one function. |
@@ -48,7 +48,7 @@ flowchart LR
 | `engine/skills` | Skill assignment by the rules in `agents/`, and validation of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md), [ADR-0030](adr/0030-lead-reviews-plan-with-claude.md)). Local skills and the drafts folder arrive with the server. |
 | `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards, ownership verification for load tests, redaction, resource guard, and the admission gates for memory, CPU and the event loop ([ADR-0020](adr/0020-resource-aware-admission.md)); CPU-heavy analyzers run in worker threads (`engine/core`). |
 | `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
-| `engine/report` | Report schema, scoring and exporters (JSON, JUnit and standalone HTML). |
+| `engine/report` | Report schema, scoring and exporters (JSON, JUnit, and PDF from the UI's HTML). |
 | `skills/` | Agent Skills in the open [Agent Skills format](https://agentskills.io/specification): vendored from upstream with provenance, plus project-authored ones. |
 | `fixtures/site` | Local test site with known defects and one page per page type. Agents are tested against it on every pull request. |
 
@@ -86,7 +86,7 @@ sequenceDiagram
 4. **Specialists run.** Each agent runs its scenarios: it analyzes the captures, which the lead takes once per page state, and drives a live page only for interactive scenarios. It concludes each **check** of the [catalog](adr/0019-check-catalog-and-results-model.md) with an oracle and one of five statuses, adds follow-ups to scope findings, publishes observations to the board, reads the observations of others to correlate evidence, and records every step with its status, attempt number and duration.
 5. **Supervision.** When an agent asks for help, fails or times out, the lead answers with a directive: retry with an alternative strategy, skip a scenario, accept partial results, or mark the area `inconclusive` with the reason. A blocked page is never reported as a broken page.
 6. **Consolidation.** The lead groups findings that share evidence (the same URL, selector or console entry) into incidents, so one root cause is not counted twice.
-7. **Judgment.** The judge scores each area and grades the page by code, from the rubric in `site-rating-rubric`, then writes the verdict, each sentence citing its incidents and findings. With Claude on, Claude may rewrite the sentences, and code keeps them only when every citation exists ([ADR-0033](adr/0033-judge-scores-by-code.md)).
+7. **Judgment.** The judge gives the page two grades by code, from the rubric in `site-rating-rubric`: a technical one that every failure lowers ([ADR-0042](adr/0042-every-failure-lowers-the-grade.md)) and a design one from measured criteria. When the user asked for it, the design critic first looks at images of the page, and its rating is half of the design grade ([ADR-0043](adr/0043-design-grade-and-review.md)). With Claude on, Claude may write the letter that opens the report, and code keeps it only when every sentence cites something that exists ([ADR-0033](adr/0033-judge-scores-by-code.md)).
 8. **Persistence.** The report is saved locally and the UI receives the final event.
 
 **Live progress and stopping early.** A listener on the event bus receives every event as it is published, which is how the UI follows a run. The user can cancel a run, and every run stops at a 15-minute deadline: running agents stop at once, agents that have not started never start, and the report, with the status `cancelled`, keeps the profile, the plan and every result that came in.
@@ -182,16 +182,16 @@ Agents treat their first observation as a hypothesis, not a verdict:
 See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 
 - Claude is called through the official Anthropic TypeScript SDK and the Messages API, with the agent loop running locally, because the tools drive a local browser and the data must stay on the machine.
-- **Model and effort per role** ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)): lead on `claude-opus-5-5` at `high` effort, judge on `claude-sonnet-5-5` at `medium`, specialists on `claude-haiku-5-5` at `low`, with escalation of a single task to `claude-sonnet-5-5` after two invalid outputs or a request for help. Thinking is adaptive on all of them.
+- **Model and effort per role** ([ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md)): lead on `claude-opus-5-5` at `high` effort, judge on `claude-sonnet-5-5` at `medium`, specialists on `claude-haiku-5-5` at `low`, with escalation of a single task to `claude-sonnet-5-5` after two invalid outputs or a request for help, and the design critic, when asked for, on `claude-opus-5-6` at `medium`. Thinking is adaptive on all of them.
 - **Token budgets:** each agent has a maximum output per call and a token budget per run. Claude is called only when there are findings to explain or an ambiguity to resolve, with one batched call per agent. When a budget runs out, the remaining findings stay deterministic and are marked as not explained. A refused, truncated or invalid answer, or an API error, never fails the run ([ADR-0028](adr/0028-claude-client-attempt-policy.md)).
 - Agent results use structured outputs, validated again with schemas. Tools are typed and validated before they run.
 - Each agent's prompt is composed from `agents/shared.md`, its definition, its skills' names and descriptions, and the brief, in that order, so the stable prefix is cached.
 - The lead may add catalog skills to an agent and draft new skills, which code validates before use ([ADR-0012](adr/0012-lead-managed-skills.md)).
 - The lead may compose new scenarios from the safe action vocabulary. They pass the same schema and safety validation as catalog scenarios before they run ([ADR-0009](adr/0009-adaptive-scenario-planning.md)).
 - **Skills use progressive disclosure:** each agent's prompt carries only the name and description of its skills; the full `SKILL.md` loads when the agent activates the skill, and reference files only on demand. The stable prefix (system prompt and skill metadata) is cached, which keeps token usage low.
-- **Data minimization:** only structured, redacted findings and small evidence snippets are sent. Screenshots are sent only if the user opts into vision review.
+- **Data minimization:** only structured, redacted findings and small evidence snippets are sent. Images of the page are sent only when the user asks for the design critic's opinion in that run, with every form field covered.
 - Authentication comes from the user's environment (`ant auth login` or `ANTHROPIC_API_KEY`). The app never stores credentials.
-- The report shows tokens, cache hits, escalations and cost per agent and per model.
+- The page says what Claude cost in the run, and the JSON export has the tokens, cache hits, escalations and cost of each agent.
 
 ## Safety and privacy
 
@@ -203,26 +203,35 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 | Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard stops any page change and keeps the current document ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
 | Skills | Skills add knowledge, never permissions. Drafted skills are validated for format, forbidden instructions, personal data and copied page text before use ([ADR-0012](adr/0012-lead-managed-skills.md)). |
 | Consent | Optional cookies are never accepted; banners are rejected or hidden ([ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
-| Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Screenshots mask form fields ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
+| Personal data | Redaction of e-mail addresses, CPF and CNPJ numbers, phone numbers, card numbers, JWTs, API keys, `Authorization` and `Cookie` headers, URL tokens, personal-data query parameters and IP addresses, before anything is stored or sent. Form and cookie values and response bodies are never kept. Images of the page cover every form field and are never kept ([ADR-0005](adr/0005-local-first-privacy-and-lgpd.md), [ADR-0013](adr/0013-privacy-rules-for-agents.md)). |
 | Retention | Reports stay on the machine, with a configurable retention limit and deletion from the UI. |
-| User's machine | Bounded browser contexts, per-agent and global timeouts, new work that waits while the machine has less than 1 GiB free or its CPU or the engine's event loop is saturated (unless nothing else is running, so a run slows down but never stalls; [ADR-0020](adr/0020-resource-aware-admission.md)), a memory ceiling for this process that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), screenshot size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
+| User's machine | Bounded browser contexts, per-agent and global timeouts, new work that waits while the machine has less than 1 GiB free or its CPU or the engine's event loop is saturated (unless nothing else is running, so a run slows down but never stalls; [ADR-0020](adr/0020-resource-aware-admission.md)), a memory ceiling for this process that grows by 30% at most twice and only when the machine has the free memory ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)), and past which an agent waits for the others to end ([ADR-0042](adr/0042-every-failure-lowers-the-grade.md)), image size caps, a disk quota for reports and cleanup of temporary files. Downloads are blocked and browser permissions are denied. |
 | Network exposure | The server listens on `127.0.0.1` only, answers only to its own names in the `Host` header, and takes changes only as JSON from its own pages, against DNS rebinding and cross-site forms ([ADR-0034](adr/0034-local-server-api.md)). |
 
 ## Report
 
-- **Header:** URL, date, total duration, grade, whether Claude was used.
-- **Environment:** the engine, Node.js, operating system, Playwright and browser versions the run used, so a result can be reproduced and two runs compared fairly. Nothing that identifies the user.
-- **Site profile and plan:** what the lead detected, with evidence, and which scenarios ran or were skipped, and why.
-- **Timeline:** one bar per agent with duration and attempts, built from the event log.
-- **Checks:** every check that applied, grouped by ISO/IEC 25010:2023 characteristic, with its oracle, measurement, devices and status: passed, failed, review, inconclusive or not applicable ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
+One report serves two readers ([ADR-0044](adr/0044-a-report-for-the-owner-of-the-site.md)). The page explains it to the owner of the site, in Portuguese or English. The exports carry every fact, for a team or a tool.
+
+**On the page,** from the answer to the proof:
+
+1. **Cover:** the technical and the design grade, what weighs the most in each, what is already good, the grades the first fixes lead to, and a warning when something was not checked.
+2. **Where to start:** up to five fixes, each with what happens to a visitor, why it matters, how to fix it and the points it gives back.
+3. **Design,** by facet: simplicity, variety, color and craft, and the design critic's opinion when there is one.
+4. **Technical part:** by ISO/IEC 25010:2023 characteristic, by screen of the [device matrix](DEVICES.md) and by problem, each explained once with its evidence folded.
+5. **How it was evaluated:** the standards, the rules of the grades with their numbers, and the limits.
+6. **The record,** folded: every criterion with its result and source, the five stages of ISO/IEC 25040, the profile and plan with reasons, the timeline, the steps of each agent, the skills, the environment and the privacy note.
+
+The page shows no picture of the site.
+
+**In the JSON export:** all of the above plus what the page leaves out:
+
 - **Per agent:** steps with status and duration, findings with severity, confidence and evidence, metrics and coverage.
-- **Incidents:** findings from different agents that share a root cause, grouped.
-- **Quality measures:** pass rate, evaluation and scenario coverage, confirmation rate, conformance gaps per standard, a rating per ISO/IEC 25010:2023 characteristic and a release recommendation with its reasons, each ratio with its numerator and denominator ([QUALITY-MODEL.md](QUALITY-MODEL.md)).
-- **Devices:** the device matrix, each check's status on each device ([DEVICES.md](DEVICES.md)). No screenshot is kept ([ADR-0036](adr/0036-ui-e2e-and-self-validation.md)).
-- **Verdict:** score per area, benchmark comparison, prioritized fixes, and what could not be checked.
-- **Skills:** the skills each agent used, with the reason for each assignment, and any drafts with their validation result.
-- **Privacy:** categories of data collected, redactions by type, what was masked, how the consent banner was handled, typed search terms, what was sent to Claude, and when the report will be deleted.
-- **Exports:** versioned JSON, a standalone HTML file, and JUnit XML for CI ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
+- **Checks:** every result per device, with its measurement and status: passed, failed, review, inconclusive or not applicable ([ADR-0019](adr/0019-check-catalog-and-results-model.md)).
+- **Quality measures:** pass rate, evaluation and scenario coverage, confirmation rate, conformance gaps per standard, a rating per characteristic and a release recommendation with its reasons, each ratio with its numerator and denominator ([QUALITY-MODEL.md](QUALITY-MODEL.md)).
+- **Verdict:** what each failure and each criterion took from its grade, and the grade without it.
+- **Privacy and Claude:** redactions by type, whether Claude was used, and the tokens, escalations and cost of each agent.
+
+**Exports:** versioned JSON, a standalone HTML file that loads nothing and runs no script, a PDF printed from that file, and JUnit XML for CI ([ADR-0045](adr/0045-brand-and-pdf.md)). A report saved by an earlier version opens too: it is graded again by the current rules, and says which grade it had.
 
 ## Repository layout
 

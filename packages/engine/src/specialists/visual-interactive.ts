@@ -114,8 +114,8 @@ async function carousels(view: LiveView, before: CaptureData): Promise<StatesRun
   const executor = view.scenario();
   const states: OpenedState[] = [];
   let refused: string | undefined;
-  for (const { selector, next = '' } of withNext) {
-    const seen = new Set([await view.read(carouselShows, { selector })]);
+  for (const { selector, path, next = '' } of withNext) {
+    const seen = new Set([await view.read(carouselShows, { path })]);
     for (let slide = 2; slide <= MAX_SLIDES; slide++) {
       const action = await executor.click(view.locate(next));
       if (action.outcome !== 'done') {
@@ -123,7 +123,7 @@ async function carousels(view: LiveView, before: CaptureData): Promise<StatesRun
         break;
       }
       await executor.wait(SLIDE_SETTLE_MS);
-      const shows = await view.read(carouselShows, { selector });
+      const shows = await view.read(carouselShows, { path });
       // A slide seen before: the carousel went round, or its control does nothing.
       if (seen.has(shows)) break;
       seen.add(shows);
@@ -147,16 +147,16 @@ async function panels(view: LiveView, before: CaptureData): Promise<StatesRun> {
   const executor = view.scenario();
   const states: OpenedState[] = [];
   let refused: string | undefined;
-  const open = async ({ control, opens, name }: Opener, kind: 'tab' | 'section') => {
+  const open = async ({ selector, control, opens, name }: Opener, kind: 'tab' | 'section') => {
     const action = await executor.click(view.locate(control));
     if (action.outcome !== 'done') {
       refused ??= action.reason;
       return;
     }
     await executor.wait(SETTLE_MS);
-    const content = opens ? await view.read(contentOf, { selector: opens }) : undefined;
+    const content = opens ? await view.read(contentOf, { path: opens }) : undefined;
     states.push({
-      label: `The ${kind} "${name || control}"`,
+      label: `The ${kind} "${name || selector}"`,
       capture: await measure(view, before),
       ...(content ? { content } : {}),
     });
@@ -177,7 +177,7 @@ async function dialogs(view: LiveView, before: CaptureData): Promise<StatesRun> 
   const executor = view.scenario();
   const states: OpenedState[] = [];
   let refused: string | undefined;
-  for (const { control, name } of openers) {
+  for (const { selector, control, name } of openers) {
     const action = await executor.click(view.locate(control));
     if (action.outcome !== 'done') {
       refused ??= action.reason;
@@ -189,13 +189,13 @@ async function dialogs(view: LiveView, before: CaptureData): Promise<StatesRun> 
       await executor.wait(DIALOG_LATE_MS);
       dialog = await view.read(openDialog, { close: closeName });
     }
-    const label = `The dialog of "${name || control}"`;
+    const label = `The dialog of "${name || selector}"`;
     const capture = await measure(view, before);
     if (!dialog) {
       states.push({ label, capture });
       continue;
     }
-    const closedBy = await close(view, executor, dialog.selector, dialog.close);
+    const closedBy = await close(view, executor, dialog.path, dialog.close);
     states.push({ label, capture, dialog: { ...dialog, closedBy } });
     // A dialog that cannot be closed keeps the rest of the page out of reach.
     if (closedBy === 'none') break;
@@ -206,10 +206,10 @@ async function dialogs(view: LiveView, before: CaptureData): Promise<StatesRun> 
 async function close(
   view: LiveView,
   executor: SafeActionExecutor,
-  selector: string,
+  path: string,
   button: string | undefined,
 ): Promise<'escape' | 'button' | 'none'> {
-  const stillOpen = async () => (await view.read(openDialog, { close: closeName }))?.selector === selector;
+  const stillOpen = async () => (await view.read(openDialog, { close: closeName }))?.path === path;
   await executor.pressEscape();
   await executor.wait(SETTLE_MS);
   if (!(await stillOpen())) return 'escape';
@@ -356,7 +356,7 @@ export async function runInteractive(
       }
       const all = id === 'visual.search' ? joinSearch(analyses, phone, pageType) : analyses;
       for (const analysis of all) {
-        ctx.check(analysis.report);
+        ctx.check(analysis.report, analysis.findings);
         findings.push(...analysis.findings);
       }
     }

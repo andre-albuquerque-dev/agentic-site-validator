@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Amends:** [ADR-0010](0010-accept-any-public-website.md) (navigation timeout), [ADR-0014](0014-model-effort-and-token-budget-per-role.md) (max output per call)
+- **Amended by:** [ADR-0042](0042-every-failure-lowers-the-grade.md): past the memory ceiling an agent waits for the others to end, instead of ending `inconclusive`
 
 ## Context
 

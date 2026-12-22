@@ -7,6 +7,7 @@
  * ANPD guide.
  */
 import type { ElementHandle, JSHandle, Page } from 'playwright';
+import { pageCall, pristine } from './natives.ts';
 
 export type ConsentOutcome =
   | { action: 'none' }
@@ -131,9 +132,11 @@ const SCAN: ScanArgs = {
  * the click fail, but never land on another control, such as "accept all".
  */
 export async function handleConsent(page: Page): Promise<ConsentOutcome> {
-  const found = await page.evaluateHandle(scan, SCAN);
+  const found = await page.evaluateHandle<Found | null>(pageCall(scan, SCAN));
   try {
-    const summary = await found.evaluate((f) => f && { banner: f.banner, known: f.known, names: f.names });
+    const summary = await found.evaluate(
+      pristine((f: Found | null) => f && { banner: f.banner, known: f.known, names: f.names }),
+    );
     const banner = summary && (await elementAt(found, 0));
     if (!summary || !banner) return { action: 'none' };
     const choice = summary.names.findIndex((name, i) => (summary.known && i === 0) || isRejectName(name));

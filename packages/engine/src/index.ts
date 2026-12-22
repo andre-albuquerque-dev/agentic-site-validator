@@ -56,6 +56,8 @@ export { StepOutcome, StepRecorder } from './resilience/step-recorder.ts';
 export { manualClock, systemClock, type Clock } from './core/clock.ts';
 export { escalate, ESCALATION_FACTOR, formatDuration } from './core/capacity.ts';
 export { buildReport } from './report/build-report.ts';
+export { readStoredReport } from './report/stored.ts';
+export { renderPdf, type PdfFooter } from './report/pdf.ts';
 export { escapeXml, toJUnit, type JUnitOptions } from './report/junit.ts';
 export { openEngine, SPECIALISTS, type EngineOptions, type OpenEngine } from './orchestrator/open-engine.ts';
 export type { ConfirmLoadTest, LoadTestSummary } from './orchestrator/load-gate.ts';

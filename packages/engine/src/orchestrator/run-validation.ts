@@ -15,11 +15,11 @@ import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
 import { consolidate } from '../report/incidents.ts';
 import { createVerdictWriter } from '../judge/claude-verdict.ts';
+import { createDesignReviewer, type DesignReviewOutcome } from '../judge/design-review.ts';
 import { judgeRun } from '../judge/verdict.ts';
-import type { JudgeVerdict } from '../schemas/report.ts';
 import { runEnvironment } from '../report/environment.ts';
 import type { RetryPolicy } from '../resilience/retry.ts';
-import type { Reconnaissance } from '../profile/reconnaissance.ts';
+import type { ReconContext, Reconnaissance } from '../profile/reconnaissance.ts';
 import { StepRecorder } from '../resilience/step-recorder.ts';
 import { Captures, type Drive, type TakeCapture } from '../capture/captures.ts';
 import type { RunLab } from '../capture/lab.ts';
@@ -35,8 +35,8 @@ import {
   type Target,
 } from '../safety/url-intake.ts';
 import type { AgentResult, Budget, SiteProfile, SpecialistId } from '../schemas/contract.ts';
-import type { RunOptions, RunPlan } from '../schemas/messages.ts';
-import type { Report } from '../schemas/report.ts';
+import type { Language, RunOptions, RunPlan } from '../schemas/messages.ts';
+import type { JudgeVerdict, Report } from '../schemas/report.ts';
 import { createExplainer, type Explain } from '../claude/explain.ts';
 import { createLeadReview, textsIn, type ReviewOutcome } from '../claude/lead-review.ts';
 import { AGENTS_DIR, loadDefinitions, loadRoles, SKILLS_DIR } from '../claude/roles.ts';
@@ -175,6 +175,7 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
     timeoutMs,
     stop: signal,
     capture: (capture) => (captureA = capture),
+    pictures: picturesFor(run),
   });
   if ('reason' in recon) return { status: 'failed', reason: recon.reason };
   const { profile } = bus.publish('recon.completed', 'lead', recon).payload;
@@ -209,25 +210,38 @@ async function stages(request: RunRequest, deps: EngineDependencies, run: RunSta
     drive: deps.drive,
     lab: deps.lab,
     signal,
+    pictures: picturesFor(run),
   });
   if (captureA) captures.setA(captureA);
   const agents = await runAgents(run, deps, { plan, profile, captures, loadTest });
   if (signal.aborted) return run.stopped(agents);
-  // 5. The judge: scores and grade by code; with Claude on, Claude may rewrite the text (ADR-0033).
-  const verdict = await verdictWithClaude(deps.claude, run, agents);
+  // 5. The judge: both grades by code. With Claude on, it may review the design and write the letter (ADR-0033, ADR-0043).
+  const showcase = await captures.showcase();
+  const verdict = await verdictWithClaude(deps.claude, run, { agents, showcase, profile });
   return { status: 'completed', profile, plan, agents, ...(verdict ? { verdict } : {}) };
 }
 
-/** The code's verdict with Claude's sentences, when the user turned Claude on and they pass the checks. */
+/** The first screens are kept as images only for the designer's review, which the user asks for on top of Claude. */
+const picturesFor = ({ options }: RunState) => options.claude && options.designReview === true;
+
+interface Judged {
+  agents: readonly AgentResult[];
+  showcase: readonly Capture[];
+  profile: SiteProfile;
+}
+
+/** The code's verdict with Claude's letter and, when the user asked for it, its design review. */
 async function verdictWithClaude(
   send: SendMessage | undefined,
-  { bus, options, signal }: RunState,
-  agents: readonly AgentResult[],
+  run: RunState,
+  judged: Judged,
 ): Promise<JudgeVerdict | undefined> {
+  const { bus, options, signal } = run;
   if (!options.claude || !send) return undefined;
-  const findings = agents.flatMap((a) => a.findings);
+  const findings = judged.agents.flatMap((a) => a.findings);
   const incidents = consolidate(findings);
-  const verdict = judgeRun(agents, incidents);
+  const reviewed = options.designReview ? await reviewDesign(send, run, judged) : undefined;
+  const verdict = judgeRun(judged.agents, incidents, reviewed);
   const role = loadRoles(AGENTS_DIR).get('judge');
   if (!verdict || !role) return undefined;
   const { shared, definitions } = loadDefinitions(AGENTS_DIR);
@@ -243,7 +257,34 @@ async function verdictWithClaude(
     ],
     redactor: bus.redactor,
   });
-  return write({ verdict, incidents, findings, signal });
+  return write({ verdict, incidents, findings, signal, ...compact({ language: options.language }) });
+}
+
+/** Claude's look at the page's images (agents/designer.md), logged as a step whether it worked or not. */
+async function reviewDesign(
+  send: SendMessage,
+  { bus, options, signal }: RunState,
+  { showcase, profile }: Judged,
+): Promise<DesignReviewOutcome> {
+  const role = loadRoles(AGENTS_DIR).get('designer');
+  if (!role) throw new Error('agents/designer.md has no claude block');
+  const { shared, definitions } = loadDefinitions(AGENTS_DIR);
+  const system = [shared, definitions.get('designer') ?? ''];
+  const steps = new StepRecorder(
+    (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
+    bus.clock,
+  );
+  const startedAt = bus.clock.now();
+  const review = createDesignReviewer({ send, role, system, redactor: bus.redactor });
+  const outcome = await review({
+    captures: showcase,
+    profile,
+    signal,
+    ...compact({ language: options.language }),
+  });
+  const note = outcome.review ? "Claude reviewed the page's images" : outcome.note;
+  steps.record('claude.design-review', outcome.review ? 'passed' : 'inconclusive', note, startedAt);
+  return outcome;
 }
 
 const runStopped = () => new Error('the run stopped');
@@ -356,7 +397,12 @@ function leadReviewFor(send: SendMessage, vendored: ReadonlySet<string>, redacto
 }
 
 /** The run's explainer, from the agents' definitions in the repository. */
-function explainerFor(send: SendMessage, redactor: Redactor, plan: RunPlan): Explain {
+function explainerFor(
+  send: SendMessage,
+  redactor: Redactor,
+  plan: RunPlan,
+  language: Language | undefined,
+): Explain {
   const drafts = new Map((plan.drafts ?? []).map((d) => [d.name, d]));
   return createExplainer({
     send,
@@ -364,6 +410,7 @@ function explainerFor(send: SendMessage, redactor: Redactor, plan: RunPlan): Exp
     ...loadDefinitions(AGENTS_DIR),
     redactor,
     skills: { library: new SkillLibrary(SKILLS_DIR), drafts },
+    ...compact({ language }),
   });
 }
 
@@ -394,7 +441,9 @@ async function runAgents(
     backoff: deps.backoff,
     random: deps.random,
     explain:
-      run.options.claude && deps.claude ? explainerFor(deps.claude, run.bus.redactor, plan) : undefined,
+      run.options.claude && deps.claude
+        ? explainerFor(deps.claude, run.bus.redactor, plan, run.options.language)
+        : undefined,
   });
   return dispatch(plan, guard, run.signal, (agentId) => {
     const agent = agents.get(agentId);
@@ -448,7 +497,11 @@ async function reconnoiter(
   recon: Reconnaissance,
   { url, fallback }: Target,
   bus: EventBus,
-  { timeoutMs, stop, capture }: { timeoutMs: number; stop: AbortSignal; capture: (capture: Capture) => void },
+  {
+    timeoutMs,
+    stop,
+    ...wanted
+  }: { timeoutMs: number; stop: AbortSignal } & Pick<ReconContext, 'capture' | 'pictures'>,
 ): Promise<{ profile: SiteProfile } | { reason: string }> {
   const steps = new StepRecorder(
     (step) => bus.publish('agent.step', 'lead', { agentId: 'lead', step }),
@@ -462,7 +515,7 @@ async function reconnoiter(
     const timeUp = () => new Error(`ran out of its ${formatDuration(limit)} time budget`);
     steps.attempt = attempt;
     try {
-      const context = { signal, escalation: attempt - 1, steps, fallback, capture };
+      const context = { signal, escalation: attempt - 1, steps, fallback, ...wanted };
       return { profile: await abortable(recon(url, context), signal, timeUp) };
     } catch (error) {
       // A stopped run is not reconnaissance's failure: the caller reports it.

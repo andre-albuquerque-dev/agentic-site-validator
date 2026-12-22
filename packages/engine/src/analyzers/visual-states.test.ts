@@ -52,7 +52,7 @@ const titles = (analysis: { findings: { title: string; severity: string }[] }) =
   analysis.findings.map((f) => `${f.severity}: ${f.title}`);
 
 const UNDEFINED = text('#price', 'Price: undefined');
-const DIALOG = { selector: '#d', shown: true, chars: 20, media: 0, outsidePx: 0, fixed: true };
+const DIALOG = { selector: '#d', path: '#d', shown: true, chars: 20, media: 0, outsidePx: 0, fixed: true };
 
 describe('what an opened state adds', () => {
   it('belongs to the first state that showed it, never to the page before', () => {

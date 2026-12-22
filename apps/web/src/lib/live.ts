@@ -21,11 +21,8 @@ export interface LiveAgent {
   agentId: SpecialistId;
   concurrency: Concurrency;
   phase: AgentPhase;
-  /** The last step the agent reported, or why it waits. */
-  now: string;
   attempt: number;
   checks: number;
-  failed: number;
   startedAt?: string;
   result?: AgentResult;
 }
@@ -36,8 +33,8 @@ export interface LiveState {
   profile?: SiteProfile;
   plan?: RunPlan;
   agents: LiveAgent[];
-  /** Newest first. */
-  checks: { at: string; result: CheckResult }[];
+  /** Each criterion that failed or needs a look, once, newest first. */
+  problems: { checkId: string; status: 'failed' | 'review' }[];
   counts: Record<CheckStatus, number>;
   stages: {
     intake: StageState;
@@ -51,13 +48,10 @@ export interface LiveState {
 
 export const EMPTY: LiveState = {
   agents: [],
-  checks: [],
+  problems: [],
   counts: { passed: 0, failed: 0, review: 0, inconclusive: 0, 'not-applicable': 0 },
   stages: { intake: 'waiting', recon: 'waiting', plan: 'waiting', specialists: 'waiting', report: 'waiting' },
 };
-
-/** Keeps the latest checkpoints list short; the report has them all. */
-export const MAX_RECENT_CHECKS = 15;
 
 export function fold(state: LiveState, event: BusEvent): LiveState {
   switch (event.type) {
@@ -80,19 +74,14 @@ export function fold(state: LiveState, event: BusEvent): LiveState {
       return updateAgent(state, event.payload.brief.agentId, (a) => ({
         ...a,
         phase: 'running',
-        now: 'Started',
         startedAt: a.startedAt ?? event.at,
       }));
     case 'agent.step':
       return stepped(state, event);
     case 'agent.help':
-      return updateAgent(state, event.payload.help.agentId, (a) => ({
-        ...a,
-        phase: 'retrying',
-        now: event.payload.help.reason,
-      }));
+      return updateAgent(state, event.payload.help.agentId, (a) => ({ ...a, phase: 'retrying' }));
     case 'check.result':
-      return checked(state, event.at, event.payload.result);
+      return checked(state, event.payload.result);
     case 'agent.result':
       return finished(state, event.payload.result);
     case 'run.completed':
@@ -111,10 +100,8 @@ function planned(state: LiveState, plan: RunPlan): LiveState {
     agentId: p.agentId,
     concurrency: p.concurrency,
     phase: 'queued',
-    now: p.concurrency === 'exclusive' ? 'Waits to run alone, so other agents cannot distort it' : 'Queued',
     attempt: 0,
     checks: 0,
-    failed: 0,
   }));
   return {
     ...state,
@@ -137,27 +124,29 @@ function stepped(state: LiveState, event: Extract<BusEvent, { type: 'agent.step'
     ...a,
     phase: a.phase === 'done' ? 'done' : step.attempt > a.attempt && a.attempt > 0 ? 'retrying' : 'running',
     attempt: Math.max(a.attempt, step.attempt),
-    now: step.note ? `${step.name}: ${step.note}` : step.name,
     startedAt: a.startedAt ?? event.at,
   }));
 }
 
-function checked(state: LiveState, at: string, result: CheckResult): LiveState {
+/** A criterion found on several screens shows once; failing on one of them outweighs a review on another. */
+function withProblem(problems: LiveState['problems'], { checkId, status }: CheckResult) {
+  if (status !== 'failed' && status !== 'review') return problems;
+  const known = problems.find((p) => p.checkId === checkId);
+  if (!known) return [{ checkId, status }, ...problems];
+  if (known.status === status || status === 'review') return problems;
+  return problems.map((p) => (p === known ? { checkId, status } : p));
+}
+
+function checked(state: LiveState, result: CheckResult): LiveState {
   const counts = { ...state.counts, [result.status]: state.counts[result.status] + 1 };
-  const checks = [{ at, result }, ...state.checks].slice(0, MAX_RECENT_CHECKS);
-  const next = updateAgent(state, result.agentId, (a) => ({
-    ...a,
-    checks: a.checks + 1,
-    failed: a.failed + (result.status === 'failed' ? 1 : 0),
-  }));
-  return { ...next, counts, checks };
+  const next = updateAgent(state, result.agentId, (a) => ({ ...a, checks: a.checks + 1 }));
+  return { ...next, counts, problems: withProblem(state.problems, result) };
 }
 
 function finished(state: LiveState, result: AgentResult): LiveState {
   const next = updateAgent(state, result.agentId, (a) => ({
     ...a,
     phase: 'done',
-    now: result.reason ?? `${result.findings.length} findings`,
     attempt: result.attempts,
     result,
   }));

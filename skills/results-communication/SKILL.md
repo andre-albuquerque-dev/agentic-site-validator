@@ -1,10 +1,10 @@
 ---
 name: results-communication
-description: How the verdict and the report summary reach people who did not run the tool - the answer first, plain language as ISO 24495-1 defines it, the visitor's experience before the technical cause, numbers with units, thresholds and denominators, five fixes ranked by impact with who usually makes each one, and what the run could not check. Gives the same facts three readings, for the owner, for design and content, and for engineering, without adding claims. Use when writing the verdict, the summary or the top fixes.
+description: How the verdict and the report summary reach people who did not run the tool - the answer first, plain language as ISO 24495-1 defines it, the visitor's experience before the technical cause, numbers with units, thresholds and denominators, five fixes ranked by the points they give back with who usually makes each one, and what the run could not check. Gives the same facts three readings, for the owner, for design and content, and for engineering, without adding claims. Use when writing the verdict, the summary or the top fixes.
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Results communication
@@ -15,9 +15,10 @@ A report works only if its reader can act on it. The facts come from the report,
 
 Busy readers decide from the first lines, so open with what they came for:
 
-1. The grade, or the reason there is none, in one sentence.
-2. The release recommendation, *ready*, *ready with risks*, *not ready* or *not assessed*, with its main reason. It plays the part of a status report's green, amber and red.
-3. The incident that matters most, in the visitor's terms.
+1. Both grades, technical and design, or the reason there is none, and what they mean for a visitor.
+2. The problem that takes the most points, in the visitor's terms.
+3. What to fix first, and the grade it leads to.
+4. For a team about to release, the recommendation, *ready*, *ready with risks*, *not ready* or *not assessed*, with its main reason. It plays the part of a status report's green, amber and red.
 
 Then the details, the most important first, as in an inverted pyramid.
 
@@ -25,10 +26,13 @@ Then the details, the most important first, as in an inverted pyramid.
 
 ISO 24495-1:2023 defines plain language by its result: readers find what they need, understand it and can use it.
 
+- **What happens, why it matters, how to fix it,** in that order, for every problem. The selector, the tag and the request come last, for whoever will fix it.
 - **The visitor first, the cause second.** "Shoppers on iPhones cannot reach the Buy button" comes before "a fixed banner, `div.promo`, covers 38% of the screen".
 - **Short sentences in the active voice,** one idea each.
 - **One name for one thing.** Use the report's terms, such as check, finding, incident, `confirmed`, `likely` and `possible`, the same way everywhere, and define each once. Spell out a standard's name, such as WCAG or LCP, the first time.
 - **No hedging.** Uncertainty is said once, as the confidence of the evidence.
+- **The standard in a few words.** It says on whose authority something is a problem. It is a source, not the explanation.
+- **The reader's language.** The report is written in Portuguese and in English ([ADR-0044](../../docs/adr/0044-a-report-for-the-owner-of-the-site.md)).
 
 ## Numbers
 
@@ -38,7 +42,7 @@ ISO 24495-1:2023 defines plain language by its result: readers find what they ne
 
 ## Fixes
 
-The five fixes with the most impact, one line each:
+The five fixes that give back the most points:
 
 - what to change, and where: a selector, a URL, a header;
 - who usually makes it: content, design, front end, back end or infrastructure;
@@ -50,8 +54,8 @@ Give effort only when the evidence shows it, such as a header against a redesign
 
 | Reader | Wants to know | Lead with | Leave out |
 |---|---|---|---|
-| Owner or manager | Can we launch, and what is at risk? | The recommendation, and incidents by their impact on visitors | Selectors, requests, stack traces |
-| Design and content | What visitors see and read | Visual, usability and content incidents, with devices and screenshots | Protocol details |
+| Owner or manager | How good is it, and what do I ask to be fixed first? | Both grades, and the problems by their effect on visitors | Selectors, requests, stack traces |
+| Design and content | What visitors see and read | The design criteria, then visual, usability and content problems, with the devices | Protocol details |
 | Engineering | What to fix, and how to reproduce it | Evidence, reproduction steps and references | General advice |
 
 Each reading filters and orders the same incidents. None adds a claim, a number or a judgment that the others lack.

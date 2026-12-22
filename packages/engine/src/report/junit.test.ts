@@ -64,6 +64,12 @@ describe('toJUnit', () => {
     expect(xml).toContain('<skipped message="not-applicable: no form"/>');
   });
 
+  it('never fails a build for how the page looks, even when review fails it', () => {
+    const plain = check('review', { checkId: 'visual.typeface', reason: 'plain' });
+    const report = { durationMs: 0, agents: [agent([plain])] };
+    expect(toJUnit(report, { failOnReview: true })).toContain('failures="0"');
+  });
+
   it('passes a check for review with a marker, and fails it only on request', () => {
     const report = { durationMs: 0, agents: [agent([check('review', { reason: 'look at the hero' })])] };
     const lenient = toJUnit(report);

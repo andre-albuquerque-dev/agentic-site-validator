@@ -4,7 +4,7 @@ description: Catalog of visible defects on rendered pages and how to tell each f
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Visual defect detection
@@ -53,9 +53,9 @@ Ignore matches inside `pre`, `code`, `kbd` and `samp`, inside form fields, and o
 - axe-core's `color-contrast` rule applies WCAG 2.2 SC 1.4.3: 4.5:1 for normal text and 3:1 for large text. Results that axe-core marks incomplete, such as text over images, are at most `possible`.
 - Images that convey content need a text alternative (SC 1.1.1); decorative images need an empty one.
 
-## Vision review (opt-in)
+## What this skill does not judge
 
-When the user enables it, review screenshots for breakage rules cannot catch: misaligned grids, text over busy images, cut-off buttons, broken backgrounds. Give the location, a description and a confidence level. Describe the interface, never the people in images.
+How the page looks when nothing is broken: `ui-design-review` has the signals, the criteria of `visual.design` measure them, and the design critic gives an opinion on the images when the user asks for it ([ADR-0043](../../docs/adr/0043-design-grade-and-review.md)).
 
 ## References
 

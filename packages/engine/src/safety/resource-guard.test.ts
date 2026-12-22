@@ -58,47 +58,75 @@ describe('ResourceGuard', () => {
   const MiB = 1024 ** 2;
   const GiB = 1024 ** 3;
 
-  it('reports when memory is above the ceiling and the machine has no room to raise it', () => {
-    let used = 100 * MiB;
-    const guard = new ResourceGuard({ memoryCeilingBytes: 512 * MiB }, { used: () => used, free: () => 0 });
-    expect(guard.checkMemory()).toEqual({ ok: true });
-    used = 600 * MiB;
-    expect(guard.checkMemory()).toEqual({
-      ok: false,
-      reason: 'memory ceiling reached: 600 MiB used, limit 512 MiB',
-    });
+  /** A guard whose process holds what `used` says, on a machine with this much free and nothing else busy. */
+  const holding = (used: () => number, free: number) =>
+    new ResourceGuard(
+      { memoryCeilingBytes: 512 * MiB },
+      { used, free: () => free, cpuPercent: () => 10, eventLoopP99Ms: () => 5, pollMs: 1 },
+    );
+
+  it('starts an agent under the ceiling with nothing to note', async () => {
+    const { notes } = await holding(() => 100 * MiB, 2 * GiB).admit();
+    expect(notes).toEqual([]);
   });
 
-  it('raises the ceiling by 30% when free memory covers the increase and the reserve (ADR-0017)', () => {
+  it('raises the ceiling by 30% when free memory covers the increase and the reserve (ADR-0017)', async () => {
     let used = 600 * MiB;
-    const guard = new ResourceGuard(
-      { memoryCeilingBytes: 512 * MiB },
-      { used: () => used, free: () => 2 * GiB },
-    );
-    expect(guard.checkMemory()).toEqual({
-      ok: true,
-      raised: 'memory ceiling raised by 30% to 666 MiB: 600 MiB used, 2048 MiB free on this machine',
-    });
+    const guard = holding(() => used, 2 * GiB);
+    expect((await guard.admit()).notes).toEqual([
+      {
+        gate: 'ceiling',
+        note: 'memory ceiling raised by 30% to 666 MiB: 600 MiB used, 2048 MiB free on this machine',
+      },
+    ]);
     expect(guard.memoryCeilingBytes).toBe(Math.round(512 * MiB * 1.3));
     used = 800 * MiB;
-    expect(guard.checkMemory()).toEqual({
-      ok: true,
-      raised: 'memory ceiling raised by 30% to 865 MiB: 800 MiB used, 2048 MiB free on this machine',
-    });
-    used = 1_000 * MiB;
-    expect(guard.checkMemory()).toEqual({
-      ok: false,
-      reason: 'memory ceiling reached: 1000 MiB used, limit 865 MiB',
-    });
+    expect((await guard.admit()).notes).toEqual([
+      {
+        gate: 'ceiling',
+        note: 'memory ceiling raised by 30% to 865 MiB: 800 MiB used, 2048 MiB free on this machine',
+      },
+    ]);
   });
 
-  it('never raises the ceiling into the reserve the machine keeps', () => {
-    const guard = new ResourceGuard(
-      { memoryCeilingBytes: 512 * MiB },
-      { used: () => 600 * MiB, free: () => GiB + 50 * MiB },
-    );
-    expect(guard.checkMemory()).toMatchObject({ ok: false });
+  it('never raises the ceiling into the reserve the machine keeps, and starts the last agent all the same', async () => {
+    const guard = holding(() => 600 * MiB, GiB + 50 * MiB);
+    expect((await guard.admit()).notes).toEqual([
+      {
+        gate: 'ceiling',
+        note: 'started above the memory ceiling (600 MiB used, limit 512 MiB), because no other agent was running',
+      },
+    ]);
     expect(guard.memoryCeilingBytes).toBe(512 * MiB);
+    expect(guard.refusal()).toBeUndefined();
+  });
+
+  it('makes an agent wait above the ceiling while another runs, until memory is given back', async () => {
+    let used = 100 * MiB;
+    const guard = holding(() => used, GiB + 50 * MiB);
+    await guard.admit();
+    used = 600 * MiB;
+    let admitted = false;
+    const next = guard.admit().then((admission) => {
+      admitted = true;
+      return admission;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(admitted).toBe(false);
+    used = 300 * MiB;
+    expect((await next).notes).toMatchObject([
+      {
+        gate: 'ceiling',
+        note: expect.stringMatching(/^waited .+ for this process to release memory$/) as string,
+      },
+    ]);
+  });
+
+  it('refuses every agent past the highest ceiling it may ever have', () => {
+    expect(holding(() => 865 * MiB, 0).refusal()).toBeUndefined();
+    expect(holding(() => 900 * MiB, 8 * GiB).refusal()).toBe(
+      'memory ceiling reached: 900 MiB used, limit 865 MiB',
+    );
   });
 
   it('rejects a limit below one', () => {

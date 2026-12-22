@@ -25,6 +25,7 @@ import {
   type Finding,
   type ScenarioRef,
 } from '../schemas/contract.ts';
+import { guarded } from './checks-on-captures.ts';
 
 export interface DeviceCheck {
   checkId: string;
@@ -81,13 +82,13 @@ export const keyOf = (checkId: string, title: string) => `${checkId}\n${title}`;
 
 /** Runs the brief's scenarios on every device in their scope, re-checks, and reports each device's result. */
 export async function sweepDevices(ctx: AgentContext, sweep: Sweep): Promise<SweepResult> {
-  const checks: DeviceCheck[] = [];
+  const planned: DeviceCheck[] = [];
   const scenariosRun: string[] = [];
   const scenariosSkipped: ScenarioRef[] = [];
   for (const { id } of ctx.brief.scenarios) {
     const plan = sweep.plans[id];
     if (plan) {
-      checks.push(...plan);
+      planned.push(...plan);
       scenariosRun.push(id);
     } else if (sweep.own?.includes(id)) {
       scenariosRun.push(id);
@@ -95,6 +96,7 @@ export async function sweepDevices(ctx: AgentContext, sweep: Sweep): Promise<Swe
       scenariosSkipped.push({ id, reason: `the ${ctx.brief.agentId} agent does not run it yet` });
     }
   }
+  const checks = planned.map((check) => ({ ...check, analyze: guarded(ctx, check) }));
   const captures = await deviceCaptures(ctx, new Set(checks.flatMap((c) => c.devices)));
   const outcomes = analyzeAll(checks, captures);
   const rechecks = await recheckDevices(ctx, { outcomes, captures, sweep });
@@ -290,7 +292,7 @@ function report(ctx: AgentContext, outcomes: readonly Outcome[], rechecks: reado
   const seenAnywhere = new Set(rechecks.flatMap((r) => [...r.seen]));
   for (const outcome of outcomes) {
     const recheck = rechecks.find((r) => r.device === outcome.device);
-    ctx.check(deviceReport(outcome, merged, { recheck, seenAnywhere }));
+    ctx.check(deviceReport(outcome, merged, { recheck, seenAnywhere }), [...merged.values()]);
   }
   return [...merged.values()];
 }

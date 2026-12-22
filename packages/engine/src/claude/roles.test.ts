@@ -16,6 +16,7 @@ describe('roles from the agent definitions', () => {
   it('reads the model, effort and budgets of ADR-0014 for every agent', () => {
     expect([...roles.keys()].sort()).toEqual([
       'console',
+      'designer',
       'dom',
       'judge',
       'lead',
@@ -31,6 +32,8 @@ describe('roles from the agent definitions', () => {
     });
     expect(roles.get('judge')).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'medium' });
     expect(roles.get('judge')).not.toHaveProperty('escalation');
+    // The one that looks at images, only when the user asks (ADR-0043).
+    expect(roles.get('designer')).toMatchObject({ model: 'claude-opus-5-6', effort: 'medium' });
     expect(roles.get('dom')).toMatchObject({
       model: 'claude-haiku-5-5',
       effort: 'low',

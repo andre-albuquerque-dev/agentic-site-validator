@@ -7,6 +7,7 @@ import {
   FALLBACK_BETA,
   outputFormat,
   type ClaudeRequest,
+  MAX_IMAGE_TOKENS,
   MAX_TOOL_ROUNDS,
 } from './caller.ts';
 import { toolParams, type ClaudeTool } from './tools.ts';
@@ -64,6 +65,24 @@ const sent = (send: ReturnType<typeof vi.fn<SendMessage>>, n: number): MessagePa
 };
 
 describe('ClaudeCaller', () => {
+  it('puts each image before the question, after its label, and counts its tokens', async () => {
+    const { send, caller } = setup([ok]);
+    const image = { label: 'the first screen', mediaType: 'image/webp' as const, data: Buffer.from('px') };
+    await caller.ask({ ...request, images: [image] });
+    expect(sent(send, 0).messages[0]?.content).toEqual([
+      { type: 'text', text: 'Image 1: the first screen' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/webp', data: 'cHg=' } },
+      { type: 'text', text: request.prompt },
+    ]);
+    expect(estimateInput({ ...request, images: [image] })).toBe(estimateInput(request) + MAX_IMAGE_TOKENS);
+  });
+
+  it('never uses an answer the API says left the schema, even one that parses', async () => {
+    const { send, caller } = setup([{ ...ok, stop_reason: 'schema_enforcement_failed' }, ok]);
+    expect(await caller.ask(request)).toMatchObject({ kind: 'answered', escalated: false });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it('sends adaptive thinking, the explicit effort, the schema and a cached prefix', async () => {
     const { send, caller } = setup([ok]);
     expect(await caller.ask(request)).toEqual({

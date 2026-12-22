@@ -8,6 +8,7 @@
  * and calls only the helpers passed to it, so `probeWith` can join their
  * source into one expression.
  */
+import type { Steps } from '../browser/natives.ts';
 import { LAYOUT_HELPERS, type Helpers } from './in-page-layout.ts';
 
 export type MediaKind = 'background' | 'poster' | 'icon' | 'sprite';
@@ -72,12 +73,14 @@ interface Medium {
 }
 
 export interface VisualHelpers extends Helpers {
+  pathOf(element: Element): string;
   boxOf(element: Element): Box;
   urlsIn(value: string): string[];
   media(item: Medium, failed: string, h: VisualHelpers): FailedMedia;
   candidate(node: Node, filter: RegExp, exclude: RegExp, h: VisualHelpers): Element | undefined;
   textContext(element: Element): TextContext;
   blockChars(element: Element): number;
+  inAddress(node: Node): boolean;
   clipperOf(element: Element): Element | undefined;
   clipCut(
     element: Element,
@@ -90,6 +93,27 @@ export interface VisualHelpers extends Helpers {
   coveredOnScreen(pending: Set<Element>, textMax: number, h: VisualHelpers): CoveredControl[];
   clipOf(element: Element, tolerancePx: number, h: VisualHelpers): ClippedText | undefined;
   priceIsOld(element: Element): boolean;
+}
+
+/**
+ * A selector that finds this element and no other: its whole path, from the nearest id the page uses
+ * once. A scenario acts on an element and reads it again by it; `selectorOf`, short enough for a
+ * finding to show, can match several.
+ */
+export function pathOf(element: Element): string {
+  const parts: string[] = [];
+  for (let el: Element | null = element; el; el = el.parentElement) {
+    const id = el.id ? `#${CSS.escape(el.id)}` : '';
+    if (id && document.querySelectorAll(id).length === 1) {
+      parts.unshift(id);
+      break;
+    }
+    const { localName, parentElement } = el;
+    const alike = [...(parentElement?.children ?? [])].filter((s) => s.localName === localName);
+    const nth = parentElement ? `:nth-of-type(${String(alike.indexOf(el) + 1)})` : '';
+    parts.unshift(`${CSS.escape(localName)}${nth}`);
+  }
+  return parts.join(' > ');
 }
 
 /** The element's box in page coordinates. */
@@ -189,6 +213,14 @@ export function blockChars(element: Element): number {
   return el.textContent.replace(/\s+/g, ' ').trim().length;
 }
 
+/** Whether the text is a dotted piece of an address the markup breaks up, as "verTelaLogin.do" after "sigaa/" and a <wbr>. */
+export function inAddress(node: Node): boolean {
+  if (!/^[\w-]+(?:\.[\w-]+)+$/.test((node.textContent ?? '').trim())) return false;
+  let before = node.previousSibling;
+  while (before && !before.textContent) before = before.previousSibling;
+  return /\w\/$/.test(before?.textContent ?? '');
+}
+
 export interface TextArgs {
   source: string;
   flags: string;
@@ -211,7 +243,7 @@ export function readTexts(
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(), n = 0; node && n < maxNodes; node = walker.nextNode(), n++) {
     const parent = h.candidate(node, filter, skip, h);
-    if (!parent) continue;
+    if (!parent || h.inAddress(node)) continue;
     const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
     const selector = h.selectorOf(parent);
     const entry = { text, selector, context: h.textContext(parent), blockChars: h.blockChars(parent) };
@@ -377,10 +409,10 @@ export interface CoverArgs {
  * as the page scrolls, since only what is in the viewport can be hit; then
  * back to the top.
  */
-export async function readCovered(
+export function* readCovered(
   { maxScreens, settleMs, max, maxTargets, textMax }: CoverArgs,
   h: VisualHelpers,
-): Promise<{ covered: CoveredControl[]; total: number; tested: number }> {
+): Steps<{ covered: CoveredControl[]; total: number; tested: number }> {
   const targets = [
     ...document.querySelectorAll(
       'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"]',
@@ -394,8 +426,8 @@ export async function readCovered(
     const top = screen * window.innerHeight;
     if (screen > 0 && top >= document.documentElement.scrollHeight) break;
     window.scrollTo({ top, behavior: 'instant' });
-    await new Promise((resolve) => setTimeout(resolve, settleMs));
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    yield settleMs;
+    yield 'painted';
     covered.push(...h.coveredOnScreen(pending, textMax, h));
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -500,12 +532,14 @@ export function readPrices(
 
 export const VISUAL_HELPERS: VisualHelpers = {
   ...LAYOUT_HELPERS,
+  pathOf,
   boxOf,
   urlsIn,
   media,
   candidate,
   textContext,
   blockChars,
+  inAddress,
   clipperOf,
   clipCut,
   ellipsized,

@@ -46,11 +46,11 @@ A monitor's size in inches does not set its resolution, so each desktop profile 
 ## Assumptions and limits
 
 - **Viewport height conventions differ by family.** Playwright's iPhone descriptors subtract Safari's toolbars; its Android and iPad descriptors use the full screen. This matrix keeps those conventions. Width, which drives breakpoints, overflow and touch-target checks, is exact; above-the-fold screenshots can show slightly more or less than a real device.
-- **Desktop profiles use the full screen.** A maximized browser loses some height to its toolbar and to the operating system's taskbar, so desktop above-the-fold screenshots show slightly more content than a user sees.
+- **Desktop profiles use the full screen.** A maximized browser loses some height to its toolbar and to the operating system's taskbar, so the first screen of a desktop here holds slightly more content than a user sees.
 - **The Galaxy S25 Ultra has conflicting public values.** One source lists 480 × 1040 at DPR 3. This matrix uses 412 × 891 at DPR 3.5 because it agrees with a second source and with Chrome DevTools' convention for Samsung's Ultra phones. On a real device, `window.innerWidth`, `window.innerHeight` and `devicePixelRatio` settle the question.
 - **The iPad Air keeps Apple's scale of 2.** Playwright's `iPad (gen 11)` descriptor has the same physical panel but uses 656 × 944 at DPR 2.5. This matrix takes its user agent and engine, and uses 820 × 1180 at DPR 2.
-- **Emulation is not a real device.** WebKit is close to Safari on iOS and iPadOS but not identical, and Chromium's mobile emulation does not reproduce Samsung Internet. The report states this next to the device gallery.
-- **DPR 1 on desktop keeps screenshots small**, in line with the resource limits in [ARCHITECTURE.md](ARCHITECTURE.md#safety-and-privacy).
+- **Emulation is not a real device.** WebKit is close to Safari on iOS and iPadOS but not identical, and Chromium's mobile emulation does not reproduce Samsung Internet. The report states this among its limits.
+- **DPR 1 on desktop keeps images of the page small**, in line with the resource limits in [ARCHITECTURE.md](ARCHITECTURE.md#safety-and-privacy).
 
 ## Updating the matrix
 

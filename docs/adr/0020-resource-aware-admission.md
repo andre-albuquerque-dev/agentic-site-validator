@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Builds on:** [ADR-0015](0015-agent-scheduling-by-concurrency-mode.md) (scheduling), [ADR-0017](0017-capacity-escalation-after-limit-failures.md) (capacity), [ADR-0018](0018-capture-once-analyze-many.md) (captures)
+- **Amended by:** [ADR-0042](0042-every-failure-lowers-the-grade.md): one more gate, the memory ceiling of the tool's own process, with its step `capacity.ceiling`
 
 ## Context
 

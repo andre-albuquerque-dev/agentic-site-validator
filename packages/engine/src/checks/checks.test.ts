@@ -5,6 +5,7 @@ import { conditionProblem } from '../profile/conditions.ts';
 import { CATALOG as SCENARIOS } from '../scenarios/catalog.ts';
 import type { CheckResult, Finding } from '../schemas/contract.ts';
 import { CHECKS, checkById, type CheckDefinition } from './catalog.ts';
+import { DESIGN_CHECKS, FACETS, pointsFor, type DesignCheck, type Scale } from './design.ts';
 import { fingerprint, normalizeEvidenceKey } from './fingerprint.ts';
 import { allowedStatus, judgeCheck, judgeValue } from './judge.ts';
 import { statusFromChecks } from './status.ts';
@@ -39,10 +40,38 @@ function row(check: CheckDefinition): string {
   return `| ${cells.join(' | ')} |`;
 }
 
+/** The row docs/CHECKS.md must show for a design criterion. */
+function designRow({ id, verifies, oracle, severity, design }: DesignCheck): string {
+  const { facet, metric, label, unit, scale, phone } = design;
+  const shown = (value: number) =>
+    unit === '%'
+      ? `${String(Math.round(value * 100))}%`
+      : unit === 'count'
+        ? String(value)
+        : `${String(value)} ${unit}`;
+  const range = ({ good, poor }: Scale) => `${shown(good)} to ${shown(poor)}`;
+  const source = 'reference' in oracle && oracle.reference;
+  const cells = [
+    `\`${id}\``,
+    verifies,
+    facet,
+    `${label} (\`${metric}\`)`,
+    range(scale) + (phone ? `; phone ${range(phone)}` : ''),
+    severity,
+    source ? `[${source.source}, ${source.clause ?? ''}](${source.url})` : 'rule of thumb',
+  ];
+  return `| ${cells.join(' | ')} |`;
+}
+
+const DESIGN_IDS = new Set(DESIGN_CHECKS.map((c) => c.id));
+
 describe('check catalog', () => {
   it('matches docs/CHECKS.md row for row', () => {
     const documented = doc.split('\n').filter((line) => /^\| `[a-z]+\.[a-z0-9-]+` \|/.test(line));
-    expect(documented).toEqual(CHECKS.map(row));
+    const defects = CHECKS.filter((c) => !DESIGN_IDS.has(c.id)).map(row);
+    const designed = documented.filter((line) => DESIGN_IDS.has(/`([^`]+)`/.exec(line)?.[1] ?? ''));
+    expect(documented.filter((line) => !designed.includes(line))).toEqual(defects);
+    expect(designed).toEqual(DESIGN_CHECKS.map(designRow));
   });
 
   it('gives every check a unique ID that starts with its agent', () => {
@@ -67,6 +96,29 @@ describe('check catalog', () => {
           : threshold.review < threshold.pass;
       expect(past, id).toBe(true);
     }
+  });
+
+  it('judges design by every facet, with heuristics only: taste never fails a page', () => {
+    expect(new Set(DESIGN_CHECKS.map((c) => c.design.facet))).toEqual(new Set(FACETS));
+    expect(DESIGN_CHECKS.every((c) => c.oracle.kind === 'heuristic')).toBe(true);
+    expect(CHECKS.filter((c) => c.design)).toEqual(DESIGN_CHECKS);
+  });
+
+  it('gives points in a straight line between the ideal and the worst, whichever is larger', () => {
+    const criterion = (scale: Scale, phone?: Scale) =>
+      ({
+        facet: 'craft',
+        metric: 'hues',
+        label: 'x',
+        unit: 'count',
+        scale,
+        ...(phone && { phone }),
+      }) as const;
+    const fewer = criterion({ good: 100, poor: 300 });
+    expect([50, 100, 200, 300, 900].map((v) => pointsFor(v, fewer, false))).toEqual([100, 100, 50, 0, 0]);
+    const more = criterion({ good: 30, poor: 10 }, { good: 20, poor: 10 });
+    expect([40, 30, 15, 10, 0].map((v) => pointsFor(v, more, false))).toEqual([100, 100, 25, 0, 0]);
+    expect([20, 15, 10].map((v) => pointsFor(v, more, true))).toEqual([100, 50, 0]);
   });
 
   it('finds a check by its ID', () => {
@@ -143,6 +195,11 @@ describe('agent status from checks', () => {
       status: 'issues',
     });
     expect(statusFromChecks([result('passed')], [finding])).toEqual({ status: 'issues' });
+  });
+
+  it('is no issue when only the looks fall short: the design grade tells that', () => {
+    const plain = { ...result('review', "text in the browser's font: 100 %"), checkId: 'visual.typeface' };
+    expect(statusFromChecks([result('passed'), plain], [])).toEqual({ status: 'passed' });
   });
 
   it('is inconclusive only when every applicable check is', () => {

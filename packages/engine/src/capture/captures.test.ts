@@ -38,8 +38,14 @@ afterAll(async () => {
   await site.close();
 });
 
-const storeFor = (path: string, loads = new TargetLoads()) =>
-  new Captures({ url: site.url(path), loads, redactor: new Redactor(), take: createCapturer(pool) });
+const storeFor = (path: string, loads = new TargetLoads(), pictures = false) =>
+  new Captures({
+    url: site.url(path),
+    loads,
+    redactor: new Redactor(),
+    take: createCapturer(pool),
+    pictures,
+  });
 
 const captured = (outcome: CaptureOutcome) => {
   if ('unavailable' in outcome) throw new Error(outcome.unavailable);
@@ -49,7 +55,7 @@ const captured = (outcome: CaptureOutcome) => {
 const pageLoads = (path: string) => site.hits.filter((h) => h.path.split('?')[0] === path).length;
 
 describe('a capture', () => {
-  it('records the load, the console, the errors, the layout and the screenshot', async () => {
+  it('records the load, the console, the errors and the layout, and takes no image', async () => {
     const capture = captured(await storeFor('/defects.html').reproduction());
     expect(capture).toMatchObject({ id: 'B', device: 'desktop-24', status: 200 });
     expect(capture.blocked).toBeUndefined();
@@ -82,7 +88,7 @@ describe('a capture', () => {
     // A broken image settles with no natural size; Chromium draws its alt text instead.
     expect(broken).toMatchObject({ complete: true, naturalWidth: 0, naturalHeight: 0 });
     expect(capture.dom.aria).toContain('heading "A page with known defects"');
-    expect(capture.screenshot?.png.subarray(1, 4).toString()).toBe('PNG');
+    expect(capture).not.toHaveProperty('screenshot');
     expect(capture.headers['content-type']).toContain('text/html');
   });
 
@@ -191,6 +197,28 @@ describe('a live session', () => {
   });
 });
 
+describe('the captures the design is judged on', () => {
+  it('are of the computer and the phone, from those already taken: no new load, and no picture', async () => {
+    const store = storeFor('/index.html');
+    expect(await store.showcase()).toEqual([]);
+    await store.device('galaxy-s25');
+    const before = pageLoads('/index.html');
+    const [phone, ...others] = await store.showcase();
+    expect([phone?.device, others]).toEqual(['galaxy-s25', []]);
+    expect(phone?.design).toBeDefined();
+    expect(phone).not.toHaveProperty('firstScreen');
+    expect(pageLoads('/index.html')).toBe(before);
+  });
+
+  it('come with the whole page on the computer when a review asks for it, and count none of its requests', async () => {
+    const store = storeFor('/network-defects.html', new TargetLoads(), true);
+    const capture = captured(await store.device('desktop-24'));
+    expect(capture.screenshot?.png.subarray(1, 4).toString()).toBe('PNG');
+    // The image of the whole page makes Chromium ask for the broken picture again, after the recording.
+    expect(capture.requests.filter((r) => r.url.endsWith('/assets/missing-photo.png'))).toHaveLength(1);
+  });
+});
+
 describe('the desktop device', () => {
   it('is capture A when the run has it: one load less', async () => {
     const stored: unknown = JSON.parse(
@@ -246,7 +274,6 @@ describe('how a capture records delivery', () => {
     expect(request('/assets/legacy.js')?.headers?.['content-encoding']).toBeUndefined();
     expect(request('/assets/legacy.js')?.bodyBytes).toBeGreaterThan(1024);
     expect(request('/assets/missing-photo.png')?.status).toBe(404);
-    // Once: the full-page screenshot makes Chromium ask for the broken image again, after the recording.
     expect(capture.requests.filter((r) => r.url.endsWith('/assets/missing-photo.png'))).toHaveLength(1);
   });
 });

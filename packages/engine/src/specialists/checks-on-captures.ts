@@ -4,8 +4,10 @@
  * another load before its findings are called confirmed (ADR-0022). Checks
  * confirmed on the same load share its one follow-up.
  */
+import { UNREADABLE } from '../analyzers/conclude.ts';
 import { confirmByReproduction, type Analysis } from '../analyzers/confirm.ts';
 import { unavailableReason, type CaptureOutcome } from '../capture/captures.ts';
+import { errorMessage } from '../core/errors.ts';
 import type { AgentContext } from '../orchestrator/agent-runner.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import type { Finding } from '../schemas/contract.ts';
@@ -41,6 +43,23 @@ export interface CheckRun {
   analyze: Analyze;
 }
 
+/**
+ * A check's analysis whose own error costs that check on that capture, not the
+ * agent and everything else it saw (ADR-0042): the result is inconclusive, and
+ * a step keeps the error.
+ */
+export function guarded(ctx: Pick<AgentContext, 'steps'>, { checkId, analyze }: CheckRun): Analyze {
+  return (capture) => {
+    try {
+      return analyze(capture);
+    } catch (error) {
+      ctx.steps.record(checkId, 'failed', `on capture ${capture.id}: ${errorMessage(error)}`);
+      const report = { checkId, status: 'inconclusive' as const, reason: UNREADABLE, device: capture.device };
+      return { report, findings: [] };
+    }
+  };
+}
+
 /** Reports one analysis and returns the findings it adds; by default, as they are. */
 export type Report = (analysis: Analysis) => Finding[];
 
@@ -54,7 +73,7 @@ export async function runChecks(
   loads: Loads,
   checks: readonly CheckRun[],
   report: Report = (analysis) => {
-    ctx.check(analysis.report);
+    ctx.check(analysis.report, analysis.findings);
     return analysis.findings;
   },
 ): Promise<Finding[]> {
@@ -65,8 +84,9 @@ export async function runChecks(
     return [];
   }
   const findings: Finding[] = [];
-  for (const { analyze } of checks) {
+  for (const check of checks) {
     ctx.signal.throwIfAborted();
+    const analyze = guarded(ctx, check);
     const analysis = await confirmByReproduction(analyze(outcome.capture), analyze, {
       reproduce: () => loads.again(ctx),
       // One follow-up per load taken to confirm, however many checks read it.

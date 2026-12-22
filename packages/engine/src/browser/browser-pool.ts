@@ -211,13 +211,13 @@ export class BrowserPool {
  * engine and this machine (ADR-0039). A container that cannot give Chromium a
  * sandbox turns it off with ASV_CHROMIUM_SANDBOX=0.
  */
-async function launchChromium(options: LaunchOptions): Promise<Browser> {
+export async function launchChromium(options: LaunchOptions): Promise<Browser> {
   try {
     return await chromium.launch({ ...options, chromiumSandbox: process.env.ASV_CHROMIUM_SANDBOX !== '0' });
   } catch (error) {
     if (!/no usable sandbox/i.test(errorMessage(error))) throw error;
     throw new Error(
-      'Chromium cannot start its sandbox on this system: allow it unprivileged user namespaces (README.md, Quick start, On Linux), or, inside a container only, set ASV_CHROMIUM_SANDBOX=0',
+      'Chromium cannot start its sandbox on this system: allow it unprivileged user namespaces (README.md, Get started, On Linux), or, inside a container only, set ASV_CHROMIUM_SANDBOX=0',
       { cause: error },
     );
   }

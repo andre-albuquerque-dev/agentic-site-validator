@@ -3,7 +3,9 @@
  * agent or a browser context, starts only while every gate admits it: the
  * operating system reports at least the reserve of free memory, machine-wide
  * CPU use over the last 2 s is at most 90%, and the p99 delay of this
- * process's event loop over the last second is at most 100 ms.
+ * process's event loop over the last second is at most 100 ms. An agent also
+ * waits while this process holds more memory than its ceiling
+ * (resource-guard.ts).
  *
  * Work never waits for itself: when no admitted work is running, the next one
  * starts anyway, so a busy machine slows a run down but never stalls it. The
@@ -20,7 +22,7 @@ import { abortableSleep } from '../core/abortable.ts';
 import { formatDuration } from '../core/capacity.ts';
 import { machineLoad } from './machine-load.ts';
 
-export type GateId = 'memory' | 'cpu' | 'event-loop';
+export type GateId = 'ceiling' | 'memory' | 'cpu' | 'event-loop';
 
 export interface MachineProbes {
   /** Free memory the operating system reports. */
@@ -29,6 +31,8 @@ export interface MachineProbes {
   cpuPercent: () => number | undefined;
   /** This process's p99 event-loop delay, in ms; undefined while not measured yet. */
   eventLoopP99Ms: () => number | undefined;
+  /** How far this process is past a memory ceiling of its own, in words; undefined within it. */
+  overCeiling?: () => string | undefined;
 }
 
 export interface GateThresholds {
@@ -56,6 +60,7 @@ export interface Readings {
   freeBytes: number;
   cpuPercent: number | undefined;
   eventLoopP99Ms: number | undefined;
+  overCeiling?: string | undefined;
 }
 
 export interface Admission {
@@ -89,6 +94,12 @@ interface Gate {
 }
 
 const GATES: readonly Gate[] = [
+  {
+    id: 'ceiling',
+    isOver: (r) => r.overCeiling !== undefined,
+    waited: () => 'this process to release memory',
+    started: (r) => `started above the memory ceiling (${r.overCeiling ?? ''})`,
+  },
   {
     id: 'memory',
     isOver: (r, t) => r.freeBytes < t.reserveBytes,
@@ -125,6 +136,7 @@ export class AdmissionGate {
       free: options.free ?? freemem,
       cpuPercent: options.cpuPercent ?? (() => machineLoad().cpuPercent()),
       eventLoopP99Ms: options.eventLoopP99Ms ?? (() => machineLoad().eventLoopP99Ms()),
+      ...(options.overCeiling ? { overCeiling: options.overCeiling } : {}),
     };
     this.thresholds = {
       reserveBytes: options.reserveBytes ?? DEFAULT_THRESHOLDS.reserveBytes,
@@ -193,6 +205,7 @@ export class AdmissionGate {
       freeBytes: this.#probes.free(),
       cpuPercent: this.#probes.cpuPercent(),
       eventLoopP99Ms: this.#probes.eventLoopP99Ms(),
+      overCeiling: this.#probes.overCeiling?.(),
     };
   }
 

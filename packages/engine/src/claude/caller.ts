@@ -19,14 +19,24 @@ import { outputFormat } from './output-format.ts';
 import { assistantTurn, runTools, toolParams, type ClaudeTool } from './tools.ts';
 import type { ClaudeReply, MessageParams, SendMessage } from './transport.ts';
 
-/** The beta that lets Opus 5.5 and Sonnet 5.5 hand a refused request to another model. */
+/** The beta that lets an Opus or a Sonnet hand a refused request to another model. */
 export const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 /** Haiku 5.5 has no server-side fallback. */
-const HAS_FALLBACK: ReadonlySet<Model> = new Set(['claude-opus-5-5', 'claude-sonnet-5-5']);
+const HAS_FALLBACK: ReadonlySet<Model> = new Set(['claude-opus-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5']);
 export const TRUNCATION_GROWTH = 1.3;
 export const SCHEMA_FAILURES_BEFORE_ESCALATION = 2;
 /** A conservative estimate: English prose and JSON run near four characters per token. */
 export const CHARS_PER_TOKEN = 3;
+/** The most tokens one image can cost: larger ones are scaled down by the API. */
+export const MAX_IMAGE_TOKENS = 4_784;
+
+/** An image of the page, only for a review the user asked for (ADR-0043). */
+export interface ClaudeImage {
+  /** What it shows, told to Claude before it. */
+  label: string;
+  mediaType: 'image/webp' | 'image/png';
+  data: Buffer;
+}
 
 export interface ClaudeRequest<T> {
   /** The lead's task (plan, consolidation, directive), which picks the effort. */
@@ -35,6 +45,8 @@ export interface ClaudeRequest<T> {
   system: readonly string[];
   /** The per-run part: evidence and the question. */
   prompt: string;
+  /** Shown before the prompt, each after its label. */
+  images?: readonly ClaudeImage[];
   schema: z.ZodType<T>;
   /** Start on the escalation model, for a task the lead reruns after a help request. */
   escalate?: boolean;
@@ -86,7 +98,7 @@ export class ClaudeCaller {
 
   /** One attempt: the question, then at most MAX_TOOL_ROUNDS rounds of tool calls before the answer. */
   async #converse<T>(request: ClaudeRequest<T>, attempt: Attempt): Promise<ClaudeOutcome<T> | Attempt> {
-    const turns: BetaMessageParam[] = [{ role: 'user', content: request.prompt }];
+    const turns = [question(request)];
     for (let round = 0; ; round++) {
       if (request.signal?.aborted) return { kind: 'error', reason: 'the run stopped' };
       if (!this.#account.canAfford(estimateInput(request, turns) + attempt.maxTokens))
@@ -152,6 +164,9 @@ export class ClaudeCaller {
       if (attempt.truncations > 0) return { kind: 'truncated' };
       return { ...attempt, truncations: 1, maxTokens: Math.ceil(attempt.maxTokens * TRUNCATION_GROWTH) };
     }
+    // Opus 5.6 says so when its answer left the schema: that text is not to be used.
+    if (reply.stop_reason === 'schema_enforcement_failed')
+      return this.#afterSchemaFailure(attempt, 'the answer left the schema');
     const parsed = parseAnswer(reply, schema);
     if (parsed.ok)
       return { kind: 'answered', value: parsed.value, model: answered, escalated: attempt.escalated };
@@ -167,11 +182,29 @@ export class ClaudeCaller {
   }
 }
 
+/** The first turn: the images, each after its label, then the question. */
+function question({ prompt, images = [] }: ClaudeRequest<unknown>): BetaMessageParam {
+  if (images.length === 0) return { role: 'user', content: prompt };
+  return {
+    role: 'user',
+    content: [
+      ...images.flatMap(({ label, mediaType, data }, i) => [
+        { type: 'text' as const, text: `Image ${String(i + 1)}: ${label}` },
+        {
+          type: 'image' as const,
+          source: { type: 'base64' as const, media_type: mediaType, data: data.toString('base64') },
+        },
+      ]),
+      { type: 'text', text: prompt },
+    ],
+  };
+}
+
 /** The request: adaptive thinking, explicit effort, a JSON schema, and the stable prefix cached. */
 export function paramsFor(
   request: ClaudeRequest<unknown>,
   attempt: Attempt,
-  turns: BetaMessageParam[] = [{ role: 'user', content: request.prompt }],
+  turns: BetaMessageParam[] = [question(request)],
   lastRound = false,
 ): MessageParams {
   const last = request.system.length - 1;
@@ -209,7 +242,8 @@ export const estimateInput = (
       // The tool definitions are sent with every round, and count as input.
       (request.tools?.length ? JSON.stringify(toolParams(request.tools)).length : 0)) /
       CHARS_PER_TOKEN,
-  );
+  ) +
+  (request.images?.length ?? 0) * MAX_IMAGE_TOKENS;
 
 const usageOf = ({ usage }: ClaudeReply): TokenUse => ({
   inputTokens: usage.input_tokens,

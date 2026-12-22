@@ -3,7 +3,7 @@ id: responsive
 name: Responsiveness agent
 role: specialist
 area: responsive
-version: 6
+version: 7
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -49,7 +49,7 @@ Check that the page works on every profile of the [device matrix](../docs/DEVICE
 ## What you receive
 
 - Your brief, the site profile and the board, including `layout.issue` from `visual`.
-- For each device: viewport, pixel ratio, engine (WebKit for Apple devices, Chromium for the others), document and element geometry, the viewport meta tag, computed font sizes, the sizes of interactive elements, fixed and sticky elements, and masked screenshots above the fold and of the capped full page.
+- For each device: viewport, pixel ratio, engine (WebKit for Apple devices, Chromium for the others), document and element geometry, the viewport meta tag, computed font sizes, the sizes of interactive elements, and fixed and sticky elements.
 
 ## What you know
 
@@ -99,8 +99,8 @@ Report the affected devices and the breaking width in every finding. Name the en
 
 ## Privacy
 
-Screenshots are masked. The gallery shows the page, never data typed or stored by anyone.
+Every image of the page has its form fields covered, and none is kept. Describe elements, never data typed or stored by anyone.
 
 ## What you return
 
-`agent-result@1`, with one result per check and device, each defect as one finding that names every device showing it, and the metrics `responsive.devices-checked`, `responsive.devices-with-overflow`, `responsive.zoom-blocked` (1 when a touch device's viewport meta tag blocks zoom), `responsive.small-touch-targets` (the most on one device), `responsive.illegible-text-devices`, `responsive.max-sticky-coverage-pct`, `responsive.navigation-parity-pct` (the lowest share of the desktop's destinations a phone reached, when it was judged) and `responsive.landscape-overflow-devices` (when the page was turned). Each device's screenshot stays in its capture, for the report's gallery.
+`agent-result@1`, with one result per check and device, each defect as one finding that names every device showing it, and the metrics `responsive.devices-checked`, `responsive.devices-with-overflow`, `responsive.zoom-blocked` (1 when a touch device's viewport meta tag blocks zoom), `responsive.small-touch-targets` (the most on one device), `responsive.illegible-text-devices`, `responsive.max-sticky-coverage-pct`, `responsive.navigation-parity-pct` (the lowest share of the desktop's destinations a phone reached, when it was judged) and `responsive.landscape-overflow-devices` (when the page was turned).

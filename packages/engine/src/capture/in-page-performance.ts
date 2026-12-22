@@ -17,8 +17,9 @@ export interface EventRecord {
   durationMs: number;
   processingStartMs: number;
   processingEndMs: number;
-  /** The element the event reached, when it is still in the page. */
+  /** The element the event reached, when it is still in the page: its short selector, and its path to tap it again. */
   selector?: string;
+  path?: string;
 }
 
 /** A script that ran in a long animation frame. */
@@ -62,7 +63,7 @@ export function observeInteractions(_: null, h: VisualHelpers): boolean {
         durationMs: entry.duration,
         processingStartMs: entry.processingStart,
         processingEndMs: entry.processingEnd,
-        ...(target ? { selector: h.selectorOf(target) } : {}),
+        ...(target ? { selector: h.selectorOf(target), path: h.pathOf(target) } : {}),
       });
     }
   });

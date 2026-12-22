@@ -1,15 +1,28 @@
 ---
 name: ui-design-review
-description: Visual design review of a rendered page from measurable signals - hierarchy, typography (line length, line height, type scale), color and non-text contrast, links told apart only by color, focus indicators, alignment and spacing, image distortion and blur, dark mode and forced colors. Use when judging whether a page looks intentional and readable, beyond elements that are broken.
+description: Visual design review of a rendered page from measurable signals - hierarchy, typography (line length, line height, type scale), color and non-text contrast, links told apart only by color, focus indicators, alignment and spacing, image distortion and blur, dark mode and forced colors - and from the four facets people judge a site by. Use when judging whether a page looks intentional, readable and good, beyond elements that are broken.
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # UI design review
 
-A page can work and still look careless: five sizes of body text, three near-identical grays, a focus ring that disappears, a photo squashed to fit. A visitor notices in seconds; this skill turns each of those impressions into a measurement with an oracle. A rule whose oracle is a heuristic reports `review`, never `failed` ([ADR-0019](../../docs/adr/0019-check-catalog-and-results-model.md)). Report the measured value and the threshold in every result.
+A page can work and still look careless: five sizes of body text, three near-identical grays, a focus ring that disappears, a photo squashed to fit. A visitor notices in seconds; this skill turns each of those impressions into a measurement with an oracle, and says how the whole page is judged. A rule whose oracle is a heuristic reports `review`, never `failed` ([ADR-0019](../../docs/adr/0019-check-catalog-and-results-model.md)). Report the measured value and the threshold in every result.
+
+## The page as a whole
+
+People tell four things apart when they judge the looks of a website (Moshagen and Thielsch, 2010), and the design grade follows them ([ADR-0043](../../docs/adr/0043-design-grade-and-review.md)):
+
+| Facet | What it asks | Criteria that measure it |
+|---|---|---|
+| Simplicity | Can a visitor take it in at a glance? | Amount of text, contours of the first screen, space between texts, alignment, line length |
+| Variety | Is there something to look at, and a place to start? | Title against body size, imagery, a main action |
+| Color | Do the colors belong together and help to read? | Hues in use, the links' colors, legible text |
+| Craft | Was it made with care, and today? | Text size, line height, typefaces, size and style of the controls, sharp and undistorted images, current markup |
+
+Each criterion earns 0 to 100 points on a published scale ([CHECKS.md](../../docs/CHECKS.md#design)), on a desktop and on a phone. None of them fails: under 80 points it asks a person to look. The sections below are the signals behind them, and more that a review can use.
 
 ## Hierarchy
 
@@ -77,11 +90,13 @@ When the scenario emulates them (Playwright's `colorScheme` and `forcedColors` o
 
 - Lead with the impact: "Body text runs 120 characters per line on desktop, which makes long reading tiring", then the measurement and the oracle.
 - One finding per signal, not one per element: "14 links in the article body differ from text by color only (1.6:1)".
-- Never judge taste. A bold palette or an unusual layout is not a defect; inconsistency with the page's own system is a signal, and a failed standard is a defect.
+- A finding never judges taste. A bold palette or an unusual layout is not a defect; inconsistency with the page's own system is a signal, and a failed standard is a defect. How good the page looks is told by the design grade, with the measure or the opinion behind it.
 
 ## References
 
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/): SC 1.4.1, 1.4.3, 1.4.8, 1.4.11, 2.4.7 and 2.4.13; [failure technique F73](https://www.w3.org/WAI/WCAG22/Techniques/failures/F73) and Understanding [Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
 - Robert Bringhurst, *The Elements of Typographic Style*: 45 to 75 characters as the comfortable line length.
+- Moshagen and Thielsch, [Facets of visual aesthetics](https://www.uni-muenster.de/OWMS/uploads/drafts_thielsch/pdf/moshagen_2010.pdf), 2010: simplicity, variety, color and craft.
+- Reinecke et al., [Predicting users' first impressions of website aesthetics](https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf), CHI 2013: visual complexity weighs more than color.
 - MDN: [`forced-colors`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors) and [`color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme).
 - Playwright: [emulation options](https://playwright.dev/docs/emulation), including `colorScheme` and `forcedColors`.

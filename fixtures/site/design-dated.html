@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dated design: every criterion at its worst</title>
+    <!-- No viewport, no styles: the browser's own font, links and controls, as in 1998. -->
+  </head>
+  <body bgcolor="#ffffcc" background="/img/made.png?w=60&h=60&kind=noise" text="#000000">
+    <table width="100%" border="1" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center" bgcolor="#990000"><font color="#ffff00" size="2">WELCOME</font></td>
+        <td align="center" bgcolor="#009900"><font color="#ffffff" size="2">NEWS</font></td>
+        <td align="center" bgcolor="#000099"><font color="#ff9900" size="2">LINKS</font></td>
+        <td align="center" bgcolor="#990099"><font color="#99ff00" size="2">GUESTBOOK</font></td>
+        <td align="center" bgcolor="#009999"><font color="#003366" size="2">AWARDS</font></td>
+      </tr>
+      <tr>
+        <td colspan="4" height="600" align="center" bgcolor="#6666ff" id="list"></td>
+        <td valign="top" align="center">
+          <img src="/img/made.png?w=60&h=60&kind=noise" width="180" height="50" alt="Shop" />
+          <form action="/index.html">
+            <input type="text" size="8" style="font-size: 9px; height: 13px" />
+            <input type="submit" value="Go" style="font-size: 9px; height: 13px; padding: 0" />
+          </form>
+        </td>
+      </tr>
+    </table>
+    <center>
+      <p align="center" style="font-size: 11px; line-height: 1.1">
+        <font face="arial">
+          This page is best viewed at 800 by 600 pixels with sixteen million colors, and it has been under
+          construction since the day it went online, so please come back often to see what is new and sign the
+          guestbook before you leave, because every visitor who signs it takes part in the draw we hold on the
+          first of every month, whose winner we announce here, next to the counter, on the following morning.
+        </font>
+      </p>
+      <p style="font: 11px verdana">Page of the month, chosen by the visitors of this site</p>
+      <p style="font: 11px tahoma">Page of the week, chosen by the friends of this site</p>
+      <p style="font: 11px georgia">Page of the day, chosen by the author of this site</p>
+      <p style="font: 11px 'comic sans ms'">Joke of the month, sent in by a reader of this site</p>
+      <p style="font: 11px impact">Song of the month, played as you open this site</p>
+      <p style="font: 11px 'trebuchet ms'">Photo of the month, taken by a reader of this site</p>
+      <p style="font: 11px 'arial black'">Link of the month, with nothing to do with this site</p>
+    </center>
+    <script>
+      // A wall of links, one against the other.
+      const list = document.getElementById('list');
+      for (let i = 1; i <= 400; i++) {
+        const font = document.createElement('font');
+        font.size = '1';
+        const link = document.createElement('a');
+        link.href = `/article.html?n=${i}`;
+        link.textContent = `item${i}`;
+        font.append(link);
+        list.append(font, document.createElement('wbr'));
+      }
+    </script>
+  </body>
+</html>

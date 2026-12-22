@@ -4,6 +4,7 @@
  * live session that checks a device again, so both judge the same facts.
  */
 import type { Page } from 'playwright';
+import type { Steps } from '../browser/natives.ts';
 import { CAPTURE_LIMITS, type Capture, type CapturedRequest } from '../schemas/capture.ts';
 import { runProbeWith } from './in-page-layout.ts';
 import {
@@ -118,7 +119,7 @@ export async function measureVisual(
   failures: ReadonlyMap<string, string>,
   { cover = true }: { cover?: boolean } = {},
 ): Promise<VisualReading> {
-  const run = <A, R>(fn: (arg: A, h: typeof VISUAL_HELPERS) => R | Promise<R>, arg: A) =>
+  const run = <A, R>(fn: (arg: A, h: typeof VISUAL_HELPERS) => Steps<R> | R, arg: A) =>
     runProbeWith(page, VISUAL_HELPERS, fn, arg);
   const media = await run(readMedia, {
     failed: Object.fromEntries(failures),

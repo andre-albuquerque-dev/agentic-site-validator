@@ -60,7 +60,7 @@ async function reach(view: LiveView, desktop: Destinations): Promise<NavigationR
   // Closed again, so the menu does not change what landscape shows.
   await executor.click(view.locate(toggle.control));
   await executor.wait(SETTLE_MS);
-  return { ...run(), toggle: toggle.control };
+  return { ...run(), toggle: toggle.selector };
 }
 
 /** Turns the page to landscape: the viewport's sides swapped, on the page as it is loaded. */
@@ -187,7 +187,7 @@ function inconclusive(ctx: AgentContext, job: DeviceJob, reason: string): void {
 function report(ctx: AgentContext, device: DeviceId, analysis: Analysis, tally: Tally): void {
   const ids = join(tally.findings, analysis.findings, device);
   const findingIds = (analysis.report.findingIds ?? []).map((id) => ids.get(id) ?? id);
-  ctx.check({ ...analysis.report, findingIds });
+  ctx.check({ ...analysis.report, findingIds }, [...tally.findings.values()]);
   const { checkId, status, measurements } = analysis.report;
   const value = measurements?.[0]?.value;
   if (checkId === CHECK_OF[NAVIGATION] && value !== undefined) tally.parity.push(value);

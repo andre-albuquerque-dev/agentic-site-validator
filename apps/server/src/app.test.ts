@@ -144,14 +144,40 @@ describe('runs', () => {
     ).toBe(202);
   });
 
+  it('prints an exported report, and refuses a body that is not one', async () => {
+    await app.close();
+    const asked: unknown[] = [];
+    const pdf = (...args: unknown[]) => {
+      asked.push(args);
+      return Promise.resolve(Buffer.from('%PDF-1.4'));
+    };
+    app = buildApp({ runs, store, port: PORT, pdf });
+    const footer = { author: 'Created by someone', page: 'Page {n} of {total}' };
+    // Larger than what the other routes accept: a report carries its fonts.
+    const html = 'x'.repeat(2 * 2 ** 20);
+    const response = await post('/api/pdf', { html, ...footer });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toBe('application/pdf');
+    expect(response.body).toBe('%PDF-1.4');
+    expect(asked).toEqual([[html, footer]]);
+    for (const body of [{}, { html: '', ...footer }, { html, ...footer, path: '/etc' }])
+      expect((await post('/api/pdf', body)).statusCode).toBe(400);
+    expect(asked).toHaveLength(1);
+  });
+
   it('turns Claude on only for a run that asks, on a server that allows it (ADR-0040)', async () => {
     const config = async () => (await call({ method: 'GET', url: '/api/config' })).json<unknown>();
     expect(await config()).toEqual({ allowLocal: false, claude: false });
     await app.close();
     app = buildApp({ runs, store, port: PORT, claude: true });
     expect(await config()).toEqual({ allowLocal: false, claude: true });
-    await startRun({ claude: true });
-    expect(script.request()?.options).toEqual({ allowLocal: false, claude: true });
+    await startRun({ claude: true, designReview: true, language: 'pt' });
+    expect(script.request()?.options).toEqual({
+      allowLocal: false,
+      claude: true,
+      designReview: true,
+      language: 'pt',
+    });
   });
 
   it('streams the events live, then the end, and stores the report', async () => {

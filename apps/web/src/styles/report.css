@@ -1,0 +1,533 @@
+/* The report card, from the answer to the proof. */
+.cover {
+  display: grid;
+  gap: 28px;
+  padding-block: clamp(28px, 4vw, 52px) clamp(24px, 3vw, 36px);
+}
+.cover-grades {
+  display: grid;
+  gap: 28px 56px;
+}
+.cover-grade {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.cover-grade h2 {
+  font-size: var(--t-3);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.cover-score {
+  margin-block: 2px 4px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.cover-warning {
+  display: grid;
+  gap: 10px;
+  max-width: 78ch;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--marker-wash);
+}
+.cover-letter {
+  display: grid;
+  gap: 12px;
+}
+.cover-run {
+  display: grid;
+  gap: 4px;
+}
+@media (min-width: 768px) {
+  .cover-grades {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* what was earned, and what is one step away */
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 28px 32px;
+}
+.medals li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.medals h3 {
+  font-size: var(--t-3);
+}
+.medals p {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+.medal {
+  width: 72px;
+  height: 84px;
+}
+.medal-ribbon {
+  fill: var(--link);
+}
+.medal-disc {
+  fill: var(--medal);
+}
+.medal-rim,
+.medal-sign {
+  fill: none;
+  stroke: var(--on-medal);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.medal-rim {
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+.medal-sign {
+  stroke-width: 3;
+}
+.medal-gold {
+  --medal: var(--gold);
+  --on-medal: var(--ink);
+}
+.medal-silver {
+  --medal: var(--silver);
+  --on-medal: var(--ink);
+}
+.medal-bronze {
+  --medal: var(--bronze);
+  --on-medal: var(--ink);
+}
+.medal-merit {
+  --medal: var(--iris);
+  --on-medal: #ffffff;
+}
+/* still to earn: only its outline */
+.medal-locked {
+  --medal: var(--paper);
+  --on-medal: var(--edge);
+}
+.medal-locked .medal-ribbon {
+  fill: none;
+}
+.medal-locked :is(.medal-ribbon, .medal-disc) {
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+/* what is in it */
+.index ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  padding-block: 8px;
+  border-block: 1px solid var(--rule);
+}
+.index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* lists of entries: one red line from the first to the last */
+.entries > li + li .entry {
+  border-top: 1px solid var(--rule);
+}
+.gain {
+  font-size: var(--t-3);
+  font-weight: 750;
+  line-height: 1.25;
+}
+.note {
+  max-width: 68ch;
+  padding: 8px 14px;
+  background: var(--marker-wash);
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+/* what the fixes add up to, under the sheet's column */
+.after {
+  display: grid;
+  gap: 14px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+@media (min-width: 768px) {
+  .after {
+    padding-left: calc(var(--margin-column) + 34px);
+  }
+}
+
+/* lists of names: the points in the margin, the explanation a click away */
+.rows {
+  display: grid;
+  gap: 10px;
+  margin-top: clamp(32px, 4vw, 48px);
+}
+.rows ul {
+  margin-top: 6px;
+}
+.row {
+  padding-block: 4px;
+}
+.row .points {
+  font-size: 1.125rem;
+}
+.row .fold > summary {
+  color: var(--ink);
+}
+@media (max-width: 767px) {
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .row .entry-margin {
+    align-items: center;
+    height: 44px;
+  }
+  /* beside its number, the word would leave the name no room */
+  .row .entry-margin span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 768px) {
+  .row {
+    padding-block: 0;
+  }
+  .row .entry-margin {
+    flex-direction: row;
+    align-items: baseline;
+    align-self: start;
+    justify-content: flex-end;
+    padding-block: 15px;
+  }
+  .row .entry-sheet {
+    padding-block: 5px;
+  }
+}
+
+/* the design */
+.entries .fold > summary {
+  min-height: 40px;
+  color: var(--ink);
+}
+blockquote {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 0 4px 16px;
+  border-left: 3px solid var(--link);
+}
+.review {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 40px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.review-problems {
+  display: grid;
+  gap: 18px;
+}
+.review-problems li {
+  display: grid;
+  gap: 4px;
+}
+
+/* the technical part */
+.technical-top {
+  display: grid;
+  gap: 36px 64px;
+}
+.technical-top > div {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.subjects li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  align-items: baseline;
+  justify-items: start;
+  padding-block: 10px;
+}
+.subjects li + li {
+  border-top: 1px solid var(--rule);
+}
+.subjects li > :first-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 768px) {
+  .subjects li {
+    grid-template-columns: minmax(0, 1fr) 172px 140px;
+  }
+  .subjects li > :first-child {
+    grid-column: auto;
+  }
+  .subjects .count {
+    justify-self: end;
+  }
+}
+.technical-top + .fold {
+  margin-top: 20px;
+}
+@media (min-width: 1000px) {
+  .technical-top {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+/* records */
+.matrix thead span,
+.checks th code {
+  display: block;
+  font-weight: 400;
+}
+.plain-list {
+  display: grid;
+  gap: 6px;
+}
+.bullets {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  padding-left: 20px;
+  list-style: disc;
+}
+ol.bullets {
+  list-style: decimal;
+}
+.facts-list {
+  display: grid;
+  gap: 10px;
+}
+.facts-list > div {
+  display: grid;
+  gap: 0 20px;
+}
+.facts-list dt {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.facts-list dd {
+  max-width: 62ch;
+}
+@media (min-width: 768px) {
+  .facts-list > div {
+    grid-template-columns: 184px minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+.proof {
+  display: grid;
+  gap: 20px;
+}
+.proof > li {
+  display: grid;
+  gap: 6px;
+}
+.proof pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  font-size: var(--t-least);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.matrix {
+  min-width: 1120px;
+}
+.matrix th,
+.matrix td {
+  padding-right: 16px;
+}
+/* how it was evaluated */
+.method {
+  display: grid;
+  gap: 40px 64px;
+}
+.block,
+.block-column {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.block-column {
+  gap: 36px;
+}
+/* a fold inside another starts under its name */
+.folds .fold .fold {
+  margin-left: 19px;
+}
+.folds {
+  margin-top: clamp(28px, 4vw, 40px);
+}
+.privacy {
+  margin-top: 28px;
+}
+@media (min-width: 1000px) {
+  .method {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.agents {
+  min-width: 680px;
+}
+.agents tbody th {
+  width: 26%;
+}
+.sources {
+  display: grid;
+  gap: 32px 64px;
+}
+.sources > div {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.sources ul {
+  display: grid;
+  gap: 12px;
+}
+.sources span {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+@media (min-width: 1000px) {
+  .sources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the record */
+.checks {
+  min-width: 960px;
+}
+.checks tbody th {
+  width: 26%;
+}
+.checks code {
+  font-size: var(--t-least);
+}
+.timeline {
+  display: grid;
+  gap: 12px;
+}
+.timeline li {
+  display: grid;
+  gap: 2px 20px;
+}
+.timeline-lane {
+  position: relative;
+  height: 12px;
+  background: var(--rule);
+}
+.timeline-lane span {
+  position: absolute;
+  inset-block: 0;
+  background: var(--link);
+}
+@media (min-width: 768px) {
+  .timeline li {
+    grid-template-columns: 240px minmax(0, 1fr) 160px;
+    align-items: center;
+  }
+}
+
+/* on paper, folds print open in the exported file; controls do not */
+.on-paper {
+  display: none;
+}
+@page {
+  margin: 12mm 0 16mm;
+}
+@page :first {
+  margin-top: 0;
+}
+@media print {
+  .actions,
+  .index,
+  .skip-link,
+  /* what would stay shut on paper, and the arrow that says it opens */
+  .entry-sheet .fold-body > .fold,
+  .entry-sheet > .fold:not(.row .fold),
+  .technical-top .fold,
+  .technical-top + .fold,
+  .folds > .fold,
+  .fold > summary::before {
+    display: none;
+  }
+  .on-paper {
+    display: block;
+    margin-top: 24px;
+  }
+  /* all nine beside the grades, on the first sheet */
+  .medals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 24px;
+  }
+  /* the bar keeps its color, whatever the printer's settings */
+  .bar {
+    --paper: var(--sky);
+    background: var(--paper);
+    print-color-adjust: exact;
+  }
+  .grade,
+  .status,
+  .cover-warning,
+  .medal,
+  .logo {
+    print-color-adjust: exact;
+  }
+  /* a heading stays with what it announces: Chromium honors that between blocks, not between grid rows */
+  .part-head,
+  .entry-sheet {
+    display: block;
+  }
+  .part-head > * + *,
+  .entry-sheet > * + * {
+    margin-top: 12px;
+  }
+  h2,
+  h3,
+  summary,
+  .part-head,
+  .part-head > *,
+  .entry-sheet > :has(+ ul) {
+    break-after: avoid;
+  }
+  .part {
+    padding-block: 24px;
+  }
+  .medal,
+  .medals li,
+  /* a short entry stays whole; one that holds a list breaks between its items */
+  .row,
+  .entries > li > .entry:not(:has(.entry-sheet > ul)),
+  .entry-sheet li {
+    break-inside: avoid;
+  }
+  /* on paper nothing opens: every explanation shows, but not the proof nor the record */
+  .row .entry-sheet > .fold::details-content,
+  .entry li > .fold::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+}

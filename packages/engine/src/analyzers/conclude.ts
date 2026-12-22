@@ -5,13 +5,14 @@
  * agent confirms on another load. A capture that met an obstacle makes the
  * check inconclusive, never a finding.
  */
-import type { CheckDefinition } from '../checks/catalog.ts';
+import type { CheckDefinition, Threshold } from '../checks/catalog.ts';
 import { allowedStatus, judgeCheck } from '../checks/judge.ts';
 import { clip } from '../core/text.ts';
 import type { CaptureData } from '../schemas/capture.ts';
 import {
   MAX_REFERENCES,
   TEXT_LIMITS,
+  type CheckStatus,
   type Evidence,
   type Finding,
   type Measurement,
@@ -63,6 +64,9 @@ export function inconclusive(check: CheckDefinition, capture: Source, reason: st
   };
 }
 
+/** Said of a check this tool could not read on this page: its own limit, never the site's defect (ADR-0042). */
+export const UNREADABLE = 'this tool could not read what the page returned for this check';
+
 export function notApplicable(check: CheckDefinition, capture: Source, reason: string): Analysis {
   return {
     report: { checkId: check.id, status: 'not-applicable', reason, device: capture.device },
@@ -70,27 +74,67 @@ export function notApplicable(check: CheckDefinition, capture: Source, reason: s
   };
 }
 
+/** The threshold's answer, unless a problem says otherwise. */
+const statusOf = (check: CheckDefinition, judged: CheckStatus, problems: readonly Problem[]): CheckStatus =>
+  problems.length > 0 && judged === 'passed' ? allowedStatus(check, 'failed') : judged;
+
+/** A value and the limit it was judged against. */
+interface Judged {
+  threshold: Threshold;
+  value: number;
+}
+
+const measureText = ({ threshold: { metric, unit, direction, pass }, value }: Judged): string =>
+  `${metric}: ${String(value)} ${unit}, and the limit is ${direction === 'at-most' ? 'at most' : 'at least'} ${String(pass)} ${unit}`;
+
+/**
+ * The problems as the contract needs them, each with evidence: what was
+ * measured, when nothing on the page can be named. A value past its limit that
+ * no problem explains is one too. Without this the contract would refuse the
+ * result, and a failure would not lower the grade (ADR-0042).
+ */
+function withEvidence(check: CheckDefinition, problems: readonly Problem[], limited?: Judged): Problem[] {
+  if (problems.length === 0 && limited) {
+    const measured = measureText(limited);
+    return [
+      {
+        title: `Not met: ${check.verifies}`,
+        description: `Nothing on the page stands out as the cause. Measured ${measured}.`,
+        recommendation: `Look for what makes the ${limited.threshold.metric} pass the limit, and measure the page again.`,
+        evidence: [note(measured)],
+      },
+    ];
+  }
+  return problems.map((p) =>
+    p.evidence.length > 0 ? p : { ...p, evidence: [note(limited ? measureText(limited) : p.description)] },
+  );
+}
+
 /**
  * The check's result: its threshold judges the value, and any problem fails
  * it, or sends it to review when its oracle is a heuristic. Each distinct
  * problem, up to MAX_FINDINGS, becomes a `possible` finding; the
- * agent confirms them on another load.
+ * agent confirms them on another load. A value that is not a number judges
+ * nothing.
  */
 export function conclude(check: CheckDefinition, capture: Source, conclusion: Conclusion): Analysis {
-  const { value, problems } = conclusion;
+  const { value } = conclusion;
+  if (value !== undefined && !Number.isFinite(value)) return inconclusive(check, capture, UNREADABLE);
   const device = capture.device;
-  const judged = check.threshold && value !== undefined ? judgeCheck(check, value) : 'passed';
-  const status = problems.length > 0 && judged === 'passed' ? allowedStatus(check, 'failed') : judged;
-  const findings = status === 'passed' ? [] : problems.slice(0, MAX_FINDINGS).map((p, i) => finding(p, i));
+  const { threshold } = check;
+  const limited = threshold && value !== undefined ? { threshold, value } : undefined;
+  const judged = limited ? judgeCheck(check, limited.value) : 'passed';
+  const status = statusOf(check, judged, conclusion.problems);
+  const problems = status === 'passed' ? [] : withEvidence(check, conclusion.problems, limited);
+  const findings = problems.slice(0, MAX_FINDINGS).map((p, i) => finding(p, i));
   const measured = (m: Omit<Measurement, 'device' | 'capture'>): Measurement => ({
     ...m,
     device,
     capture: capture.id,
   });
-  const judgedMeasurement =
-    check.threshold && value !== undefined
-      ? [measured({ name: check.threshold.metric, value, unit: check.threshold.unit })]
-      : [];
+  const judgedMeasurement = limited
+    ? [measured({ name: limited.threshold.metric, value: limited.value, unit: limited.threshold.unit })]
+    : [];
   return {
     report: {
       checkId: check.id,
