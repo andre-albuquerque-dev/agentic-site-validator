@@ -6,7 +6,17 @@
  */
 import type { AgentResult } from '../schemas/contract.ts';
 import type { Incident, JudgeVerdict, VerdictSentence } from '../schemas/report.ts';
-import { gradeOf, judgeIncidents, reviewedChecks, scoreAreas, topFixes } from './score.ts';
+import { resultCoverage } from '../report/quality-measures.ts';
+import { MIN_COVERAGE } from './rubric.ts';
+import {
+  gradeOf,
+  inconclusiveOf,
+  isBelow,
+  judgeIncidents,
+  reviewedChecks,
+  scoreAreas,
+  topFixes,
+} from './score.ts';
 
 const NAMES: Readonly<Record<JudgeVerdict['areas'][number]['area'], string>> = {
   visual: 'Visual',
@@ -68,22 +78,27 @@ export function judgeRun(
     reviewedChecks(agents),
   );
   const areas = scoreAreas(agents, judged);
-  const grade = gradeOf(areas, judged);
+  const coverage = resultCoverage(agents);
+  const grade = gradeOf(areas, judged, coverage);
   const fixes = topFixes(judged);
   const unscored = areas
     .filter((a) => a.score === null)
     .map((a) => `${NAMES[a.area]} has no score: ${a.reason}.`);
-  const limits = [...unscored, ...STANDING_LIMITS];
+  const thin = isBelow(coverage, MIN_COVERAGE)
+    ? [`${inconclusiveOf(coverage)}: a problem there would not show in the score.`]
+    : [];
+  const limits = [...thin, ...unscored, ...STANDING_LIMITS];
   return {
     areas,
     ...grade,
+    coverage,
     topFixes: fixes,
     limits,
     sentences: [
       gradeSentence({ ...grade, topFixes: fixes }),
       ...areaSentences(areas),
       ...fixSentences(fixes),
-      ...unscored.map((text) => ({ text, cites: [] })),
+      ...[...thin, ...unscored].map((text) => ({ text, cites: [] })),
     ],
     writtenBy: 'code',
   };

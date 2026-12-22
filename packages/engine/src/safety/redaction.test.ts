@@ -11,6 +11,15 @@ const redact = (text: string) => {
   return { out: r.text(text), counts: r.summary() };
 };
 
+describe('hostile text', () => {
+  it('reads a long run of spaces or lines once (ADR-0039)', () => {
+    const started = performance.now();
+    for (const gap of [' ', '\n', 'Bearer ']) redact(gap.repeat(60_000));
+    expect(performance.now() - started).toBeLessThan(2_000);
+    expect(redact('Authorization: Bearer   abcdef123456').out).not.toContain('abcdef123456');
+  });
+});
+
 describe('document checksums', () => {
   it('validates CPF and CNPJ check digits', () => {
     expect(isValidCpf(digits('123.456.789-09'))).toBe(true);

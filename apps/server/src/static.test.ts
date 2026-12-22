@@ -52,6 +52,7 @@ describe('the UI from the same server', () => {
     expect((await app.inject({ method: 'GET', url: '/api/nothing', headers })).statusCode).toBe(404);
     expect((await app.inject({ method: 'GET', url: '/api/config', headers })).json()).toEqual({
       allowLocal: true,
+      claude: false,
     });
   });
 

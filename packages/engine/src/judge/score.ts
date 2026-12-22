@@ -16,6 +16,9 @@
  * - The grade is the weighted mean of the areas with coverage, capped by
  *   confirmed critical incidents of failed checks, and withheld when the areas
  *   without coverage hold more than half of the weight.
+ * - Too many inconclusive results cap the grade, or withhold it: what could not
+ *   be checked takes no points, so a high grade would promise more than was seen
+ *   (ADR-0040).
  */
 import {
   Confidence,
@@ -25,9 +28,17 @@ import {
   type AgentResult,
   type Finding,
 } from '../schemas/contract.ts';
-import type { Incident, JudgeVerdict } from '../schemas/report.ts';
+import type { Incident, JudgeVerdict, Ratio } from '../schemas/report.ts';
 import { checkOutcomes } from '../report/quality-measures.ts';
-import { AREA_WEIGHT, BANDS, CONFIDENCE_MULTIPLIER, SEVERITY_WEIGHT } from './rubric.ts';
+import {
+  AREA_WEIGHT,
+  BANDS,
+  CONFIDENCE_MULTIPLIER,
+  LOW_COVERAGE_CAP,
+  MIN_COVERAGE,
+  MIN_GRADED_COVERAGE,
+  SEVERITY_WEIGHT,
+} from './rubric.ts';
 
 export { AREA_WEIGHT, BANDS, CONFIDENCE_MULTIPLIER, SEVERITY_WEIGHT } from './rubric.ts';
 
@@ -165,33 +176,62 @@ export function scoreAreas(agents: readonly AgentResult[], judged: readonly Judg
 export const bandOf = (score: number): NonNullable<JudgeVerdict['grade']> =>
   (BANDS.find(([min]) => score >= min) ?? BANDS[BANDS.length - 1])?.[1] ?? 'F';
 
+type Grading = Pick<JudgeVerdict, 'score' | 'grade' | 'gradeNote'>;
+interface Cap {
+  at: NonNullable<JudgeVerdict['grade']>;
+  why: string;
+}
+
+/** "38 of 110 check results are inconclusive". */
+export const inconclusiveOf = ({ numerator, denominator }: Ratio): string =>
+  `${String(denominator - numerator)} of ${String(denominator)} check results are inconclusive`;
+
+/** Whether fewer results concluded than `min` asks; never when no check applied. */
+export const isBelow = (coverage: Ratio | undefined, min: number): coverage is Ratio =>
+  coverage !== undefined && coverage.value !== null && coverage.value < min;
+
+/** Why there can be no grade: too little weight scored, or too few results concluded. */
+function withheld(areas: readonly Area[], coverage: Ratio | undefined): string | undefined {
+  const missing = areas.filter((a) => a.score === null);
+  const missingWeight = missing.reduce((sum, a) => sum + a.weight, 0);
+  const total = areas.reduce((sum, a) => sum + a.weight, 0);
+  if (missing.length === areas.length || missingWeight * 2 > total) {
+    const names = missing.map((a) => a.area).join(', ');
+    return `the areas without a score (${names}) hold ${String(missingWeight)} of ${String(total)} of the weight`;
+  }
+  return isBelow(coverage, MIN_GRADED_COVERAGE) ? inconclusiveOf(coverage) : undefined;
+}
+
+/** The lowest grade cap that applies: confirmed critical incidents, then low coverage. */
+function capOf(judged: readonly JudgedIncident[], coverage: Ratio | undefined): Cap | undefined {
+  const critical = judged.filter(
+    (j) => j.deducts && j.incident.severity === 'critical' && j.confidence === 'confirmed',
+  ).length;
+  // A critical incident's cap, C or D, is always below the one for coverage.
+  if (critical > 0)
+    return { at: critical >= 2 ? 'D' : 'C', why: `by ${String(critical)} confirmed critical incidents` };
+  if (isBelow(coverage, MIN_COVERAGE))
+    return { at: LOW_COVERAGE_CAP, why: `because ${inconclusiveOf(coverage)}` };
+  return undefined;
+}
+
 /** The overall score and grade, or why there is none. */
 export function gradeOf(
   areas: readonly Area[],
   judged: readonly JudgedIncident[],
-): Pick<JudgeVerdict, 'score' | 'grade' | 'gradeNote'> {
+  coverage?: Ratio,
+): Grading {
+  const reason = withheld(areas, coverage);
+  if (reason !== undefined)
+    return { score: null, grade: null, gradeNote: `no grade: coverage was insufficient, ${reason}` };
   const scored = areas.filter((a) => a.score !== null);
-  const missing = areas.filter((a) => a.score === null);
-  const missingWeight = missing.reduce((sum, a) => sum + a.weight, 0);
-  const total = areas.reduce((sum, a) => sum + a.weight, 0);
-  if (scored.length === 0 || missingWeight * 2 > total) {
-    const names = missing.map((a) => a.area).join(', ');
-    return {
-      score: null,
-      grade: null,
-      gradeNote: `no grade: coverage was insufficient, the areas without a score (${names}) hold ${String(missingWeight)} of ${String(total)} of the weight`,
-    };
-  }
   const weight = scored.reduce((sum, a) => sum + a.weight, 0);
   const score = Math.round(scored.reduce((sum, a) => sum + (a.score ?? 0) * a.weight, 0) / weight);
-  const critical = judged.filter(
-    (j) => j.deducts && j.incident.severity === 'critical' && j.confidence === 'confirmed',
-  ).length;
-  const cap = critical >= 2 ? 'D' : critical === 1 ? 'C' : 'A';
   const band = bandOf(score);
-  const grade = rank(GRADE_ORDER, band) >= rank(GRADE_ORDER, cap) ? band : cap;
-  const capped = grade !== band ? `capped at ${cap} by ${String(critical)} confirmed critical incidents` : '';
-  return { score, grade, gradeNote: capped };
+  const cap = capOf(judged, coverage);
+  if (!cap || rank(GRADE_ORDER, band) >= rank(GRADE_ORDER, cap.at))
+    return { score, grade: band, gradeNote: '' };
+  return { score, grade: cap.at, gradeNote: `capped at ${cap.at} ${cap.why}` };
 }
 
 /** The five incidents to fix first: failed checks before those for review, then severity, confidence and reach. */

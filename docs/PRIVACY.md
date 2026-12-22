@@ -15,7 +15,7 @@ This page describes how the software behaves. It is not legal advice.
 - Never infers or labels personal characteristics of anyone, such as health, religion or political opinion.
 - Never collects personal data on purpose, extracts it into lists or builds profiles of people.
 - Never uses your own browser profile, cookies or saved passwords. Each run uses a fresh, isolated browser context that is discarded at the end.
-- Never sends anything to Claude unless you turn Claude on, and never sends screenshots to Claude unless you also opt into vision review.
+- Never sends anything to Claude unless you turn Claude on, and never sends screenshots to Claude.
 
 ## What a run keeps
 
@@ -38,12 +38,12 @@ Redaction masks e-mail addresses, CPF and CNPJ numbers, phone numbers, payment c
 
 ## Claude is optional
 
-Claude is off by default, and the tool runs every check without it. If you turn it on:
+Claude is off by default, and the tool runs every check without it. It takes a server started with `ASV_CLAUDE=1` and a checkbox on each run ([ADR-0040](adr/0040-low-coverage-grade-and-claude-in-the-server.md)). If you turn it on:
 
 - redacted, structured findings and short snippets are sent to Anthropic's API, outside Brazil, which is an international transfer under Art. 33 of the LGPD when personal data is involved;
 - the design aims to send no personal data at all, and never sends cookies, form values or response bodies;
 - data sent to the API is governed by your own Anthropic account terms;
-- the report records that Claude was used and how many items were sent.
+- the report records that Claude was on, and the tokens and cost of each agent's calls.
 
 ## Consent banners
 
@@ -60,7 +60,7 @@ You decide which pages to validate, so you are the controller of any personal da
 
 ## Every report includes a privacy section
 
-The section lists the categories of data collected, how many items of each kind were redacted, what was masked, what happened to the consent banner, the typed search terms, whether Claude was used and how much was sent, and when the report will be deleted.
+The section lists the categories of data collected, how many items of each kind were redacted, what was masked, what happened to the consent banner, the typed search terms, whether Claude was on, and when the report will be deleted.
 
 ## References
 

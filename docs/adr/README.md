@@ -42,3 +42,5 @@ Each file records one significant decision: the context, the decision and its co
 | [0036](0036-ui-e2e-and-self-validation.md) | The UI is tested end to end in Chromium, the tool validates its own report page, and no screenshot is ever kept | Accepted |
 | [0037](0037-real-site-audit-and-rubric-per-check.md) | A real site audits the tool; the rubric takes points once per failed check, never for review, and the report shows the arithmetic | Accepted |
 | [0038](0038-public-roots-for-webkit-on-windows.md) | On Windows, the tool has the system install the public certificate roots that WebKit needs | Accepted |
+| [0039](0039-engine-security-review.md) | The engine's security review before v1.0.0: hostile answers cannot stop the process, Chromium runs in its sandbox, and WebSockets obey the network guard | Accepted |
+| [0040](0040-low-coverage-grade-and-claude-in-the-server.md) | Low coverage caps the grade, and the server offers Claude when it is started with it | Accepted |

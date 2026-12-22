@@ -13,6 +13,7 @@
  * private symbol while the locators are tried, and removed after.
  */
 import type { Locator, Page, Response } from 'playwright';
+import { rawTextLength } from '../profile/raw-text.ts';
 import { CAPTURE_LIMITS, type Capture } from '../schemas/capture.ts';
 import { runProbeWith } from './in-page-layout.ts';
 import {
@@ -183,22 +184,6 @@ export interface TestabilityReading {
 /** The server's HTML larger than this is not read for its text: the page is not a thin shell. */
 const SERVER_HTML_MAX = 5 * 1024 ** 2;
 
-/**
- * The characters of text an HTML document holds outside its head, scripts,
- * styles and templates: what a crawler that runs no script reads. Counting
- * needs no parser; tags and entities are only counted out.
- */
-export function textChars(html: string): number {
-  return html
-    .replace(/<head[\s\S]*?<\/head>/i, ' ')
-    .replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&#?\w+;/g, 'x')
-    .replace(/\s+/g, ' ')
-    .trim().length;
-}
-
 /** The text in the server's HTML and on the page as it shows; nothing when the response cannot be read. */
 export async function textFacts(
   page: Page,
@@ -210,7 +195,7 @@ export async function textFacts(
     .catch(() => undefined);
   if (html === undefined) return {};
   const rendered = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim().length);
-  return { serverTextChars: textChars(html), renderedTextChars: rendered };
+  return { serverTextChars: rawTextLength(html), renderedTextChars: rendered };
 }
 
 /**

@@ -64,4 +64,4 @@ export { ClaudeCaller, type ClaudeOutcome, type ClaudeRequest } from './claude/c
 export { costOf, MODELS, PRICES, type Model } from './claude/pricing.ts';
 export { effortFor, loadRoles, roleOf, type ClaudeRole } from './claude/roles.ts';
 export { SkillLibrary, type SkillSummary } from './claude/skills.ts';
-export { anthropicSend, type ClaudeReply, type SendMessage } from './claude/transport.ts';
+export { anthropicSend, environmentSend, type ClaudeReply, type SendMessage } from './claude/transport.ts';

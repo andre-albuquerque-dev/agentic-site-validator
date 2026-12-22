@@ -34,6 +34,19 @@ export interface ClaudeReply {
 
 export type SendMessage = (params: MessageParams, options?: { signal?: AbortSignal }) => Promise<ClaudeReply>;
 
+/**
+ * Sends with the credentials the SDK finds in the environment: ANTHROPIC_API_KEY,
+ * or a profile from `ant auth login`. Nothing is loaded or read before the first
+ * call, and a missing credential fails that call, never the run (ClaudeCaller).
+ */
+export function environmentSend(): SendMessage {
+  let send: Promise<SendMessage> | undefined;
+  return async (params, options) => {
+    send ??= import('@anthropic-ai/sdk').then((sdk) => anthropicSend(new sdk.default()));
+    return (await send)(params, options);
+  };
+}
+
 /** Sends through the official SDK. Its own retries handle rate limits and server errors. */
 export const anthropicSend =
   (client: Anthropic): SendMessage =>

@@ -105,9 +105,12 @@ export class EgressProxy {
   private constructor({ dial, ...options }: EgressProxyOptions) {
     this.#options = options;
     this.#dial = dial ?? defaultDial;
-    this.#server.on('request', (req, res) => void this.#forward(req, res));
+    this.#server.on('request', (req, res) => {
+      // Nothing a site or a page sends may end the process: what fails here is a failed connection.
+      this.#forward(req, res).catch(() => req.socket.destroy());
+    });
     this.#server.on('connect', (req: http.IncomingMessage, client: Duplex, head: Buffer) => {
-      void this.#tunnel(req, client, head);
+      this.#tunnel(req, client, head).catch(() => client.destroy());
     });
   }
 
@@ -189,13 +192,29 @@ export class EgressProxy {
         createConnection: () => this.#dial(pinned),
       },
       (response) => {
-        res.writeHead(response.statusCode ?? 502, endToEnd(response.headers));
+        // A site can cut its answer short: the browser must see that, not wait for the rest.
+        response.on('close', () => {
+          if (!response.complete) req.socket.destroy();
+        });
+        try {
+          res.writeHead(response.statusCode ?? 0, endToEnd(response.headers));
+        } catch {
+          // Node's client accepts answers its server refuses to write, such as status 099.
+          upstream.destroy();
+          req.socket.destroy();
+          return;
+        }
         response.pipe(res);
       },
     );
     // The address did not answer, or the connection broke: a failed connection for the
     // browser too. A 502 written here would read as the site's own answer.
     upstream.on('error', () => req.socket.destroy());
+    // An upgrade nobody asked for (the proxy strips the header) is not an answer.
+    upstream.on('upgrade', (_response, socket) => {
+      socket.destroy();
+      req.socket.destroy();
+    });
     // The browser gave up on the request: stop the upstream one too, so it holds no socket.
     res.on('close', () => {
       if (!res.writableFinished) upstream.destroy();
@@ -205,6 +224,8 @@ export class EgressProxy {
 
   async #tunnel(req: http.IncomingMessage, client: Duplex, head: Buffer): Promise<void> {
     this.#track(client);
+    // Before the name is resolved: a client that breaks off meanwhile must not raise an unhandled error.
+    client.on('error', () => client.destroy());
     const target = parseTarget(req.url, 'authority');
     if (!target) {
       client.end('HTTP/1.1 400 Bad Request\r\n\r\n');
@@ -215,6 +236,7 @@ export class EgressProxy {
       client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
       return;
     }
+    if (client.destroyed) return;
     const upstream = this.#track(this.#dial(pinned));
     let connected = false;
     upstream.once('connect', () => {

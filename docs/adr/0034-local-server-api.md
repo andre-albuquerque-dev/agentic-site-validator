@@ -1,6 +1,6 @@
 # ADR-0034: The local server runs one validation at a time, streams it over SSE, accepts only its own names and pages, and keeps reports 30 days
 
-- **Status:** Accepted
+- **Status:** Accepted; Claude in the server changed by [ADR-0040](0040-low-coverage-grade-and-claude-in-the-server.md)
 - **Date:** 2026-12-17
 - **Builds on:** [ADR-0003](0003-typescript-playwright-monorepo.md) (Fastify on `127.0.0.1`), [ADR-0005](0005-local-first-privacy-and-lgpd.md) (local storage and retention), [ADR-0008](0008-orchestrator-and-evidence-board.md) (the event log), [ADR-0019](0019-check-catalog-and-results-model.md) (exports), [ADR-0020](0020-resource-aware-admission.md) (resources)
 

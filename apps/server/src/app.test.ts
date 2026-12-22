@@ -130,7 +130,7 @@ describe('runs', () => {
     expect((await post('/api/runs', body)).statusCode).toBe(400);
   });
 
-  it('refuses local addresses unless the server allows them, and never turns Claude on', async () => {
+  it('refuses local addresses and Claude unless the server was started with them', async () => {
     expect(
       (await post('/api/runs', { url: 'http://127.0.0.1/', options: { allowLocal: true } })).statusCode,
     ).toBe(403);
@@ -142,6 +142,16 @@ describe('runs', () => {
     expect(
       (await post('/api/runs', { url: 'http://127.0.0.1/', options: { allowLocal: true } })).statusCode,
     ).toBe(202);
+  });
+
+  it('turns Claude on only for a run that asks, on a server that allows it (ADR-0040)', async () => {
+    const config = async () => (await call({ method: 'GET', url: '/api/config' })).json<unknown>();
+    expect(await config()).toEqual({ allowLocal: false, claude: false });
+    await app.close();
+    app = buildApp({ runs, store, port: PORT, claude: true });
+    expect(await config()).toEqual({ allowLocal: false, claude: true });
+    await startRun({ claude: true });
+    expect(script.request()?.options).toEqual({ allowLocal: false, claude: true });
   });
 
   it('streams the events live, then the end, and stores the report', async () => {
@@ -271,10 +281,16 @@ describe('configuration', () => {
   });
 
   it('keeps reports 30 days in at most 500 MB, with local addresses off, by default', () => {
-    expect(readConfig({})).toMatchObject({ retentionDays: 30, quotaBytes: 500 * 2 ** 20, allowLocal: false });
-    expect(readConfig({ ASV_RETENTION_DAYS: '7', ASV_ALLOW_LOCAL: '1' })).toMatchObject({
+    expect(readConfig({})).toMatchObject({
+      retentionDays: 30,
+      quotaBytes: 500 * 2 ** 20,
+      allowLocal: false,
+      claude: false,
+    });
+    expect(readConfig({ ASV_RETENTION_DAYS: '7', ASV_ALLOW_LOCAL: '1', ASV_CLAUDE: '1' })).toMatchObject({
       retentionDays: 7,
       allowLocal: true,
+      claude: true,
     });
     expect(() => parseCount('ASV_QUOTA_MB', '0', 500)).toThrow(/at least 1/);
   });

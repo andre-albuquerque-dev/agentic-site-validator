@@ -18,6 +18,8 @@ export interface AppOptions extends FastifyServerOptions {
   port: number;
   /** Lets a run ask for loopback and private addresses (ADR-0010); off unless the server was started with it. */
   allowLocal?: boolean;
+  /** Lets a run ask for the Claude layer (ADR-0040); off unless the server was started with it. */
+  claude?: boolean;
   /** Between SSE keep-alive comments. */
   heartbeatMs?: number;
   /** The built UI's folder, served on every path outside `/api/`; none in tests of the API alone. */
@@ -48,6 +50,7 @@ export function buildApp({
   store,
   port,
   allowLocal = false,
+  claude = false,
   heartbeatMs = 15_000,
   webDir,
   ...fastify
@@ -56,28 +59,28 @@ export function buildApp({
   app.addHook('onRequest', localOnly(port));
   delivery(app);
   app.get('/api/health', () => ({ status: 'ok' as const }));
-  app.get('/api/config', () => ({ allowLocal }));
-  runRoutes(app, runs, allowLocal);
+  app.get('/api/config', () => ({ allowLocal, claude }));
+  runRoutes(app, runs, { allowLocal, claude });
   followRoutes(app, runs, heartbeatMs);
   reportRoutes(app, store);
   if (webDir) serveUi(app, webDir);
   return app;
 }
 
-function runRoutes(app: FastifyInstance, runs: Runs, allowLocal: boolean): void {
+function runRoutes(app: FastifyInstance, runs: Runs, allows: { allowLocal: boolean; claude: boolean }): void {
   app.post('/api/runs', async (request, reply) => {
     const body = StartBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: z.prettifyError(body.error) });
     const options = body.data.options ?? {};
-    if (options.allowLocal && !allowLocal) {
+    if (options.allowLocal && !allows.allowLocal) {
       return reply
         .code(403)
         .send({ error: 'local addresses are off; start the server with ASV_ALLOW_LOCAL=1' });
     }
-    if (options.claude) {
+    if (options.claude && !allows.claude) {
       return reply
         .code(403)
-        .send({ error: 'the Claude layer is off in the server; every check still runs without it' });
+        .send({ error: 'Claude is off; start the server with ASV_CLAUDE=1. Every check runs without it' });
     }
     try {
       const run = runs.start({ url: body.data.url, options: runOptions(options) });
@@ -179,13 +182,13 @@ function localOnly(port: number) {
   };
 }
 
-/** The request's options with their defaults; Claude stays off (ADR-0002). */
+/** The request's options with their defaults; Claude is off unless the run asks (ADR-0002). */
 function runOptions(
   options: NonNullable<z.infer<typeof StartBody>['options']>,
 ): NonNullable<RunRequest['options']> {
   return {
     allowLocal: options.allowLocal ?? false,
-    claude: false,
+    claude: options.claude ?? false,
     ...(options.loadTest === undefined ? {} : { loadTest: options.loadTest }),
     ...(options.ownershipToken === undefined ? {} : { ownershipToken: options.ownershipToken }),
   };

@@ -23,11 +23,12 @@ import type {
   Finding,
   Severity,
 } from '../schemas/contract.ts';
+import { MIN_COVERAGE } from '../judge/rubric.ts';
 import type { RunPlan, RunStatus } from '../schemas/messages.ts';
 import type { Incident, Quality, Ratio } from '../schemas/report.ts';
 
 /** Below this evaluation coverage, a run that found nothing still reports a risk. */
-export const MIN_EVALUATION_COVERAGE = 0.8;
+export const MIN_EVALUATION_COVERAGE = MIN_COVERAGE;
 
 const STATUS_ORDER: readonly CheckStatus[] = ['failed', 'review', 'passed', 'inconclusive', 'not-applicable'];
 const SEVERITY_ORDER: readonly Severity[] = ['critical', 'major', 'minor', 'info'];
@@ -59,6 +60,16 @@ export function ratio(numerator: number, denominator: number): Ratio {
     denominator,
     value: denominator === 0 ? null : Math.round((numerator / denominator) * 1000) / 1000,
   };
+}
+
+/**
+ * Results that concluded over results that applied, one per check and device.
+ * Evaluation coverage counts a check once, so a check lost on three devices of
+ * seven still counts as concluded there; here it does not (ADR-0040).
+ */
+export function resultCoverage(agents: readonly AgentResult[]): Ratio {
+  const applied = agents.flatMap((a) => a.checks).filter((r) => r.status !== 'not-applicable');
+  return ratio(applied.filter((r) => r.status !== 'inconclusive').length, applied.length);
 }
 
 /** Each catalog check with results, in catalog order. The runner refuses ids outside the catalog. */
@@ -135,7 +146,12 @@ export function rate(outcomes: readonly CheckOutcome[]): Quality['characteristic
 const describeFailure = (o: CheckOutcome) =>
   `${o.check.id} failed (${o.severity}, ${o.confidence ?? 'unconfirmed'})`;
 
-function release(status: RunStatus, outcomes: readonly CheckOutcome[], coverage: Ratio): Quality['release'] {
+function release(
+  status: RunStatus,
+  outcomes: readonly CheckOutcome[],
+  coverage: Ratio,
+  results: Ratio,
+): Quality['release'] {
   if (status !== 'completed') {
     return { recommendation: 'not-assessed', reasons: [`the run did not complete: it ended ${status}`] };
   }
@@ -149,6 +165,12 @@ function release(status: RunStatus, outcomes: readonly CheckOutcome[], coverage:
   if (coverage.value !== null && coverage.value < MIN_EVALUATION_COVERAGE) {
     risks.push(
       `evaluation coverage is ${String(coverage.value)}: ${String(coverage.numerator)} of ${String(coverage.denominator)} checks concluded, below ${String(MIN_EVALUATION_COVERAGE)}`,
+    );
+  }
+  // Lost on some devices only, which counting each check once hides.
+  else if (results.value !== null && results.value < MIN_COVERAGE) {
+    risks.push(
+      `${String(results.denominator - results.numerator)} of ${String(results.denominator)} check results, counted per device, are inconclusive`,
     );
   }
   if (risks.length > 0) return { recommendation: 'ready-with-risks', reasons: risks };
@@ -226,6 +248,6 @@ export function qualityMeasures({ status, agents, plan, incidents }: QualityInpu
         rating: rate(mine),
       };
     }),
-    release: release(status, outcomes, evaluationCoverage),
+    release: release(status, outcomes, evaluationCoverage, resultCoverage(agents)),
   };
 }

@@ -1,4 +1,5 @@
 import type { Report } from '@agentic-site-validator/engine';
+import { MIN_COVERAGE } from '@agentic-site-validator/engine/rubric';
 import { Section, StatusBar } from '../components/ui.tsx';
 import { percent } from '../lib/format.ts';
 import { anchorsOf, definition } from '../lib/report-views.ts';
@@ -76,6 +77,26 @@ function FixFirst({ verdict }: { verdict: Report['verdict'] }) {
       ) : (
         <p className="note">Nothing to fix: no incident above info.</p>
       )}
+    </div>
+  );
+}
+
+/** Said before the grade: with this much left unchecked, the grade is not the whole story (ADR-0040). */
+export function LowCoverage({ verdict }: { verdict: Report['verdict'] }) {
+  const coverage = verdict?.coverage;
+  if (!coverage || coverage.value === null || coverage.value >= MIN_COVERAGE) return null;
+  const lost = coverage.denominator - coverage.numerator;
+  return (
+    <div className="alert" role="status" data-testid="low-coverage">
+      <strong>
+        {lost} of {coverage.denominator} check results are inconclusive
+      </strong>
+      <span>
+        {verdict.grade === null
+          ? 'Too little was checked to give a grade.'
+          : 'The grade counts only what was checked, so it can be no higher than B.'}{' '}
+        A problem in the rest would not show here. Checkpoints says why each one did not conclude.
+      </span>
     </div>
   );
 }

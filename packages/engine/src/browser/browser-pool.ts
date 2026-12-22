@@ -5,8 +5,9 @@
  * pool's egress proxy (ADR-0016), so none can run without it.
  */
 import { createServer } from 'node:net';
-import { chromium, webkit, type Browser, type BrowserContextOptions } from 'playwright';
+import { chromium, webkit, type Browser, type BrowserContextOptions, type LaunchOptions } from 'playwright';
 import { abortable } from '../core/abortable.ts';
+import { errorMessage } from '../core/errors.ts';
 import { Semaphore } from '../core/semaphore.ts';
 import { EgressProxy, type EgressProxyOptions, type Refusal } from '../safety/egress-proxy.ts';
 import { AdmissionGate, type AdmissionGateOptions } from '../safety/admission-gate.ts';
@@ -37,7 +38,10 @@ export interface ContextHolder {
   maxContexts: number;
 }
 
-const LAUNCHERS = { chromium, webkit } as const;
+const LAUNCHERS = {
+  chromium: launchChromium,
+  webkit: (options: LaunchOptions) => webkit.launch(options),
+} as const;
 
 const abortReason = (signal: AbortSignal): Error =>
   signal.reason instanceof Error ? signal.reason : new Error('the session was aborted');
@@ -161,7 +165,7 @@ export class BrowserPool {
    */
   labPort(): Promise<number> {
     this.#lab ??= freePort().then(async (port) => {
-      const browser = await chromium.launch({
+      const browser = await launchChromium({
         channel: 'chromium',
         args: [`--remote-debugging-port=${String(port)}`],
         proxy: { server: this.#proxy.url },
@@ -186,7 +190,7 @@ export class BrowserPool {
   #browser(engine: BrowserEngine): Promise<Browser> {
     let browser = this.#browsers.get(engine);
     if (!browser) {
-      const launch = LAUNCHERS[engine].launch({ proxy: { server: this.#proxy.url } });
+      const launch = LAUNCHERS[engine]({ proxy: { server: this.#proxy.url } });
       // WebKit on Windows needs the public roots in place before its first page (ADR-0038).
       browser =
         engine === 'webkit' ? Promise.all([launch, ensurePublicRoots()]).then(([webkit]) => webkit) : launch;
@@ -198,6 +202,24 @@ export class BrowserPool {
       this.#browsers.set(engine, browser);
     }
     return browser;
+  }
+}
+
+/**
+ * Chromium with its own sandbox, which Playwright leaves off by default: the
+ * pages are strangers', and the sandbox is what stands between a flaw in the
+ * engine and this machine (ADR-0039). A container that cannot give Chromium a
+ * sandbox turns it off with ASV_CHROMIUM_SANDBOX=0.
+ */
+async function launchChromium(options: LaunchOptions): Promise<Browser> {
+  try {
+    return await chromium.launch({ ...options, chromiumSandbox: process.env.ASV_CHROMIUM_SANDBOX !== '0' });
+  } catch (error) {
+    if (!/no usable sandbox/i.test(errorMessage(error))) throw error;
+    throw new Error(
+      'Chromium cannot start its sandbox on this system: allow unprivileged user namespaces, or, inside a container only, set ASV_CHROMIUM_SANDBOX=0',
+      { cause: error },
+    );
   }
 }
 

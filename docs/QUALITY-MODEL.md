@@ -78,11 +78,11 @@ After the ISTQB exit criteria, each recommendation with its reasons:
 | Recommendation | When |
 |---|---|
 | Not ready | A check failed with severity critical, or major and confirmed |
-| Ready with risks | Other failed checks, checks for review, or evaluation coverage below 0.8 |
+| Ready with risks | Other failed checks, checks for review, or evaluation or result coverage below 0.8 |
 | Ready | Every decided check passed, with enough coverage |
 | Not assessed | The run did not complete, or no check concluded |
 
-The 0.8 is the tool's choice: below it, more than one check in five reached no verdict, too many unknowns to call a page ready.
+The 0.8 is the tool's choice: below it, more than one check in five reached no verdict, too many unknowns to call a page ready. Result coverage counts each check once per device, so an engine that failed on every page shows there; under 0.8 it also caps the grade at B, and under 0.5 there is no grade ([ADR-0040](adr/0040-low-coverage-grade-and-claude-in-the-server.md)).
 
 ## What a run does not measure
 

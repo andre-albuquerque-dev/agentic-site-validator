@@ -79,6 +79,8 @@ jobs:
       - name: Unit tests
         run: npm test -- --shard=${{ matrix.shard }}
         env:
+          # The container gives Chromium no user namespace; the tests open only this project's pages (ADR-0039).
+          ASV_CHROMIUM_SANDBOX: '0'
           VITEST_SKIP_BROWSER: ${{ matrix.node == 26 && '1' || '' }}
       - name: Build
         if: startsWith(matrix.shard, '1/')

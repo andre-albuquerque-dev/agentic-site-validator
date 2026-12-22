@@ -249,6 +249,58 @@ const domWith = (findings: Finding[], checks: CheckResult[]): AgentResult[] => [
   result('dom', findings, { checks }),
 ];
 
+describe('low coverage (ADR-0040)', () => {
+  /** A clean run whose DOM agent reports this many results of each kind, one per check and device. */
+  const covering = (concluded: number, inconclusive: number, findings: Finding[] = []) =>
+    domWith(findings, [
+      ...Array.from({ length: concluded }, () => run('dom.x', 'passed', [])),
+      ...Array.from({ length: inconclusive }, () => run('dom.x', 'inconclusive', [], 'iphone-17')),
+      run('dom.y', 'not-applicable', []),
+    ]);
+
+  it('caps the grade at B and says so when over a fifth of the results are inconclusive', () => {
+    // The run that got an A: WebKit could not open the page, and 38 results were lost on three devices.
+    const verdict = verdictOf(covering(72, 38));
+    expect(verdict).toMatchObject({
+      grade: 'B',
+      gradeNote: 'capped at B because 38 of 110 check results are inconclusive',
+      coverage: { numerator: 72, denominator: 110 },
+    });
+    expect(verdict.score).toBeGreaterThanOrEqual(90);
+    expect(verdict.sentences[0]?.text).toContain('capped at B because 38 of 110');
+    expect(verdict.limits[0]).toMatch(/^38 of 110 check results are inconclusive/);
+  });
+
+  it('leaves the grade alone at exactly the threshold, and caps nothing already lower', () => {
+    expect(verdictOf(covering(80, 20))).toMatchObject({ grade: 'A', gradeNote: '' });
+    const poor = covering(70, 30).map((a) =>
+      a.agentId === 'performance'
+        ? lab(10, 10)
+        : a.agentId === 'visual'
+          ? { ...a, status: 'inconclusive' as const }
+          : a,
+    );
+    expect(verdictOf(poor)).toMatchObject({ grade: 'C', gradeNote: '' });
+  });
+
+  it('gives no grade when under half of the results concluded', () => {
+    expect(verdictOf(covering(50, 50)).grade).toBe('B');
+    expect(verdictOf(covering(49, 51))).toMatchObject({
+      score: null,
+      grade: null,
+      gradeNote: 'no grade: coverage was insufficient, 51 of 100 check results are inconclusive',
+    });
+  });
+
+  it('keeps the lower cap when a critical incident caps the grade too', () => {
+    const critical = finding('dom.c#1', 'dom', 'critical', 'confirmed');
+    expect(verdictOf(covering(70, 30, [critical]))).toMatchObject({
+      grade: 'C',
+      gradeNote: 'capped at C by 1 confirmed critical incidents',
+    });
+  });
+});
+
 describe('the rubric per check (ADR-0037)', () => {
   it('subtracts a failed check once, from its worst incident, and counts where it shows', () => {
     const findings = [

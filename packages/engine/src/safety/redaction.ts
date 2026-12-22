@@ -35,7 +35,8 @@ const SECRET_PATTERNS: readonly (readonly [RedactionType, RegExp])[] = [
   ['api-key', /\bAIza[\w-]{35}/g],
   ['api-key', /\b[spr]k_(?:live|test)_[A-Za-z0-9]{16,}/g],
   ['api-key', /\bnpm_[A-Za-z0-9]{36}\b/g],
-  ['bearer-token', /(?<=\b(?:Bearer|Basic)\s+)[\w~+/.=-]{8,}/gi], // the scheme stays visible
+  // The scheme stays visible. The gap is bounded: unbounded, a long run of spaces was read again from each one.
+  ['bearer-token', /(?<=\b(?:Bearer|Basic)\s{1,16})[\w~+/.=-]{8,}/gi],
 ];
 
 /**

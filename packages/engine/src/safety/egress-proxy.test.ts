@@ -205,6 +205,70 @@ describe('EgressProxy: plain HTTP', () => {
   });
 });
 
+describe('EgressProxy: hostile answers (ADR-0039)', () => {
+  /** A site that answers every request with these bytes and closes. */
+  async function answering(bytes: string): Promise<Reply> {
+    const site = net.createServer((socket) => {
+      socket.on('error', () => undefined);
+      socket.once('data', () => socket.end(bytes));
+    });
+    await new Promise<void>((resolve) => site.listen(0, '127.0.0.1', resolve));
+    const { port } = site.address() as net.AddressInfo;
+    try {
+      proxy = await EgressProxy.start({ allowLocal: true });
+      return await viaProxy(`http://127.0.0.1:${port}/`);
+    } finally {
+      site.close();
+    }
+  }
+
+  it.each([
+    ['a status Node refuses to write', 'HTTP/1.1 099 X\r\ncontent-length: 0\r\n\r\n'],
+    ['an upgrade nobody asked for', 'HTTP/1.1 101 X\r\nupgrade: x\r\nconnection: upgrade\r\n\r\n'],
+    ['no HTTP at all', 'garbage\r\n\r\n'],
+  ])('reads %s as a failed connection, and the process goes on', async (_what, bytes) => {
+    expect((await answering(bytes)).status).toBe(REFUSED);
+  });
+
+  it('ends the connection when the site cuts its answer short', async () => {
+    const site = net.createServer((socket) => {
+      socket.on('error', () => undefined);
+      socket.once('data', () => socket.end('HTTP/1.1 200 OK\r\ncontent-length: 50\r\n\r\nabc'));
+    });
+    await new Promise<void>((resolve) => site.listen(0, '127.0.0.1', resolve));
+    const { port } = site.address() as net.AddressInfo;
+    proxy = await EgressProxy.start({ allowLocal: true });
+    const via = new URL(proxy.url);
+    const cut = new Promise<boolean>((resolve) => {
+      http.get({ host: via.hostname, port: via.port, path: `http://127.0.0.1:${port}/` }, (res) => {
+        res.on('error', () => undefined);
+        res.on('close', () => {
+          resolve(!res.complete);
+        });
+        res.resume();
+      });
+    });
+    await expect(cut).resolves.toBe(true);
+    site.close();
+  });
+
+  it('survives a client that breaks off while its host is being resolved', async () => {
+    let release: (addresses: string[]) => void = () => undefined;
+    const { dial, dialed } = recordingDial();
+    proxy = await EgressProxy.start({ dial, lookup: () => new Promise((resolve) => (release = resolve)) });
+    const via = new URL(proxy.url);
+    const client = net.connect(Number(via.port), via.hostname);
+    client.on('error', () => undefined);
+    client.write('CONNECT shop.example:443 HTTP/1.1\r\nhost: shop.example\r\n\r\n');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    client.resetAndDestroy();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    release([PUBLIC]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(dialed).toEqual([]);
+  });
+});
+
 describe('EgressProxy: CONNECT tunnels', () => {
   it('opens a tunnel to the checked address', async () => {
     const { dial, dialed } = recordingDial();

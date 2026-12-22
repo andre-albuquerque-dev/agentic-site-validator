@@ -31,6 +31,7 @@ export interface StartOptions {
   loadTest?: boolean;
   ownershipToken?: string;
   allowLocal?: boolean;
+  claude?: boolean;
 }
 
 export class ApiError extends Error {

@@ -25,6 +25,16 @@ describe('the text the server sent', () => {
     expect(rawTextLength('<p>Fish &amp; chips &#169; &#x2014;</p>')).toBe('Fish _ chips _ _'.length);
   });
 
+  it('reads hostile markup once: what never closes hides the rest', () => {
+    const started = performance.now();
+    for (const piece of ['<', '<a', '<!--', '<svg>', '<script>', '<body', '<head>', '&', ' ']) {
+      rawTextLength(piece.repeat(Math.floor(2_000_000 / piece.length)));
+    }
+    // Seconds at most, for 18 MB; the pattern this replaced took 47 s for 200 KB.
+    expect(performance.now() - started).toBeLessThan(10_000);
+    expect(rawTextLength('<body>Shown<script>var a = 1')).toBe('Shown'.length);
+  });
+
   it('is empty for a shell its scripts fill', () => {
     expect(
       rawTextLength(

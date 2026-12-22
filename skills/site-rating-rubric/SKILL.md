@@ -4,7 +4,7 @@ description: The judge's scoring rubric - area scores from incidents and Lightho
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Site rating rubric
@@ -34,6 +34,7 @@ Each incident counts once, in the area of its root cause. Its effect on other ar
 - The overall score is the weighted mean of the areas with coverage. Default weights: performance 20, visual 20, responsive 20, network 15, DOM 15, console 10.
 - Bands: A from 90, B from 80, C from 70, D from 60, F below 60.
 - Caps: one confirmed `critical` incident of a failed check limits the grade to C; two or more limit it to D.
+- Low coverage: count one result per check and device. When fewer than 80% of those that applied concluded, the grade is at most B; when fewer than half did, there is no grade ([ADR-0040](../../docs/adr/0040-low-coverage-grade-and-claude-in-the-server.md)).
 - No grade when the inconclusive areas hold more than half of the weight. Say that coverage was insufficient.
 
 ## Maintainability signals

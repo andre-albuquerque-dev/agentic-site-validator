@@ -177,7 +177,7 @@ Each agent's expertise comes from skills in the open [Agent Skills format](https
 
 ### Where Claude fits
 
-Every check runs on open-source tooling such as Playwright, Lighthouse and axe-core, and planning works on rules, so the tool runs every check without an AI model. Claude is optional ([ADR-0002](docs/adr/0002-deterministic-checks-with-optional-llm.md)). When you configure it:
+Every check runs on open-source tooling such as Playwright, Lighthouse and axe-core, and planning works on rules, so the tool runs every check without an AI model. Claude is optional and off by default ([ADR-0002](docs/adr/0002-deterministic-checks-with-optional-llm.md)). When you turn it on:
 
 - The lead diagnoses failures, can compose extra scenarios from the same safe actions, and can add or draft skills. Each scenario and draft is validated before use.
 - Specialists explain root causes and suggest fixes in plain language.
@@ -193,7 +193,13 @@ Each role uses the smallest model that does its job well, to keep cost low ([ADR
 
 Claude is called only when there are findings to explain, in one batched call per agent, and a clean page costs no specialist tokens. The report shows tokens and cost per agent.
 
-Only redacted findings are sent to Claude. Screenshots are sent only if you opt in.
+To turn it on, sign in or set a key, start the server with `ASV_CLAUDE=1`, and check **Explain the findings with Claude** when you start a run ([ADR-0040](docs/adr/0040-low-coverage-grade-and-claude-in-the-server.md)). The calls are billed to that Anthropic account:
+
+```sh
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+Claude gets redacted findings and short page texts, never screenshots. Scores and grades are computed by code, with or without it.
 
 ## Any public website
 
@@ -215,7 +221,7 @@ The tool is built to comply with Brazil's data protection law (LGPD) by design (
 - **Minimum data:** no form values, cookie values or response bodies; short redacted snippets only; screenshots masked, analysed in memory and never kept.
 - **No consent on anyone's behalf:** agents reject or hide cookie banners and never accept optional cookies.
 - **Local:** reports stay on your machine, with a retention limit. No telemetry.
-- **Claude is opt-in:** only redacted findings are sent, and the report says what was sent.
+- **Claude is opt-in:** only redacted findings and short page texts are sent, and the report says whether Claude was on.
 - **Transparent:** every report has a privacy section listing what was collected, redacted and masked.
 
 ## Principles

@@ -1,6 +1,7 @@
+import http from 'node:http';
 import net from 'node:net';
-import type { Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { chromium, type Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { BROWSER_LOCALE, BrowserPool, TOOL_TAG } from './browser-pool.ts';
 import { DESKTOP, DEVICES, type DeviceId } from './devices.ts';
@@ -77,6 +78,63 @@ describe('browser sessions', { timeout: 30_000 }, () => {
     expect(hitPaths('POST')).toContain('/api/echo?from=load');
     expect(hitPaths('POST')).not.toContain('/api/echo?from=click');
   });
+
+  it('runs Chromium in its own sandbox unless the system cannot give it one (ADR-0039)', async () => {
+    const launch = vi.spyOn(chromium, 'launch').mockRejectedValue(new Error('stop here'));
+    const own = await BrowserPool.start({ machine: IDLE_MACHINE });
+    try {
+      vi.stubEnv('ASV_CHROMIUM_SANDBOX', undefined);
+      await expect(own.warmUp('chromium')).rejects.toThrow('stop here');
+      await expect(own.labPort()).rejects.toThrow('stop here');
+      vi.stubEnv('ASV_CHROMIUM_SANDBOX', '0');
+      await expect(own.warmUp('chromium')).rejects.toThrow('stop here');
+      expect(launch.mock.calls.map(([options]) => options?.chromiumSandbox)).toEqual([true, true, false]);
+      launch.mockRejectedValue(new Error('FATAL: No usable sandbox! Update your kernel'));
+      await expect(own.warmUp('chromium')).rejects.toThrow(/user namespaces/);
+    } finally {
+      vi.unstubAllEnvs();
+      launch.mockRestore();
+      await own.close();
+    }
+  });
+
+  it.each<DeviceId>(['desktop-24', 'iphone-17'])(
+    'keeps a WebSocket opened after the load from reaching its server on %s (ADR-0039)',
+    async (id) => {
+      const upgrades: string[] = [];
+      const server = http.createServer((_req, res) => {
+        res.setHeader('content-type', 'text/html');
+        res.end(`<button id="b">Go</button><script>
+          const open = (path) => new WebSocket('ws://' + location.host + path);
+          open('/early');
+          document.querySelector('#b').onclick = () => { open('/late').onopen = (e) => e.target.send('x'); };
+        </script>`);
+      });
+      server.on('upgrade', (req, socket) => {
+        upgrades.push(req.url ?? '');
+        socket.destroy();
+      });
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const { port } = server.address() as net.AddressInfo;
+      try {
+        await pool.withSession(DEVICES[id], async (session) => {
+          await session.page.goto(`http://127.0.0.1:${port}/`);
+          // WebKit on Windows opens no socket through a proxy, so only Chromium proves the load's own.
+          if (id === 'desktop-24') await expect.poll(() => upgrades).toEqual(['/early']);
+          await session.endInitialLoad();
+          await session.page.click('#b');
+          await expect
+            .poll(() => session.blocked.map((b) => `${b.method} ${b.url}`))
+            .toEqual([`WEBSOCKET ws://127.0.0.1:${port}/late`]);
+          await session.page.waitForTimeout(300);
+          expect(upgrades).not.toContain('/late');
+        });
+      } finally {
+        server.closeAllConnections();
+        server.close();
+      }
+    },
+  );
 
   it('keeps the first blocked requests for the report and counts the rest', async () => {
     const burst = MAX_BLOCKED_KEPT + 5;
