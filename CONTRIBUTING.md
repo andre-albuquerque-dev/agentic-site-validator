@@ -61,6 +61,7 @@ npm run check     # everything CI runs on code: format, lint, types, tests, agen
 
 | Command | What it does |
 |---|---|
+| `npm start` | Installs, builds and starts the tool as a user would. `node scripts/start/smoke.ts` proves it on a fresh clone |
 | `npm test` | Unit tests of every workspace (Vitest) |
 | `npm run test:watch` | Tests in watch mode |
 | `npm run lint` | ESLint with typescript-eslint's strict, type-aware rules |

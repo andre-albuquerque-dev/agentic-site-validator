@@ -80,7 +80,7 @@ if (import.meta.main) {
     store.save(report),
   );
   const app = buildApp({
-    logger: true,
+    logger: { level: process.env.ASV_LOG_LEVEL ?? 'info' },
     runs,
     store,
     port: config.port,
