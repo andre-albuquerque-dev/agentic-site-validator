@@ -54,7 +54,7 @@ Code computes the scores, the grade, the caps, the fixes and the limits from the
 
 1. Score each area from its failed checks and metrics: each failed check subtracts once, from its worst incident, and a check sent to review subtracts nothing. Count each incident once, in the area of its root cause.
 2. Exclude `inconclusive` areas from the grade and name them. When areas holding more than half of the weight are inconclusive, give no grade and say that coverage was insufficient.
-3. Apply the caps: a confirmed critical incident limits the grade, whatever the other areas score.
+3. Apply the caps: a confirmed critical incident limits the grade, whatever the other areas score, and so do too many inconclusive check results ([ADR-0040](../docs/adr/0040-low-coverage-grade-and-claude-in-the-server.md)).
 4. Compare with the benchmarks you have.
 5. Choose the five fixes with the highest impact, each tied to its incident: failed checks before those for review.
 6. Write the verdict.

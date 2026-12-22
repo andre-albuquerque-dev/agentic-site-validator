@@ -4,7 +4,7 @@ import { dateTime, duration, shortUrl } from '../lib/format.ts';
 import { Checks, Devices } from './Checks.tsx';
 import { AgentSteps, Incidents, ProfileAndPlan, Skills, Timeline } from './Details.tsx';
 import { Areas, Scoring } from './Scoring.tsx';
-import { Measures, Summary, VerdictText } from './Summary.tsx';
+import { LowCoverage, Measures, Summary, VerdictText } from './Summary.tsx';
 
 const STATUS_WORD = {
   completed: 'Completed',
@@ -33,6 +33,7 @@ export function ReportView({ report, deletesAt }: { report: Report; deletesAt?: 
         </ul>
         {report.reason && <p className="note">{report.reason}</p>}
       </section>
+      <LowCoverage verdict={report.verdict} />
       <Summary report={report} />
       <Scoring report={report} />
       <Areas report={report} />
@@ -101,7 +102,7 @@ function Privacy({ report, deletesAt }: { report: Report; deletesAt?: string }) 
           <li>Screenshots are masked, analysed in memory during the run and never kept.</li>
           <li>
             {report.privacy.claudeUsed
-              ? 'Redacted findings were sent to Claude.'
+              ? 'Claude was on: redacted findings and short page texts may have been sent to its API.'
               : 'Nothing was sent to Claude.'}
           </li>
           <li>

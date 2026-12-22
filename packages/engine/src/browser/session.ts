@@ -9,7 +9,7 @@
  * browser's HTTP cache. Interception starts when the load ends, before the
  * tool does anything on the page.
  */
-import type { BrowserContext, Frame, Page, Request, Route } from 'playwright';
+import type { BrowserContext, Frame, Page, Request, Route, WebSocketRoute } from 'playwright';
 import { systemClock } from '../core/clock.ts';
 import { errorMessage } from '../core/errors.ts';
 import { decide, type GuardPhase, type RequestFacts } from '../safety/request-guard.ts';
@@ -118,7 +118,33 @@ export class BrowserSession {
   }
 
   async #installGuards(): Promise<void> {
-    await this.page.context().route('**/*', (route) => this.#guard(route));
+    const context = this.page.context();
+    await Promise.all([
+      context.route('**/*', (route) => this.#guard(route)),
+      context.routeWebSocket(/.*/, (socket) => {
+        this.#holdSocket(socket);
+      }),
+    ]);
+  }
+
+  /**
+   * A WebSocket opened after the load never reaches its server: `route` does
+   * not see sockets, and a message can change data as a POST can (ADR-0039).
+   * The page is left with a socket that stays silent. Sockets opened during
+   * the load go on, as for any visitor.
+   */
+  #holdSocket(socket: WebSocketRoute): void {
+    this.#block({
+      method: 'WEBSOCKET',
+      url: socket.url(),
+      rule: 'network-guard',
+      reason: 'WebSocket connections are not opened after the initial load',
+    });
+  }
+
+  #block(request: BlockedRequest): void {
+    this.#blockedCount++;
+    if (this.#blocked.length < MAX_BLOCKED_KEPT) this.#blocked.push(request);
   }
 
   /**
@@ -160,10 +186,7 @@ export class BrowserSession {
         return;
       }
       const { rule, reason } = decision;
-      this.#blockedCount++;
-      if (this.#blocked.length < MAX_BLOCKED_KEPT) {
-        this.#blocked.push({ method: facts.method, url: facts.url, rule, reason });
-      }
+      this.#block({ method: facts.method, url: facts.url, rule, reason });
       // A popup is closed anyway; only this page's document must survive.
       await (navigation === 'this-page' ? keepPage(route) : route.abort('blockedbyclient'));
     } catch (error) {

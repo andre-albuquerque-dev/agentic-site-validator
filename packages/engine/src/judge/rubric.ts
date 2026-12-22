@@ -25,6 +25,14 @@ export const AREA_WEIGHT: Readonly<Record<SpecialistId, number>> = {
   dom: 15,
   console: 10,
 };
+/**
+ * The share of check results, one per check and device, that must conclude for
+ * a grade to stand on its own (ADR-0040): below the first, the grade is capped
+ * at LOW_COVERAGE_CAP; below the second, there is none.
+ */
+export const MIN_COVERAGE = 0.8;
+export const MIN_GRADED_COVERAGE = 0.5;
+export const LOW_COVERAGE_CAP = 'B';
 export const BANDS: readonly (readonly [number, NonNullable<JudgeVerdict['grade']>])[] = [
   [90, 'A'],
   [80, 'B'],

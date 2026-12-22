@@ -20,7 +20,7 @@ const checks = {
 // ---------------------------------------------------------------- HTTPS
 
 /** A password field in the page's markup, as the capture serialized it. */
-const PASSWORD_FIELD = /<input\b[^>]*\btype=["']?password\b/i;
+const PASSWORD_FIELD = /<input\b[^<>]*\btype=["']?password\b/i;
 
 /** `network.https`: the page is served over HTTPS; a loopback origin is a secure context and exempt. */
 export function analyzeHttps(capture: CaptureData): Analysis {
@@ -78,7 +78,9 @@ function weakScripts(policy: Map<string, string>): string | undefined {
 
 /** The CSP a `<meta http-equiv>` declares in the markup; `frame-ancestors` is ignored there. */
 function metaPolicy(html: string): string | undefined {
-  const tag = /<meta\b[^>]*http-equiv=["']?content-security-policy["']?[^>]*>/i.exec(html)?.[0];
+  // Up to the next `<`, so markup that never closes a tag is read once, not once per tag.
+  const tags = html.match(/<meta\b[^<>]*>/gi) ?? [];
+  const tag = tags.find((t) => /http-equiv=["']?content-security-policy/i.test(t));
   return tag ? /\bcontent=(["'])(.*?)\1/i.exec(tag)?.[2] : undefined;
 }
 

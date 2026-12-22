@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { openEngine, runValidation } from '@agentic-site-validator/engine';
+import { environmentSend, openEngine, runValidation, type SendMessage } from '@agentic-site-validator/engine';
 import { buildApp } from './app.ts';
 import { Runs, type Execute } from './runs.ts';
 import { ReportStore } from './store.ts';
@@ -34,6 +34,8 @@ export interface ServerConfig {
   retentionDays: number;
   quotaBytes: number;
   allowLocal: boolean;
+  /** Lets a run ask for the Claude layer, which is paid (ADR-0040); each run still has to ask. */
+  claude: boolean;
 }
 
 /** Reports are deleted after 30 days, and the folder holds at most 500 MB (ADR-0005, PRIVACY.md). */
@@ -44,18 +46,27 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
     retentionDays: parseCount('ASV_RETENTION_DAYS', env.ASV_RETENTION_DAYS, 30),
     quotaBytes: parseCount('ASV_QUOTA_MB', env.ASV_QUOTA_MB, 500) * 2 ** 20,
     allowLocal: env.ASV_ALLOW_LOCAL === '1',
+    claude: env.ASV_CLAUDE === '1',
   };
 }
 
-/** One browser pool per run, closed when the run ends; no Claude call (ADR-0002). */
-export const executeWithEngine: Execute = async (request, { runId, onEvent }) => {
-  const engine = await openEngine({ allowLocal: request.options?.allowLocal ?? false });
-  try {
-    return await runValidation(request, { ...engine.deps, runId, onEvent });
-  } finally {
-    await engine.close();
-  }
-};
+/**
+ * One browser pool per run, closed when the run ends. Claude is reached only
+ * when the server was given a way to and the run asked for it.
+ */
+export const executeWithEngine =
+  (claude?: SendMessage): Execute =>
+  async (request, { runId, onEvent }) => {
+    const engine = await openEngine({
+      allowLocal: request.options?.allowLocal ?? false,
+      ...(claude && request.options?.claude ? { claude } : {}),
+    });
+    try {
+      return await runValidation(request, { ...engine.deps, runId, onEvent });
+    } finally {
+      await engine.close();
+    }
+  };
 
 if (import.meta.main) {
   const config = readConfig(process.env);
@@ -65,13 +76,16 @@ if (import.meta.main) {
     quotaBytes: config.quotaBytes,
   });
   await store.prune();
-  const runs = new Runs(executeWithEngine, (report) => store.save(report));
+  const runs = new Runs(executeWithEngine(config.claude ? environmentSend() : undefined), (report) =>
+    store.save(report),
+  );
   const app = buildApp({
     logger: true,
     runs,
     store,
     port: config.port,
     allowLocal: config.allowLocal,
+    claude: config.claude,
     webDir: WEB_DIR,
   });
   const prune = setInterval(() => void store.prune(), 3_600_000);

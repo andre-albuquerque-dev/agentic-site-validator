@@ -41,6 +41,14 @@ export const VerdictSentence = z.strictObject({
 });
 export type VerdictSentence = z.infer<typeof VerdictSentence>;
 
+/** A measure in the ISO/IEC 25023 form X = A / B; `value` is null when B is 0. */
+export const Ratio = z.strictObject({
+  numerator: Count,
+  denominator: Count,
+  value: z.number().min(0).max(1).nullable(),
+});
+export type Ratio = z.infer<typeof Ratio>;
+
 /** The judge's verdict (agents/judge.md, ADR-0033): scores and grade by code, the text by code or Claude. */
 export const JudgeVerdict = z.strictObject({
   areas: z.array(
@@ -79,6 +87,8 @@ export const JudgeVerdict = z.strictObject({
   grade: z.enum(GRADES).nullable(),
   /** Why there is no grade, or what capped it; empty when neither applies. */
   gradeNote: z.string(),
+  /** Check results that concluded over those that applied, per check and device; absent before ADR-0040. */
+  coverage: Ratio.optional(),
   topFixes: z
     .array(
       z.strictObject({
@@ -100,14 +110,6 @@ export const JudgeVerdict = z.strictObject({
   llm: LlmUsage.optional(),
 });
 export type JudgeVerdict = z.infer<typeof JudgeVerdict>;
-
-/** A measure in the ISO/IEC 25023 form X = A / B; `value` is null when B is 0. */
-export const Ratio = z.strictObject({
-  numerator: Count,
-  denominator: Count,
-  value: z.number().min(0).max(1).nullable(),
-});
-export type Ratio = z.infer<typeof Ratio>;
 
 /** Checks per status, each check counted once over its devices. */
 const StatusCounts = z.record(CheckStatus, Count);

@@ -10,13 +10,13 @@ import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../browser/browser-pool.ts';
 import { DEVICES } from '../browser/devices.ts';
+import { rawTextLength } from '../profile/raw-text.ts';
 import { FixtureSite } from '../testing/fixture-site.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
 import {
   cssEscape,
   GENERATED_ID,
   measureTestability,
-  textChars,
   VOLATILE_TEXT,
   type TestabilityReading,
 } from './testability.ts';
@@ -241,8 +241,8 @@ describe('what makes a locator fragile', () => {
       '<html><head><title>Mugs</title><style>p{}</style></head><body><!-- note --><div id="root"></div>' +
       '<script>render("Hidden")</script><noscript>Enable JS</noscript><p>Blue&nbsp;mug</p></body></html>';
     // Only "Blue&nbsp;mug" counts, the entity as one character: "Bluexmug".
-    expect(textChars(html)).toBe(8);
-    expect(textChars('<body><div id="root"></div></body>')).toBe(0);
+    expect(rawTextLength(html)).toBe(8);
+    expect(rawTextLength('<body><div id="root"></div></body>')).toBe(0);
   });
 
   it('escapes an id for CSS as the browser does', () => {

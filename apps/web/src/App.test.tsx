@@ -385,6 +385,25 @@ describe('the report page and its HTML export', () => {
     expect(markup).toContain('This report is deleted on');
   });
 
+  it('offers Claude only when the server allows it (ADR-0040)', () => {
+    expect(renderToStaticMarkup(<App />)).not.toContain('Explain the findings with Claude');
+    const form = renderToStaticMarkup(<App allowClaude />);
+    expect(form).toContain('Explain the findings with Claude');
+    expect(form).not.toContain('checked=""');
+  });
+
+  it('warns before the grade when too much was inconclusive, and only then', () => {
+    expect(markup).not.toContain('low-coverage');
+    const { verdict } = report;
+    if (!verdict) throw new Error('the fixture has a verdict');
+    const coverage = { numerator: 72, denominator: 110, value: 0.655 };
+    const thin = markupOf({ ...report, verdict: { ...verdict, coverage } });
+    expect(thin).toContain('38 of 110 check results are inconclusive');
+    expect(thin.indexOf('low-coverage')).toBeLessThan(thin.indexOf('data-testid="grade"'));
+    const none = markupOf({ ...report, verdict: { ...verdict, coverage, grade: null, score: null } });
+    expect(none).toContain('Too little was checked');
+  });
+
   it('links every fix to an incident on the page', () => {
     for (const fix of report.verdict?.topFixes ?? []) {
       expect(markup).toContain(`href="#${fix.incidentId}"`);

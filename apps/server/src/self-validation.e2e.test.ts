@@ -45,7 +45,7 @@ afterAll(async () => {
 // from a regression, which fails both times (ADR-0036).
 it('validates its own report page with no failed check', { retry: 1, timeout: 300_000 }, async () => {
   const url = `${base}/#/reports/${FIXTURE_ID}`;
-  const report = await executeWithEngine(
+  const report = await executeWithEngine()(
     { url, options: { allowLocal: true, claude: false } },
     { runId: '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', onEvent: () => undefined },
   );

@@ -20,7 +20,7 @@ export function proofLocation(url: string, token: string): string | undefined {
   }
 }
 
-export function Home({ allowLocal }: { allowLocal: boolean }) {
+export function Home({ allowLocal, allowClaude }: { allowLocal: boolean; allowClaude: boolean }) {
   const [active, setActive] = useState<RunView | undefined>();
   useEffect(() => {
     api.activeRun().then(setActive, () => {
@@ -47,7 +47,7 @@ export function Home({ allowLocal }: { allowLocal: boolean }) {
             </a>
           </div>
         )}
-        <StartForm allowLocal={allowLocal} />
+        <StartForm allowLocal={allowLocal} allowClaude={allowClaude} />
         <StoredReports />
       </main>
     </>
@@ -59,13 +59,15 @@ interface StartChoices {
   loadTest: boolean;
   token: string;
   local: boolean;
+  claude: boolean;
 }
 
-function startOptions({ loadTest, token, local }: StartChoices) {
+function startOptions({ loadTest, token, local, claude }: StartChoices) {
   return {
     ...(loadTest ? { loadTest: true } : {}),
     ...(loadTest && token ? { ownershipToken: token } : {}),
     ...(local ? { allowLocal: true } : {}),
+    ...(claude ? { claude: true } : {}),
   };
 }
 
@@ -184,8 +186,53 @@ function OwnershipToken({
   );
 }
 
-function StartForm({ allowLocal }: { allowLocal: boolean }) {
-  const [choices, setChoices] = useState<StartChoices>({ url: '', loadTest: false, token: '', local: false });
+/** What a run may do only when the server was started with it: `/api/config` says which. */
+function Permissions({
+  choices,
+  set,
+  allowLocal,
+  allowClaude,
+}: {
+  choices: StartChoices;
+  set: (change: Partial<StartChoices>) => void;
+  allowLocal: boolean;
+  allowClaude: boolean;
+}) {
+  return (
+    <>
+      {allowLocal && (
+        <Checkbox
+          checked={choices.local}
+          onChange={(local) => {
+            set({ local });
+          }}
+        >
+          Allow local addresses, for a site on this machine or network.
+        </Checkbox>
+      )}
+      {allowClaude && (
+        <Checkbox
+          checked={choices.claude}
+          onChange={(claude) => {
+            set({ claude });
+          }}
+        >
+          Explain the findings with Claude. It sends redacted findings and page text to the Claude API, and
+          the account this server uses pays for it. Scores and grades stay the same.
+        </Checkbox>
+      )}
+    </>
+  );
+}
+
+function StartForm({ allowLocal, allowClaude }: { allowLocal: boolean; allowClaude: boolean }) {
+  const [choices, setChoices] = useState<StartChoices>({
+    url: '',
+    loadTest: false,
+    token: '',
+    local: false,
+    claude: false,
+  });
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<StartChoices>) => {
@@ -230,16 +277,7 @@ function StartForm({ allowLocal }: { allowLocal: boolean }) {
           }}
         />
       )}
-      {allowLocal && (
-        <Checkbox
-          checked={choices.local}
-          onChange={(local) => {
-            set({ local });
-          }}
-        >
-          Allow local addresses, for a site on this machine or network.
-        </Checkbox>
-      )}
+      <Permissions choices={choices} set={set} allowLocal={allowLocal} allowClaude={allowClaude} />
     </form>
   );
 }

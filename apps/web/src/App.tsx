@@ -12,9 +12,11 @@ export function isRoute(hash: string): boolean {
 export function App({
   initialHash = '',
   allowLocal = false,
+  allowClaude = false,
 }: {
   initialHash?: string;
   allowLocal?: boolean;
+  allowClaude?: boolean;
 }) {
   const [route, setRoute] = useState<Route>(() => parseRoute(initialHash));
   useEffect(() => {
@@ -38,6 +40,6 @@ export function App({
     case 'report':
       return <ReportScreen runId={route.runId} />;
     case 'home':
-      return <Home allowLocal={allowLocal} />;
+      return <Home allowLocal={allowLocal} allowClaude={allowClaude} />;
   }
 }
