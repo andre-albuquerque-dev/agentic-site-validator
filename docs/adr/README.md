@@ -44,3 +44,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0038](0038-public-roots-for-webkit-on-windows.md) | On Windows, the tool has the system install the public certificate roots that WebKit needs | Accepted |
 | [0039](0039-engine-security-review.md) | The engine's security review before v1.0.0: hostile answers cannot stop the process, Chromium runs in its sandbox, and WebSockets obey the network guard | Accepted |
 | [0040](0040-low-coverage-grade-and-claude-in-the-server.md) | Low coverage caps the grade, and the server offers Claude when it is started with it | Accepted |
+| [0041](0041-one-command-start.md) | `npm start` installs, downloads the browsers, builds, starts the server and opens the page, and CI proves it on three systems | Accepted |

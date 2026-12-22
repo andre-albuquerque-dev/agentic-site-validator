@@ -1,0 +1,53 @@
+name: Start
+
+# Proves the one-command start on fresh clones (ADR-0041): npm start, then a validation of a small
+# local page in Chromium and WebKit. Windows and macOS minutes cost more in a private repository,
+# so it runs only when something the start depends on changes, or by hand.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/start.yml
+      - scripts/start/**
+      - '**/package.json'
+      - package-lock.json
+      - '**/tsconfig*.json'
+      - apps/web/vite.config.ts
+      - apps/server/src/main.ts
+      - packages/engine/src/browser/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: start-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    name: npm start (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No npm cache: a fresh clone has none.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The two steps the README asks of Linux. Both need root, so npm start does not do them.
+      - name: System libraries
+        if: runner.os == 'Linux'
+        run: npx --yes "playwright@$(jq -er '.packages["node_modules/playwright"].version' package-lock.json)" install-deps chromium webkit
+      - name: Chromium's sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo cp scripts/start/chromium.apparmor /etc/apparmor.d/asv-chromium
+          sudo apparmor_parser -r /etc/apparmor.d/asv-chromium
+      - name: npm start and one validation
+        run: node scripts/start/smoke.ts

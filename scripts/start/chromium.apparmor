@@ -1,0 +1,8 @@
+# Lets Playwright's Chromium start its sandbox where AppArmor restricts user namespaces, such as
+# Ubuntu 23.10 and later (ADR-0041). README.md, Quick start, says how to install it.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile asv-chromium @{HOME}/.cache/ms-playwright/chromium*/**/{chrome,chrome-headless-shell} flags=(unconfined) {
+  userns,
+}

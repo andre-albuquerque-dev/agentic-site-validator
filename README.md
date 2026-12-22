@@ -4,6 +4,37 @@
 
 🚧 **Status: early development.** This README describes the target product. Progress is tracked in the [roadmap](docs/ROADMAP.md).
 
+## Quick start
+
+You need [Node.js](https://nodejs.org/) 24.2 or later. Clone the repository and, in its folder, run:
+
+```sh
+npm start
+```
+
+It installs the dependencies, downloads Playwright's Chromium and WebKit (a few hundred MB, the first time only), builds the tool, starts it on your machine and opens `http://127.0.0.1:5170/`. The next starts take a few seconds. Ctrl+C stops it ([ADR-0041](docs/adr/0041-one-command-start.md)).
+
+**On Linux,** the browsers also need system libraries, which require root. Playwright installs them on Debian and Ubuntu, after the first `npm start` or `npm ci`:
+
+```sh
+npx playwright install-deps chromium webkit
+```
+
+Ubuntu 23.10 and later also stop a downloaded Chromium from starting its sandbox. This AppArmor profile allows it for Playwright's Chromium alone, the [safer way](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md) in Chromium's documentation:
+
+```sh
+sudo cp scripts/start/chromium.apparmor /etc/apparmor.d/asv-chromium
+sudo apparmor_parser -r /etc/apparmor.d/asv-chromium
+```
+
+| Option | What it does |
+|---|---|
+| `npm start -- --no-open` | Starts without opening the browser |
+| `PORT` | Another port, instead of 5170 |
+| `ASV_ALLOW_LOCAL=1` | Lets a run validate addresses on your machine and private network |
+| `ASV_CLAUDE=1` | Offers [Claude](#where-claude-fits) for each run |
+| `ASV_DATA_DIR`, `ASV_RETENTION_DAYS`, `ASV_QUOTA_MB` | Where reports are kept, for how many days (30) and up to what size (500) |
+
 ## What it will do
 
 Clone the repository, run one command, open the local app, paste the address of any public website and get a report covering:

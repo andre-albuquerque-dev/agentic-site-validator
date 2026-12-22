@@ -19,6 +19,7 @@
     "apps/web"
   ],
   "scripts": {
+    "start": "node scripts/start/main.js",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces",
     "lint": "eslint .",
