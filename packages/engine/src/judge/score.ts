@@ -1,15 +1,21 @@
 /**
  * The judge's scores and grade (agents/judge.md, skills/site-rating-rubric,
- * ADR-0033), computed by code from the agents' results and the incidents, so
- * the same report always gets the same grade, with or without Claude.
+ * ADR-0033, ADR-0037), computed by code from the agents' results and the
+ * incidents, so the same report always gets the same grade, with or without
+ * Claude.
  *
- * - Each area but performance starts at 100 and loses, per incident whose root
- *   cause is in it, its severity weight times its confidence multiplier.
+ * - Each area but performance starts at 100 and loses points once per check
+ *   that failed there: the severity weight times the confidence multiplier of
+ *   its worst incident. How many places show the defect ranks the fixes; it
+ *   does not multiply the loss, as Lighthouse scores an audit, not its items.
+ * - A check sent to review (a heuristic, or a value in a threshold's review
+ *   band) takes no points: a heuristic never fails (ADR-0019). Its incidents
+ *   are listed for review.
  * - Performance is the mean of the median Lighthouse scores of the presets;
  *   its findings explain the score and do not subtract again.
  * - The grade is the weighted mean of the areas with coverage, capped by
- *   confirmed critical incidents, and withheld when the areas without coverage
- *   hold more than half of the weight.
+ *   confirmed critical incidents of failed checks, and withheld when the areas
+ *   without coverage hold more than half of the weight.
  */
 import {
   Confidence,
@@ -20,33 +26,11 @@ import {
   type Finding,
 } from '../schemas/contract.ts';
 import type { Incident, JudgeVerdict } from '../schemas/report.ts';
+import { checkOutcomes } from '../report/quality-measures.ts';
+import { AREA_WEIGHT, BANDS, CONFIDENCE_MULTIPLIER, SEVERITY_WEIGHT } from './rubric.ts';
 
-export const SEVERITY_WEIGHT: Readonly<Record<Severity, number>> = {
-  critical: 40,
-  major: 15,
-  minor: 5,
-  info: 0,
-};
-export const CONFIDENCE_MULTIPLIER: Readonly<Record<Confidence, number>> = {
-  confirmed: 1,
-  likely: 0.6,
-  possible: 0.3,
-};
-export const AREA_WEIGHT: Readonly<Record<SpecialistId, number>> = {
-  performance: 20,
-  visual: 20,
-  responsive: 20,
-  network: 15,
-  dom: 15,
-  console: 10,
-};
-const BANDS: readonly (readonly [number, NonNullable<JudgeVerdict['grade']>])[] = [
-  [90, 'A'],
-  [80, 'B'],
-  [70, 'C'],
-  [60, 'D'],
-  [0, 'F'],
-];
+export { AREA_WEIGHT, BANDS, CONFIDENCE_MULTIPLIER, SEVERITY_WEIGHT } from './rubric.ts';
+
 const GRADE_ORDER = BANDS.map(([, grade]) => grade);
 const LAB_SCORES = ['performance.mobile.score', 'performance.desktop.score'];
 
@@ -60,11 +44,25 @@ export interface JudgedIncident {
   area: SpecialistId;
   /** The root finding's title. */
   title: string;
+  /** The root finding's check; its own ID for a finding no check reported. */
+  checkId: string;
+  /** False when that check went to review and failed nowhere: the incident takes no points. */
+  deducts: boolean;
+}
+
+/** The checks that went to review and failed on no device, over all agents. */
+export function reviewedChecks(agents: readonly AgentResult[]): Set<string> {
+  return new Set(
+    checkOutcomes(agents)
+      .filter((o) => o.status === 'review')
+      .map((o) => o.check.id),
+  );
 }
 
 export function judgeIncidents(
   incidents: readonly Incident[],
   findings: readonly Finding[],
+  reviewed: ReadonlySet<string> = new Set(),
 ): JudgedIncident[] {
   const byId = new Map(findings.map((f) => [f.id, f]));
   return incidents.flatMap((incident) => {
@@ -78,7 +76,10 @@ export function judgeIncidents(
     const area = SpecialistId.safeParse(root?.agentId);
     if (!root || !area.success) return [];
     const confidence = Confidence.options.find((c) => members.some((f) => f.confidence === c)) ?? 'possible';
-    return [{ incident, confidence, area: area.data, title: root.title }];
+    const checkId = root.checkId ?? root.id;
+    return [
+      { incident, confidence, area: area.data, title: root.title, checkId, deducts: !reviewed.has(checkId) },
+    ];
   });
 }
 
@@ -91,13 +92,48 @@ function uncoveredReason(area: SpecialistId, result: AgentResult | undefined): s
 }
 
 type Area = JudgeVerdict['areas'][number];
+type Deduction = Area['deductions'][number];
+
+const pointsOf = (j: JudgedIncident) =>
+  SEVERITY_WEIGHT[j.incident.severity] * CONFIDENCE_MULTIPLIER[j.confidence];
+
+/** One deduction per failed check, from its worst incident, largest first. */
+export function deductionsOf(own: readonly JudgedIncident[]): Deduction[] {
+  const byCheck = Map.groupBy(
+    own.filter((j) => j.deducts),
+    (j) => j.checkId,
+  );
+  return [...byCheck]
+    .map(([checkId, judged]): Deduction => {
+      const worst = judged.reduce((a, b) => (pointsOf(b) > pointsOf(a) ? b : a));
+      return {
+        checkId,
+        severity: worst.incident.severity,
+        confidence: worst.confidence,
+        points: Math.round(pointsOf(worst) * 10) / 10,
+        incidentIds: judged.map((j) => j.incident.id),
+        occurrences: judged.reduce((sum, j) => sum + j.incident.findingIds.length, 0),
+      };
+    })
+    .filter((d) => d.points > 0)
+    .sort((a, b) => b.points - a.points || a.checkId.localeCompare(b.checkId));
+}
+
+const toReview = (own: readonly JudgedIncident[]) =>
+  own.filter((j) => !j.deducts && j.incident.severity !== 'info').map((j) => j.incident.id);
 
 function performanceArea(result: AgentResult | undefined, incidentIds: string[]): Area {
   const scores = LAB_SCORES.flatMap((name) => {
     const value = result?.metrics[name];
     return value === undefined ? [] : [value];
   });
-  const base = { area: 'performance' as const, weight: AREA_WEIGHT.performance, incidentIds };
+  const base = {
+    area: 'performance' as const,
+    weight: AREA_WEIGHT.performance,
+    incidentIds,
+    deductions: [],
+    reviewIds: [],
+  };
   if (!covered(result)) return { ...base, score: null, reason: uncoveredReason('performance', result) };
   if (scores.length === 0) return { ...base, score: null, reason: 'no Lighthouse score was measured' };
   const score = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
@@ -110,16 +146,18 @@ export function scoreAreas(agents: readonly AgentResult[], judged: readonly Judg
     const own = judged.filter((j) => j.area === area);
     const incidentIds = own.map((j) => j.incident.id);
     if (area === 'performance') return performanceArea(result, incidentIds);
-    const base = { area, weight: AREA_WEIGHT[area], incidentIds };
-    if (!covered(result)) return { ...base, score: null, reason: uncoveredReason(area, result) };
-    const lost = own.reduce(
-      (sum, j) => sum + SEVERITY_WEIGHT[j.incident.severity] * CONFIDENCE_MULTIPLIER[j.confidence],
-      0,
-    );
+    const deductions = deductionsOf(own);
+    const base = { area, weight: AREA_WEIGHT[area], incidentIds, deductions, reviewIds: toReview(own) };
+    if (!covered(result))
+      return { ...base, deductions: [], score: null, reason: uncoveredReason(area, result) };
+    const lost = Math.round(deductions.reduce((sum, d) => sum + d.points, 0) * 10) / 10;
     return {
       ...base,
       score: Math.max(0, Math.round(100 - lost)),
-      reason: own.length === 0 ? 'no incident' : `${String(own.length)} incidents subtract ${String(lost)}`,
+      reason:
+        deductions.length === 0
+          ? 'no failed check'
+          : `${String(deductions.length)} failed ${deductions.length === 1 ? 'check subtracts' : 'checks subtract'} ${String(lost)}`,
     };
   });
 }
@@ -147,7 +185,7 @@ export function gradeOf(
   const weight = scored.reduce((sum, a) => sum + a.weight, 0);
   const score = Math.round(scored.reduce((sum, a) => sum + (a.score ?? 0) * a.weight, 0) / weight);
   const critical = judged.filter(
-    (j) => j.incident.severity === 'critical' && j.confidence === 'confirmed',
+    (j) => j.deducts && j.incident.severity === 'critical' && j.confidence === 'confirmed',
   ).length;
   const cap = critical >= 2 ? 'D' : critical === 1 ? 'C' : 'A';
   const band = bandOf(score);
@@ -156,12 +194,13 @@ export function gradeOf(
   return { score, grade, gradeNote: capped };
 }
 
-/** The five incidents to fix first: by severity, confidence, then reach. */
+/** The five incidents to fix first: failed checks before those for review, then severity, confidence and reach. */
 export function topFixes(judged: readonly JudgedIncident[]): JudgeVerdict['topFixes'] {
   return [...judged]
     .filter((j) => j.incident.severity !== 'info')
     .sort(
       (a, b) =>
+        Number(b.deducts) - Number(a.deducts) ||
         rank(Severity.options, a.incident.severity) - rank(Severity.options, b.incident.severity) ||
         rank(Confidence.options, a.confidence) - rank(Confidence.options, b.confidence) ||
         b.incident.findingIds.length - a.incident.findingIds.length ||
@@ -174,5 +213,6 @@ export function topFixes(judged: readonly JudgedIncident[]): JudgeVerdict['topFi
       confidence: j.confidence,
       title: j.title,
       findingIds: j.incident.findingIds,
+      ...(j.deducts ? {} : { review: true as const }),
     }));
 }

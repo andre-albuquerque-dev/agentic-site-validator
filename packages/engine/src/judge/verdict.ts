@@ -6,7 +6,7 @@
  */
 import type { AgentResult } from '../schemas/contract.ts';
 import type { Incident, JudgeVerdict, VerdictSentence } from '../schemas/report.ts';
-import { gradeOf, judgeIncidents, scoreAreas, topFixes } from './score.ts';
+import { gradeOf, judgeIncidents, reviewedChecks, scoreAreas, topFixes } from './score.ts';
 
 const NAMES: Readonly<Record<JudgeVerdict['areas'][number]['area'], string>> = {
   visual: 'Visual',
@@ -42,15 +42,16 @@ function gradeSentence(
 function areaSentences(areas: JudgeVerdict['areas']): VerdictSentence[] {
   return areas
     .filter((a) => a.score !== null && a.incidentIds.length > 0)
-    .map((a) => ({
-      text: `${NAMES[a.area]} scores ${String(a.score)}: ${a.incidentIds.join(', ')}.`,
-      cites: a.incidentIds,
-    }));
+    .map((a) => {
+      const lost = a.deductions.flatMap((d) => d.incidentIds);
+      const cites = lost.length > 0 ? lost : a.incidentIds;
+      return { text: `${NAMES[a.area]} scores ${String(a.score)}: ${cites.join(', ')}.`, cites };
+    });
 }
 
 function fixSentences(fixes: JudgeVerdict['topFixes']): VerdictSentence[] {
   return fixes.map((f, i) => ({
-    text: `Fix ${String(i + 1)}: ${f.title} (${f.severity}, ${f.confidence}).`,
+    text: `Fix ${String(i + 1)}: ${f.title} (${f.severity}, ${f.confidence}${f.review ? ', for review' : ''}).`,
     cites: [f.incidentId, ...f.findingIds],
   }));
 }
@@ -64,6 +65,7 @@ export function judgeRun(
   const judged = judgeIncidents(
     incidents,
     agents.flatMap((a) => a.findings),
+    reviewedChecks(agents),
   );
   const areas = scoreAreas(agents, judged);
   const grade = gradeOf(areas, judged);

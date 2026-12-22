@@ -92,7 +92,7 @@ Report the affected devices and the breaking width in every finding. Name the en
 | First failing width | The width where the width scan first sees the defect | Reported, so the team knows the breakpoint |
 | Small targets | A = pointer targets under 24 × 24 CSS px without the spacing exception | 0 (WCAG 2.2, 2.5.8) |
 | Sticky coverage | Share of a phone's viewport that fixed and sticky elements cover while scrolling | Up to 30%, a heuristic (`responsive.sticky-coverage`) |
-| Navigation parity | A = desktop destinations a phone reaches, shown or behind its menu; B = desktop destinations; X = A / B | 1.0, a consistency oracle (`responsive.navigation-parity`) |
+| Navigation parity | A = desktop destinations a phone reaches, shown, behind its menu, or as a tab or control of the same name in its own navigation; B = desktop destinations; X = A / B | 1.0, a consistency oracle (`responsive.navigation-parity`). A phone without a menu that reaches some of them navigates its own way, as a tab bar does: the rest go to review, since they may sit one level deeper |
 | Landscape overflow | Document width minus viewport width, the page turned to landscape | 0 CSS px, a consistency oracle (`responsive.landscape-fits`) |
 
 **Quality characteristics** (`quality-model`): flexibility, adaptability; interaction capability, operability and user assistance.

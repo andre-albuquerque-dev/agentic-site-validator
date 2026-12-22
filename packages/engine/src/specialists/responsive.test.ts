@@ -227,6 +227,15 @@ describe('the responsive agent in live sessions', { timeout: 120_000 }, () => {
     });
   });
 
+  it('reaches destinations through a tab bar without links, and sends the one it lacks to review', async () => {
+    const result = await runResponsive('/responsive-tabbar.html', ['responsive.mobile-navigation']);
+    expect(byStatus(result)['responsive.navigation-parity']).toEqual({ review: ['galaxy-s25', 'iphone-17'] });
+    expect(titles(result)).toEqual([
+      'responsive.navigation-parity: major: confirmed: The navigation on phones does not reach "History"',
+    ]);
+    expect(result.metrics['responsive.navigation-parity-pct']).toBe(75);
+  });
+
   it('passes the clean twin, whose menu offers every destination', async () => {
     const result = await runResponsive('/interactive-clean.html', LIVE);
     expect(result.findings).toEqual([]);

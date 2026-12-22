@@ -2,7 +2,7 @@ import net from 'node:net';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FixtureSite } from '../testing/fixture-site.ts';
-import { BrowserPool, TOOL_TAG } from './browser-pool.ts';
+import { BROWSER_LOCALE, BrowserPool, TOOL_TAG } from './browser-pool.ts';
 import { DESKTOP, DEVICES, type DeviceId } from './devices.ts';
 import { MAX_BLOCKED_KEPT, type BrowserSession } from './session.ts';
 import { IDLE_MACHINE } from '../testing/idle-machine.ts';
@@ -44,16 +44,18 @@ describe('browser sessions', { timeout: 30_000 }, () => {
   });
 
   it.each<DeviceId>(['desktop-24', 'iphone-17'])(
-    'load a page on %s through the proxy, naming the tool',
+    'load a page on %s through the proxy, naming the tool, in the same language on every engine',
     async (id) => {
       await pool.withSession(DEVICES[id], async (session) => {
         await session.page.goto(site.url('/clean.html'));
         const seen = await session.page.evaluate(() => ({
           ua: navigator.userAgent,
           width: window.innerWidth,
+          language: navigator.language,
         }));
         expect(seen.ua).toContain(TOOL_TAG);
         expect(seen.width).toBe(DEVICES[id].viewport.width);
+        expect(seen.language).toBe(BROWSER_LOCALE);
       });
     },
   );

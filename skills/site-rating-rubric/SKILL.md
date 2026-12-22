@@ -4,14 +4,17 @@ description: The judge's scoring rubric - area scores from incidents and Lightho
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Site rating rubric
 
 ## Area scores, 0 to 100
 
-Visual, responsive, DOM, console and network start at 100. Each incident whose root is in the area subtracts its severity weight times its confidence multiplier, with a floor of 0.
+Visual, responsive, DOM, console and network start at 100. Each check that failed in the area subtracts once: the severity weight times the confidence multiplier of its worst incident, with a floor of 0 for the area.
+
+- **Per check, not per occurrence.** Five duplicate ids or five missing links are one failed check. The number of places that show it ranks the fixes and is reported next to the deduction; it does not multiply the loss. Lighthouse scores an audit the same way, whatever the number of failing elements.
+- **Review takes no points.** A check sent to review, because its oracle is a heuristic or its value sits in a threshold's review band, failed nowhere: its incidents are listed for review and subtract nothing. A heuristic never fails ([ADR-0019](../../docs/adr/0019-check-catalog-and-results-model.md)).
 
 | Severity | Weight | | Confidence | Multiplier |
 |---|---|---|---|---|
@@ -24,13 +27,13 @@ Performance is the mean of the median Lighthouse performance scores of the mobil
 
 ## Count once
 
-Each incident counts once, in the area of its root cause. Its effect on other areas is mentioned in the verdict, never subtracted twice.
+Each incident counts once, in the area of its root cause. Its effect on other areas is mentioned in the verdict, never subtracted twice. Within the area, each failed check counts once.
 
 ## Grade
 
 - The overall score is the weighted mean of the areas with coverage. Default weights: performance 20, visual 20, responsive 20, network 15, DOM 15, console 10.
 - Bands: A from 90, B from 80, C from 70, D from 60, F below 60.
-- Caps: one confirmed `critical` incident limits the grade to C; two or more limit it to D.
+- Caps: one confirmed `critical` incident of a failed check limits the grade to C; two or more limit it to D.
 - No grade when the inconclusive areas hold more than half of the weight. Say that coverage was insufficient.
 
 ## Maintainability signals
@@ -67,7 +70,7 @@ The completion report lists the characteristics a run cannot assess, such as saf
 
 1. The grade, or the reason there is none, and one sentence that explains it.
 2. Area scores, each with the incidents behind it.
-3. The five fixes with the highest impact, ranked by severity, reach, the page's purpose and confidence. Label effort as an estimate.
+3. The five fixes with the highest impact: failed checks before those for review, then severity, confidence and reach. Label effort as an estimate.
 4. Benchmark comparisons.
 5. Limits: inconclusive areas, emulation, a single page, no logged-in content.
 
@@ -75,6 +78,6 @@ Every claim cites a finding or incident ID.
 
 ## References
 
-- Chrome for Developers: [Lighthouse performance scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring) and [Chrome UX Report](https://developer.chrome.com/docs/crux).
+- Chrome for Developers: [Lighthouse performance scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring), [Lighthouse accessibility scoring](https://developer.chrome.com/docs/lighthouse/accessibility/scoring), an audit passes or fails whatever the number of elements, and [Chrome UX Report](https://developer.chrome.com/docs/crux).
 - web.dev: [Web Vitals](https://web.dev/articles/vitals).
 - [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html), and the [ISO 25000 portal's summary](https://iso25000.com/index.php/en/iso-25000-standards/iso-25010).

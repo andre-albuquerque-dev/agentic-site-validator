@@ -494,11 +494,19 @@ async function bodyOf(request: Request): Promise<string | undefined> {
 
 const INVALID = Symbol('invalid JSON');
 
+/**
+ * The guards a server puts before JSON so a page of another site cannot run it
+ * as a script (cross-site script inclusion): Google's and Angular's `)]}'`,
+ * and `while(1);` or `for(;;);`. The page's own code strips them before
+ * parsing, so the body after them is what has to be valid.
+ */
+const XSSI_GUARD = /^\s*(?:\)\]\}',?|while\s*\(1\);|for\s*\(;;\);)/;
+
 /** The parsed body; an empty body, as a 204 has, is not invalid JSON. */
-function parseJson(body: string): unknown {
+export function parseJson(body: string): unknown {
   if (body.trim() === '') return undefined;
   try {
-    return JSON.parse(body) as unknown;
+    return JSON.parse(body.replace(XSSI_GUARD, '')) as unknown;
   } catch {
     return INVALID;
   }

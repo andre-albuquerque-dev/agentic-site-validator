@@ -52,6 +52,26 @@ export const JudgeVerdict = z.strictObject({
       /** Why the area has no score, or how it was scored. */
       reason: z.string().min(1),
       incidentIds: z.array(z.string()),
+      /**
+       * What the score lost, one entry per failed check: its worst incident's
+       * severity weight times its confidence multiplier (site-rating-rubric).
+       * Empty for performance, which Lighthouse scores, and before ADR-0037.
+       */
+      deductions: z
+        .array(
+          z.strictObject({
+            checkId: z.string().min(1),
+            severity: Severity,
+            confidence: Confidence,
+            points: z.number().positive(),
+            incidentIds: z.array(z.string()).min(1),
+            /** The findings behind it: how many places show the defect. */
+            occurrences: Count,
+          }),
+        )
+        .default([]),
+      /** Incidents of checks that went to review: listed, never subtracted. */
+      reviewIds: z.array(z.string()).default([]),
     }),
   ),
   /** The weighted mean of the scored areas, or null without a grade. */
@@ -67,6 +87,8 @@ export const JudgeVerdict = z.strictObject({
         confidence: Confidence,
         title: z.string().min(1),
         findingIds: z.array(z.string()).min(1),
+        /** Its check went to review: worth a look, but it took no points. */
+        review: z.literal(true).optional(),
       }),
     )
     .max(5),

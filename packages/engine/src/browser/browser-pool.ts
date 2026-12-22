@@ -41,8 +41,17 @@ const LAUNCHERS = { chromium, webkit } as const;
 const abortReason = (signal: AbortSignal): Error =>
   signal.reason instanceof Error ? signal.reason : new Error('the session was aborted');
 
+/**
+ * The language every context asks for: the machine's own. Left unset, each
+ * engine picks its own default (Chromium the system's, WebKit en-US), so a
+ * site that serves a page per language showed Portuguese on the desktop and
+ * English on the iPhone, and a run compared two different pages.
+ */
+export const BROWSER_LOCALE = new Intl.DateTimeFormat().resolvedOptions().locale;
+
 export function contextOptions(device: DeviceProfile): BrowserContextOptions {
   return {
+    locale: BROWSER_LOCALE,
     viewport: device.viewport,
     screen: device.screen,
     deviceScaleFactor: device.deviceScaleFactor,

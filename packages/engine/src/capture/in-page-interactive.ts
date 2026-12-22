@@ -197,6 +197,29 @@ export function openDialog({ close }: { close: string }, h: VisualHelpers): Dial
  * header or the navigation that says whether it is expanded, or one that
  * controls an element holding the navigation's links.
  */
+/**
+ * The names of the controls a phone's own navigation shows: links, buttons and
+ * tabs in a `nav`, a navigation landmark, the header or a tab bar. A mobile
+ * site often navigates with a tab bar of `role="tab"` controls and no links
+ * (YouTube's), so navigation parity matches a desktop destination by name too.
+ */
+export function navigationControls(max: number, h: VisualHelpers): string[] {
+  const regions = 'nav, [role="navigation"], header, [role="banner"], [role="tablist"], [role="menubar"]';
+  const controls = 'a[href], button, [role="tab"], [role="link"], [role="button"], [role="menuitem"]';
+  const names = new Set<string>();
+  for (const region of document.querySelectorAll(regions)) {
+    for (const control of region.querySelectorAll(controls)) {
+      if (!h.isShown(control)) continue;
+      const name = (control.getAttribute('aria-label') ?? (control as HTMLElement).innerText)
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (name) names.add(name);
+      if (names.size >= max) return [...names];
+    }
+  }
+  return [...names];
+}
+
 export function findMenuToggle(_: null, h: VisualHelpers): Opener | null {
   const candidates = [
     ...document.querySelectorAll('button[aria-expanded], [role="button"][aria-expanded]'),

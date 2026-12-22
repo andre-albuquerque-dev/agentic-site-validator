@@ -159,7 +159,7 @@ describe('cut text and covered controls', { timeout: 60_000 }, () => {
       expect(clipped).toEqual([]);
       expect(covered).toEqual([]);
       // The links further down were scrolled to and tested too, some under the sticky header.
-      expect(coveredTested).toBe(44);
+      expect(coveredTested).toBe(45);
     }
   });
 });

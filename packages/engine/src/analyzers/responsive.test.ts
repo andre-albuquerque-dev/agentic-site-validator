@@ -361,6 +361,32 @@ describe('navigation parity on phones', () => {
     expect(analyzeNavigationParity(phone(), allShown).report.status).toBe('passed');
   });
 
+  it('matches a destination by the name of a tab in the phone navigation, as a tab bar without links shows it', () => {
+    const analysis = analyzeNavigationParity(phone(), { desktop, reached: [], controls: ['  pricing '] });
+    expect(analysis.findings.map((f) => f.title)).toEqual(['The navigation on phones does not reach "Home"']);
+    expect(analysis.report.measurements?.[0]?.value).toBe(50);
+  });
+
+  it('never matches a link without a name by name', () => {
+    const unnamed = [{ name: '', to: '/', shown: true }, ...desktop.slice(1)];
+    const analysis = analyzeNavigationParity(phone(), { desktop: unnamed, reached: [], controls: [''] });
+    expect(analysis.report.measurements?.[0]?.value).toBe(0);
+  });
+
+  it('sends a gap to review when the phone, without a menu, reaches some destinations its own way', () => {
+    const analysis = analyzeNavigationParity(phone(), { desktop, reached: ['/'], controls: ['Search'] });
+    expect(analysis.report.status).toBe('review');
+    expect(analysis.findings[0]?.description).toContain('a navigation of its own');
+    // With its menu open, a missing destination is a failure.
+    expect(analyzeNavigationParity(phone(), { desktop, reached: ['/'], toggle: '#menu' }).report.status).toBe(
+      'failed',
+    );
+    // Reaching none, it fails even with a header full of other controls.
+    expect(
+      analyzeNavigationParity(phone(), { desktop, reached: [], controls: ['Search'] }).report.status,
+    ).toBe('failed');
+  });
+
   it('does not apply without desktop links, and not on a capture that met an obstacle', () => {
     expect(analyzeNavigationParity(phone(), { desktop: [], reached: [] }).report.status).toBe(
       'not-applicable',

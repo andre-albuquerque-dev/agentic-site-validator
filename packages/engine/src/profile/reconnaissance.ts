@@ -19,6 +19,7 @@ import type { ProfileEvidence, SiteProfile } from '../schemas/contract.ts';
 import { buildProfile, siteOf } from './classify.ts';
 import type { ObservedFeature } from './probes.ts';
 import { readSignals } from './signals.ts';
+import { rawTextLength } from './raw-text.ts';
 
 export interface ReconContext {
   /** Aborted when reconnaissance runs out of time. */
@@ -93,7 +94,7 @@ async function survey(
     redirects: redirectsOf(response),
     status: response?.status(),
     signals,
-    rawTextLength: await rawTextLength(page, response),
+    rawTextLength: await serverTextLength(response),
     requests: counted,
     observed: [
       ...observed,
@@ -150,21 +151,10 @@ function redirectsOf(response: Response | null): string[] {
   return chain;
 }
 
-/** The text in the HTML the server sent, parsed in the page without running its scripts. */
-async function rawTextLength(page: Page, response: Response | null): Promise<number | undefined> {
+/** The text in the HTML the server sent (`raw-text.ts`). */
+async function serverTextLength(response: Response | null): Promise<number | undefined> {
   const html = await response?.text().catch(() => undefined);
-  if (html === undefined) return undefined;
-  return page
-    .evaluate(
-      (source) => {
-        const document = new DOMParser().parseFromString(source, 'text/html');
-        for (const element of document.querySelectorAll('script, style, noscript, template'))
-          element.remove();
-        return document.body.textContent.replace(/\s+/g, ' ').trim().length;
-      },
-      html.slice(0, MAX_HTML),
-    )
-    .catch(() => undefined);
+  return html === undefined ? undefined : rawTextLength(html.slice(0, MAX_HTML));
 }
 
 function trackRequests(page: Page): { summary: (finalUrl: string) => { total: number; thirdParty: number } } {

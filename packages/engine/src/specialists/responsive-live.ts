@@ -14,7 +14,7 @@ import { markReproduction, type Analysis } from '../analyzers/confirm.ts';
 import { analyzeLandscape, analyzeNavigationParity, type NavigationRun } from '../analyzers/responsive.ts';
 import { DESKTOP, type DeviceId } from '../browser/devices.ts';
 import { unavailableReason, type LiveView } from '../capture/captures.ts';
-import { findMenuToggle } from '../capture/in-page-interactive.ts';
+import { findMenuToggle, navigationControls } from '../capture/in-page-interactive.ts';
 import { SETTLE_MS } from '../capture/interact.ts';
 import { requireCheck } from '../checks/catalog.ts';
 import type { AgentContext } from '../orchestrator/agent-runner.ts';
@@ -32,6 +32,8 @@ const ORIENTATION = 'responsive.orientation';
 export const LIVE_SCENARIOS: readonly string[] = [NAVIGATION, ORIENTATION];
 
 type Destinations = NavigationRun['desktop'];
+/** Control names read from the phone's navigation, as many as a desktop navigation keeps. */
+const MAX_CONTROLS = 100;
 
 /** What one session read: the navigation it reached and the page turned to landscape. Plain data, as it is redacted. */
 interface Turned {
@@ -45,19 +47,20 @@ async function reach(view: LiveView, desktop: Destinations): Promise<NavigationR
     (layout.navigation ?? []).filter((l) => l.shown).map((l) => l.to);
   const reached = new Set(shown(await view.layout()));
   if (desktop.every((l) => reached.has(l.to))) return { desktop, reached: [...reached] };
+  const controls = new Set(await view.read(navigationControls, MAX_CONTROLS));
+  const run = () => ({ desktop, reached: [...reached], controls: [...controls] });
   const toggle = await view.read(findMenuToggle, null);
-  if (!toggle) return { desktop, reached: [...reached] };
+  if (!toggle) return run();
   const executor = view.scenario();
   const action = await executor.click(view.locate(toggle.control));
-  if (action.outcome !== 'done') {
-    return { desktop, reached: [...reached], notOpened: action.reason ?? action.outcome };
-  }
+  if (action.outcome !== 'done') return { ...run(), notOpened: action.reason ?? action.outcome };
   await executor.wait(SETTLE_MS);
   for (const to of shown(await view.layout())) reached.add(to);
+  for (const name of await view.read(navigationControls, MAX_CONTROLS)) controls.add(name);
   // Closed again, so the menu does not change what landscape shows.
   await executor.click(view.locate(toggle.control));
   await executor.wait(SETTLE_MS);
-  return { desktop, reached: [...reached], toggle: toggle.control };
+  return { ...run(), toggle: toggle.control };
 }
 
 /** Turns the page to landscape: the viewport's sides swapped, on the page as it is loaded. */

@@ -37,7 +37,7 @@ jobs:
           echo "image=mcr.microsoft.com/playwright:v$version-resolute" >> "$GITHUB_OUTPUT"
 
   checks:
-    name: checks (Node ${{ matrix.node }})
+    name: checks (Node ${{ matrix.node }}, ${{ matrix.shard }})
     needs: browser-image
     runs-on: ubuntu-latest
     container:
@@ -45,12 +45,17 @@ jobs:
       # As in Playwright's CI guide: the runner's user, so the checkout stays writable, and the host's
       # shared memory, which Chromium needs more of than a container's default 64 MB.
       options: --user 1001 --ipc=host
-    # On a two-core runner the browser tests take about nine minutes (Node 24 only).
+    # On a two-core runner the browser tests took about ten and a half minutes in one job, close to
+    # its limit: two shards of the test files keep each job near six. The static checks run once
+    # per Node.js version, on its first shard.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        node: [24, 26]
+        include:
+          - { node: 24, shard: 1/2 }
+          - { node: 24, shard: 2/2 }
+          - { node: 26, shard: 1/1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,22 +66,28 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Format
+        if: startsWith(matrix.shard, '1/')
         run: npm run format:check
       - name: Lint
+        if: startsWith(matrix.shard, '1/')
         run: npm run lint
       - name: Type check
+        if: startsWith(matrix.shard, '1/')
         run: npm run typecheck
       # The tests that drive a browser exercise Chromium and WebKit, the same on every Node.js
       # version, and take most of the time on a two-core runner: they run once, on Node 24.
       - name: Unit tests
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}
         env:
           VITEST_SKIP_BROWSER: ${{ matrix.node == 26 && '1' || '' }}
       - name: Build
+        if: startsWith(matrix.shard, '1/')
         run: npm run build
       - name: Agents, skills and links
+        if: startsWith(matrix.shard, '1/')
         run: npm run check:docs
       - name: Vendored skills match the lock
+        if: startsWith(matrix.shard, '1/')
         run: npm run check:skills-lock
 
   dependencies:

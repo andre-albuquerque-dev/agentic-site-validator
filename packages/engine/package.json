@@ -15,6 +15,11 @@
       "source": "./src/checks/catalog.ts",
       "types": "./dist/checks/catalog.d.ts",
       "default": "./dist/checks/catalog.js"
+    },
+    "./rubric": {
+      "source": "./src/judge/rubric.ts",
+      "types": "./dist/judge/rubric.d.ts",
+      "default": "./dist/judge/rubric.js"
     }
   },
   "scripts": {

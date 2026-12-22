@@ -50,6 +50,9 @@ it('validates its own report page with no failed check', { retry: 1, timeout: 30
     { runId: '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', onEvent: () => undefined },
   );
   expect(report.status).toBe('completed');
+  // The report is kept only when a path is given, for a reviewer to read it.
+  if (process.env.ASV_DUMP)
+    (await import('node:fs')).writeFileSync(process.env.ASV_DUMP, JSON.stringify(report));
   const failed = report.agents.flatMap((a) => a.checks).filter((c) => c.status === 'failed');
   // Each failure with what was measured, so a CI log says which check and why.
   expect(

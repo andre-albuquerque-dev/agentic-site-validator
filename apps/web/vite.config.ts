@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { defaultClientConditions } from 'vite';
+import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /** The API in development: `npm run start -w @agentic-site-validator/server`, on its default port. */
@@ -9,6 +9,9 @@ export default defineConfig({
   plugins: [react()],
   // The engine is read from source, as the server reads it; the UI imports only its types and the check catalog.
   resolve: { conditions: ['source', ...defaultClientConditions] },
+  // Vitest loads the tests through Vite's server pipeline: without this it reads the engine's build,
+  // which a fresh clone (CI) does not have yet.
+  ssr: { resolve: { conditions: ['source', ...defaultServerConditions] } },
   server: {
     host: '127.0.0.1',
     proxy: {

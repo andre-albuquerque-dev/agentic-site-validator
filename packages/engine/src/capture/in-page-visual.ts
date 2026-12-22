@@ -340,10 +340,26 @@ export function coveredBy(
   cache: Map<Element, Element | null>,
   h: VisualHelpers,
 ): Element | undefined {
-  const r = target.getBoundingClientRect();
-  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  if (!hit || target.contains(hit) || hit.contains(target)) return undefined;
-  if (hit.closest('label')?.control === target) return undefined;
+  // The element on top of a box's center, unless it is the target, an ancestor,
+  // a descendant or its label. Declared here, not as a module helper: the page
+  // code is serialized one function at a time, so it must stay inside this one.
+  const unrelatedTop = (r: DOMRect): Element | undefined => {
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!top || target.contains(top) || top.contains(target)) return undefined;
+    if (top.closest('label')?.control === target) return undefined;
+    return top;
+  };
+  // A link that wraps has a box per line, and the center of the box around them
+  // can fall on the text after it: the control is covered only when the center
+  // of none of its lines takes the click.
+  const lines = [...target.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+  let hit: Element | undefined;
+  for (const r of lines.length > 0 ? lines : [target.getBoundingClientRect()]) {
+    const top = unrelatedTop(r);
+    if (!top) return undefined;
+    hit ??= top;
+  }
+  if (!hit) return undefined;
   const overlay = hit.closest('[role="tooltip"], [role="dialog"], [role="menu"], [role="listbox"], dialog');
   return overlay === null && h.pinned(hit, cache) === null ? hit : undefined;
 }

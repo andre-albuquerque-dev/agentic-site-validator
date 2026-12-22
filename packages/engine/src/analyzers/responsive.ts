@@ -329,17 +329,27 @@ export interface NavigationRun {
   desktop: readonly NavigationLink[];
   /** Where the phone's links lead: those shown at load, and those its menu showed once open. */
   reached: readonly string[];
+  /** The names of the controls the phone's own navigation shows, tabs included (`navigationControls`). */
+  controls?: readonly string[];
   /** The menu toggle that was opened, by selector. */
   toggle?: string;
   /** Why the menu toggle was not opened, when the executor refused or failed it. */
   notOpened?: string;
 }
 
+const byName = (name: string) => name.toLowerCase().replace(/\s+/g, ' ').trim();
+
 /**
  * `responsive.navigation-parity`: the share of the desktop navigation's
- * destinations a phone reaches, shown at load or behind its menu. When the
- * menu could not be opened, the destinations behind it are unknown: the check
- * is inconclusive rather than a finding.
+ * destinations a phone reaches, shown at load or behind its menu, by where a
+ * link leads or by the name of a control in the phone's own navigation. When
+ * the menu could not be opened, the destinations behind it are unknown: the
+ * check is inconclusive rather than a finding.
+ *
+ * A phone with no menu that still reaches some of them, through a tab bar or
+ * an account hub, navigates its own way and may place the others one level
+ * deeper, where a run cannot follow: the gap goes to review. A phone that
+ * reaches none, or misses some with its menu open, fails.
  */
 export function analyzeNavigationParity(capture: CaptureData, run: NavigationRun): Analysis {
   const check = checks.navigation;
@@ -347,19 +357,31 @@ export function analyzeNavigationParity(capture: CaptureData, run: NavigationRun
   if (blocked) return blocked;
   if (run.desktop.length === 0) return notApplicable(check, capture, 'the desktop navigation shows no links');
   const reached = new Set(run.reached);
-  const missing = run.desktop.filter((link) => !reached.has(link.to));
+  const names = new Set((run.controls ?? []).map(byName));
+  const missing = run.desktop.filter(
+    (link) => !reached.has(link.to) && !(link.name !== '' && names.has(byName(link.name))),
+  );
   if (missing.length > 0 && run.notOpened !== undefined) {
     return inconclusive(check, capture, `the menu was not opened: ${run.notOpened}`);
   }
   const value = Math.round(((run.desktop.length - missing.length) / run.desktop.length) * 100);
-  const where = run.toggle ? `, even with the menu ${run.toggle} open` : ', and no menu toggle was found';
+  // It reaches some of them without a menu: the phone navigates its own way.
+  const ownNavigation = run.toggle === undefined && missing.length < run.desktop.length;
+  const where = run.toggle
+    ? `, even with the menu ${run.toggle} open`
+    : ownNavigation
+      ? '; the phone has a navigation of its own, where it may sit one level deeper'
+      : ', and no menu toggle was found';
   const problems = missing.map((link): Problem => ({
     title: `The navigation on phones does not reach "${link.name || link.to}"`,
     description: `The desktop navigation links to ${link.to}; on this phone that link does not show${where}.`,
     recommendation: 'Offer the link in the mobile menu, or keep it in the navigation on small screens.',
     evidence: [note(`${link.name}: ${link.to}`)],
   }));
-  return conclude(check, capture, {
+  const judged = ownNavigation
+    ? { ...check, oracle: { ...check.oracle, kind: 'heuristic' as const } }
+    : check;
+  return conclude(judged, capture, {
     value,
     problems,
     measurements: [{ name: 'desktop destinations', value: run.desktop.length, unit: 'count' }],

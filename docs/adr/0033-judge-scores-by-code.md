@@ -1,6 +1,6 @@
 # ADR-0033: The judge scores and grades by code; Claude may only rewrite the verdict's text, and every sentence must cite the report
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [ADR-0037](0037-real-site-audit-and-rubric-per-check.md): points per failed check, none for review
 - **Date:** 2026-12-17
 - **Builds on:** [ADR-0014](0014-model-effort-and-token-budget-per-role.md) (the judge's role), [ADR-0019](0019-check-catalog-and-results-model.md) (results model), [ADR-0023](0023-quality-foundations-and-measures.md) (measures), [ADR-0028](0028-claude-client-attempt-policy.md) (the caller)
 

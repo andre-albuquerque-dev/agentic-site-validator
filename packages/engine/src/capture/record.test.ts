@@ -1,6 +1,6 @@
 /** Unit tests for what the recorder derives without a browser. */
 import { describe, expect, it } from 'vitest';
-import { scriptOf } from './record.ts';
+import { parseJson, scriptOf } from './record.ts';
 
 describe('scriptOf', () => {
   it.each([
@@ -26,5 +26,23 @@ describe('scriptOf', () => {
   it('gives nothing for a stack without a script URL', () => {
     expect(scriptOf('Error: x\n    at <anonymous>:1:1')).toBeUndefined();
     expect(scriptOf(undefined)).toBeUndefined();
+  });
+});
+
+describe('parseJson', () => {
+  it.each([
+    [')]}\'\n{"id":1}', { id: 1 }],
+    [")]}',\n[1,2]", [1, 2]],
+    ['while(1);{"a":true}', { a: true }],
+    ['for(;;);{"a":true}', { a: true }],
+    ['  {"plain":1}', { plain: 1 }],
+  ])('reads JSON behind an anti-hijacking guard as the page does: %j', (body, parsed) => {
+    expect(parseJson(body)).toEqual(parsed);
+  });
+
+  it('still tells JSON that does not parse, and an empty body is not invalid', () => {
+    expect(typeof parseJson('<html>Error</html>')).toBe('symbol');
+    expect(typeof parseJson(")]}'\n<html>")).toBe('symbol');
+    expect(parseJson('  ')).toBeUndefined();
   });
 });
