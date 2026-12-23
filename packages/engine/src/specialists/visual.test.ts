@@ -189,6 +189,13 @@ describe('the visual agent', { timeout: 180_000 }, () => {
     expect(sprung()).toBe(0);
   });
 
+  it('clicks and reads the same panel when the page repeats its markup', async () => {
+    const result = await runVisual('/interactive-repeated.html', ['visual.tabs-accordions']);
+    expect(titles(result)).toEqual([]);
+    expect(byStatus(result)).toEqual({ 'visual.panels-render': { passed: ['desktop-24'] } });
+    expect(result.metrics['visual.states-checked']).toBe(2);
+  });
+
   it('says why an interactive check does not apply when the page has nothing to open', async () => {
     const result = await runVisual('/visual-clean.html', ['visual.tabs-accordions', 'visual.dialogs']);
     expect(result.checks.map((c) => [c.checkId, c.status, c.reason])).toEqual([

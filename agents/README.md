@@ -5,13 +5,14 @@ One file per agent, plus [`shared.md`](shared.md) with the rules every agent fol
 | File | Agent |
 |---|---|
 | [`lead.md`](lead.md) | Profiles the page, plans, supervises, manages skills and consolidates |
-| [`visual.md`](visual.md) | Visual integrity |
+| [`visual.md`](visual.md) | Visual integrity, and the measures of the design |
 | [`responsive.md`](responsive.md) | Responsiveness on the device matrix |
 | [`dom.md`](dom.md) | DOM, accessibility, metadata and testability |
 | [`console.md`](console.md) | Console errors and warnings |
 | [`network.md`](network.md) | Requests, APIs, security headers and privacy signals |
 | [`performance.md`](performance.md) | Loading and interaction performance, and gated load tests |
-| [`judge.md`](judge.md) | Scores, grade and verdict |
+| [`designer.md`](designer.md) | An opinion of the design from images of the page, only when the user asks for it |
+| [`judge.md`](judge.md) | Both grades and the verdict |
 
 ## Format
 

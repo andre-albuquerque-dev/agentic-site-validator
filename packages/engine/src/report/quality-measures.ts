@@ -8,8 +8,10 @@
  * A check counts once, over all its devices: it failed if it failed on any
  * device, went to review if no device failed it, passed if it passed where it
  * concluded, and is inconclusive or not applicable only when it was on every device.
+ * Design criteria are left out: they build a grade of their own (ADR-0043).
  */
 import {
+  checkById,
   CHECKS,
   QUALITY_CHARACTERISTICS,
   type CheckDefinition,
@@ -68,18 +70,20 @@ export function ratio(numerator: number, denominator: number): Ratio {
  * seven still counts as concluded there; here it does not (ADR-0040).
  */
 export function resultCoverage(agents: readonly AgentResult[]): Ratio {
-  const applied = agents.flatMap((a) => a.checks).filter((r) => r.status !== 'not-applicable');
+  const applied = agents
+    .flatMap((a) => a.checks)
+    .filter((r) => r.status !== 'not-applicable' && !checkById(r.checkId)?.design);
   return ratio(applied.filter((r) => r.status !== 'inconclusive').length, applied.length);
 }
 
-/** Each catalog check with results, in catalog order. The runner refuses ids outside the catalog. */
+/** Each technical check with results, in catalog order. The runner refuses ids outside the catalog. */
 export function checkOutcomes(agents: readonly AgentResult[]): CheckOutcome[] {
   const findings = new Map<string, Finding>(agents.flatMap((a) => a.findings.map((f) => [f.id, f])));
   const results = Map.groupBy(
     agents.flatMap((a) => a.checks),
     (r) => r.checkId,
   );
-  return CHECKS.flatMap((check) => {
+  return CHECKS.filter((check) => !check.design).flatMap((check) => {
     const mine = results.get(check.id);
     return mine ? [outcome(check, mine, findings)] : [];
   });

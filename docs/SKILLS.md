@@ -56,7 +56,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 |---|---|---|
 | [`visual-defect-detection`](../skills/visual-defect-detection/SKILL.md) | `visual` | Broken media, rendering bugs, mojibake, error text in three languages, layout defects, contrast |
 | [`interface-guidelines`](../skills/interface-guidelines/SKILL.md) | `visual`, `responsive` | Interface rules observable on a rendered page |
-| [`ui-design-review`](../skills/ui-design-review/SKILL.md) | `visual` | Hierarchy, typography, non-text contrast, links told by color alone, focus indicators, alignment, image distortion, dark mode and forced colors, each with a signal and an oracle |
+| [`ui-design-review`](../skills/ui-design-review/SKILL.md) | `visual`, `designer` | The four facets people judge a site by, then the signals behind them: hierarchy, typography, non-text contrast, links told by color alone, focus indicators, alignment, image distortion, dark mode and forced colors, each with a signal and an oracle |
 | [`ux-heuristics`](../skills/ux-heuristics/SKILL.md) | `visual` | Nielsen's heuristics as page evidence, response-time limits, Jakob's, Fitts's and Hick's laws, loading, empty and error states, deceptive patterns; always `review` |
 | [`css-rendering-failures`](../skills/css-rendering-failures/SKILL.md) | `visual`, `responsive` | The CSS causes behind layout defects, with the computed-style signal and the fix for each |
 | [`responsive-audit`](../skills/responsive-audit/SKILL.md) | `responsive` | Per-device checks, the width scan and false positives |
@@ -80,8 +80,8 @@ What a professional tester and a quality engineer bring to every evaluation: the
 
 | Skill | Agent | What it covers |
 |---|---|---|
-| [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | Area scores, weights, grade bands, caps, benchmarks and the verdict |
-| [`results-communication`](../skills/results-communication/SKILL.md) | `judge` | The answer first, plain language as ISO 24495-1 defines it, numbers with units and denominators, ranked fixes with who usually makes them, and the same facts read by the owner, by design and by engineering |
+| [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md) | `judge` | The technical and the design grade, the share each failure and each criterion takes, grade bands, what holds a grade back, benchmarks and the verdict |
+| [`results-communication`](../skills/results-communication/SKILL.md) | `judge`, `designer` | The answer first, plain language as ISO 24495-1 defines it, numbers with units and denominators, fixes ranked by the points they give back with who usually makes them, and the same facts read by the owner, by design and by engineering |
 | [`ecommerce-quality`](../skills/ecommerce-quality/SKILL.md) | `visual`, `dom`, on product pages | Price formats, discounts, installments, structured data and product cards; for stores selling in Brazil, the price display, seller identification and withdrawal rules of consumer law |
 | [`conversion-blockers`](../skills/conversion-blockers/SKILL.md) | `visual`, on store and landing pages | The primary action outside the first screen of a device, overlays at load, competing primary actions, labels that do not say what happens and messages with no next step; always `review` |
 | [`nextjs-signals`](../skills/nextjs-signals/SKILL.md) | `network`, `performance`, on Next.js sites | Page data weight, RSC requests, `next/image` widths and lazy loading, `x-nextjs-cache`, version skew between deploys |
@@ -92,43 +92,45 @@ What a professional tester and a quality engineer bring to every evaluation: the
 
 ✓ always loaded · ◐ loaded when the site profile matches · V vendored skill
 
-| Skill | lead | visual | responsive | dom | console | network | performance | judge |
-|---|---|---|---|---|---|---|---|---|
-| `privacy-guard` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `evidence-and-reproduction` | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| `defect-reporting` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `exploratory-heuristics` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| `test-fundamentals` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `quality-model` | ✓ | | | | | | | ✓ |
-| `quality-measurement` | ✓ | | | | | | ✓ | ✓ |
-| `brazilian-conformance` | ◐ | ◐ | | ◐ | | | | ◐ |
-| `passive-security-review` | | | | | | ✓ | | |
-| `qa-orchestration`, `skill-authoring` | ✓ | | | | | | | |
-| `systematic-troubleshooting` | ✓ | | | | ✓ | ✓ | ✓ | |
-| `visual-defect-detection` | | ✓ | | | | | | |
-| `interface-guidelines` | | ✓ | ✓ | | | | | |
-| `ui-design-review`, `ux-heuristics` | | ✓ | | | | | | |
-| `css-rendering-failures` | | ✓ | ✓ | | | | | |
-| `responsive-audit`, `mobile-browser-quirks` | | | ✓ | | | | | |
-| `testability-selectors`, `semantic-html-aria`, `search-visibility` | | | | ✓ | | | | |
-| `forms-audit` | | | | ◐ | | | | |
-| `search-testing` | | ◐ | | ◐ | | ◐ | | |
-| `console-triage` | | | | | ✓ | | | |
-| `framework-runtime-errors` | | | | | ◐ | | | |
-| `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | |
-| `performance-diagnosis`, `lab-measurement-method` | | | | | | | ✓ | |
-| `load-testing-safety` | | | | | | | ◐ | |
-| `site-rating-rubric`, `results-communication` | | | | | | | | ✓ |
-| `ecommerce-quality` | | ◐ | | ◐ | | | | |
-| `conversion-blockers` | | ◐ | | | | | | |
-| `i18n-quality` | | ◐ | ◐ | ◐ | | | | |
-| `nextjs-signals`, `wordpress-signals` | | | | | | ◐ | ◐ | |
-| `accessibility` V | | ✓ | ✓ | ✓ | | | | |
-| `seo` V | | | | ✓ | | | | |
-| `best-practices` V | | | | | ✓ | ✓ | | |
-| `performance` V | | | | | | ✓ | ✓ | |
-| `core-web-vitals` V | | | | | | | ✓ | |
-| `web-quality-audit` V | ✓ | | | | | | | ✓ |
+| Skill | lead | visual | responsive | dom | console | network | performance | judge | designer |
+|---|---|---|---|---|---|---|---|---|---|
+| `privacy-guard` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `evidence-and-reproduction` | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | |
+| `defect-reporting` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| `exploratory-heuristics` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | |
+| `test-fundamentals` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| `quality-model` | ✓ | | | | | | | ✓ | |
+| `quality-measurement` | ✓ | | | | | | ✓ | ✓ | |
+| `brazilian-conformance` | ◐ | ◐ | | ◐ | | | | ◐ | |
+| `passive-security-review` | | | | | | ✓ | | | |
+| `qa-orchestration`, `skill-authoring` | ✓ | | | | | | | | |
+| `systematic-troubleshooting` | ✓ | | | | ✓ | ✓ | ✓ | | |
+| `visual-defect-detection` | | ✓ | | | | | | | |
+| `interface-guidelines` | | ✓ | ✓ | | | | | | |
+| `ui-design-review` | | ✓ | | | | | | | ✓ |
+| `ux-heuristics` | | ✓ | | | | | | | |
+| `css-rendering-failures` | | ✓ | ✓ | | | | | | |
+| `responsive-audit`, `mobile-browser-quirks` | | | ✓ | | | | | | |
+| `testability-selectors`, `semantic-html-aria`, `search-visibility` | | | | ✓ | | | | | |
+| `forms-audit` | | | | ◐ | | | | | |
+| `search-testing` | | ◐ | | ◐ | | ◐ | | | |
+| `console-triage` | | | | | ✓ | | | | |
+| `framework-runtime-errors` | | | | | ◐ | | | | |
+| `network-triage`, `http-delivery`, `security-headers`, `privacy-signals` | | | | | | ✓ | | | |
+| `performance-diagnosis`, `lab-measurement-method` | | | | | | | ✓ | | |
+| `load-testing-safety` | | | | | | | ◐ | | |
+| `site-rating-rubric` | | | | | | | | ✓ | |
+| `results-communication` | | | | | | | | ✓ | ✓ |
+| `ecommerce-quality` | | ◐ | | ◐ | | | | | |
+| `conversion-blockers` | | ◐ | | | | | | | |
+| `i18n-quality` | | ◐ | ◐ | ◐ | | | | | |
+| `nextjs-signals`, `wordpress-signals` | | | | | | ◐ | ◐ | | |
+| `accessibility` V | | ✓ | ✓ | ✓ | | | | | |
+| `seo` V | | | | ✓ | | | | | |
+| `best-practices` V | | | | | ✓ | ✓ | | | |
+| `performance` V | | | | | | ✓ | ✓ | | |
+| `core-web-vitals` V | | | | | | | ✓ | | |
+| `web-quality-audit` V | ✓ | | | | | | | ✓ | |
 
 The conditions used today are `feature:forms`, `feature:search`, `page-type:store`, `page-type:landing`, `language:pt`, `language:not-en`, `target:verified`, and `tech:<id>` for the front-end frameworks, jQuery, Next.js and WordPress. A skill listed under several conditions of one agent loads once, when any of them is met ([ADR-0021](adr/0021-niche-knowledge-as-skills.md)). The vocabulary is the one reconnaissance can conclude, defined in [conditions.ts](../packages/engine/src/profile/conditions.ts):
 
@@ -212,6 +214,8 @@ These are adapted rather than loaded because they are written for a different se
 | Framework documentation and source code: React, Next.js, Vue, Nuxt, Angular, Svelte, jQuery Migrate and WordPress | `framework-runtime-errors`, `nextjs-signals`, `wordpress-signals` |
 | Google Search Central on title links, snippets, canonical URLs, the robots meta tag, localized versions, structured data, JavaScript, AI features and [intrusive interstitials](https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials); [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309); the crawler documentation of Google, OpenAI, Anthropic and Perplexity; Vercel, [The rise of the AI crawler](https://vercel.com/blog/the-rise-of-the-ai-crawler) (2024); the [Open Graph protocol](https://ogp.me/) | `search-visibility`, `conversion-blockers` |
 | Nielsen Norman Group, [Scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/) (2018) and [Inverted pyramid](https://www.nngroup.com/articles/inverted-pyramid/); web.dev, [the Vodafone case study](https://web.dev/case-studies/vodafone) (2021) | `conversion-blockers`, `results-communication` |
+| Moshagen and Thielsch, [Facets of visual aesthetics](https://www.uni-muenster.de/OWMS/uploads/drafts_thielsch/pdf/moshagen_2010.pdf) (2010), the research behind VisAWI | `ui-design-review`, `site-rating-rubric` |
+| Reinecke et al., [Predicting users' first impressions of website aesthetics](https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf) (CHI 2013) | `ui-design-review` |
 | [ISO 24495-1:2023](https://www.iso.org/standard/78907.html), plain language, and GOV.UK, [Writing for GOV.UK](https://www.gov.uk/guidance/content-design/writing-for-gov-uk) | `results-communication` |
 
 ## Development time
@@ -244,6 +248,7 @@ One skill per job: skills that overlap compete for the same task and cost tokens
 | Vite | [vitejs/vite](https://github.com/vitejs/vite) | MIT | ★84.5k | UI build |
 | Zod | [colinhacks/zod](https://github.com/colinhacks/zod) | MIT | ★44.6k | Schemas for briefs, results and reports |
 | Pino | [pinojs/pino](https://github.com/pinojs/pino) | MIT | ★18.3k | Structured logs, with redaction |
+| Atkinson Hyperlegible Next and Mono, packaged by Fontsource | [fontsource/font-files](https://github.com/fontsource/font-files) | OFL-1.1 (unmodified fonts) | Designed by the Braille Institute | The letters of the UI and of the exported report, drawn to be told apart by people with low vision. Served from this machine and embedded in the export: no page asks a font service |
 | Vitest | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) | MIT | ★17.7k | Unit and golden tests |
 
 **Reference integrations, evaluated but not bundled:** [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (BSD-3-Clause since 2026-12-14, ★63.8k) and [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Apache-2.0, ★41.0k). This project calls Playwright and the DevTools Protocol directly, through typed and gated tools, which keeps the security boundary and resource use under its control.

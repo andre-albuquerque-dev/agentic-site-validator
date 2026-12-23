@@ -1,10 +1,10 @@
 ---
 name: quality-measurement
-description: How a run turns check results into quality measures a reader can trust - ISO/IEC 25023 measure functions with their base measures, the ISO/IEC 25040:2024 evaluation process, Goal-Question-Metric, measurement scales and what each allows, lab variance and field percentiles, the measures and the release recommendation the report shows, and the popular metrics a run must not fake. Use when computing, reporting or judging a quality measure, a rating or a release recommendation.
+description: How a run turns check results into quality measures a reader can trust - ISO/IEC 25023 measure functions with their base measures, the ISO/IEC 25040:2024 evaluation process, Goal-Question-Metric, measurement scales and what each allows, lab variance and field percentiles, the measures and the release recommendation the report holds, and the popular metrics a run must not fake. Use when computing, reporting or judging a quality measure, a rating or a release recommendation.
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Quality measurement
@@ -53,7 +53,9 @@ ISO/IEC 25040:2024 describes an evaluation in stages; a run follows them:
 
 The evaluator sets the decision criteria. The tool's ratings and release rules below are the tool's criteria, published so a reader can apply their own.
 
-## The measures the report shows
+## The measures the report holds
+
+They sit in the `quality` section of the JSON export. The page for the owner of the site shows the rating of each characteristic and explains the rest in words ([ADR-0044](../../docs/adr/0044-a-report-for-the-owner-of-the-site.md)). The design criteria are left out: they have a grade of their own ([ADR-0043](../../docs/adr/0043-design-grade-and-review.md)).
 
 A check counts once over its devices: it failed if it failed on any device, and is inconclusive only when it was on every device.
 

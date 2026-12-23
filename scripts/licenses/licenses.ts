@@ -29,6 +29,11 @@ export const LICENSE_EXCEPTIONS: Readonly<Record<string, { license: string; reas
     reason:
       'Accessibility rules engine (the one Lighthouse uses), run unmodified inside the page under test; MPL-2.0 is file-level copyleft, so it does not reach our code.',
   },
+  '@fontsource-variable/atkinson-hyperlegible': {
+    license: 'OFL-1.1',
+    reason:
+      'The fonts of the UI and of the exported report, unmodified; the SIL Open Font License covers the font files only and allows bundling and embedding them in any document or software.',
+  },
 };
 
 /** An exception also covers the package's platform binaries, such as lightningcss-win32-x64-msvc. */

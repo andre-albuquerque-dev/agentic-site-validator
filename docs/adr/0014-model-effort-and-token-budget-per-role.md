@@ -3,6 +3,7 @@
 - **Status:** Accepted, max output per call raised after a truncated answer by [ADR-0017](0017-capacity-escalation-after-limit-failures.md)
 - **Date:** 2026-12-13
 - **Amends:** [ADR-0002](0002-deterministic-checks-with-optional-llm.md) (model choice)
+- **Amended by:** [ADR-0043](0043-design-grade-and-review.md): a ninth role, `designer`, that runs only when the user asks for its review
 
 ## Context
 
@@ -23,6 +24,7 @@ Running specialists on the most capable model spends money where a smaller model
 | `lead` | `claude-opus-5-5` | `high` | 12,000 | 90,000 |
 | `judge` | `claude-sonnet-5-5` | `medium` | 6,000 | 37,500 |
 | specialists (`visual`, `responsive`, `dom`, `console`, `network`, `performance`) | `claude-haiku-5-5` | `low` | 3,000 | 22,500 each |
+| `designer`, since [ADR-0043](0043-design-grade-and-review.md) and only when asked | `claude-opus-5-6` | `medium` | 6,000 | 45,000 |
 
 - Prices per million tokens (input / output): Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50.
 - Effort is always sent explicitly. Opus 5.5 and Haiku 5.5 default to `medium`, Sonnet 5.5 to `high`, so relying on defaults would change behavior silently.

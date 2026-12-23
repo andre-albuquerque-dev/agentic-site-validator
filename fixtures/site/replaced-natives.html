@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A page whose library replaces the browser's built-ins</title>
+    <script>
+      // Written for this fixture: it gives the built-ins the meaning that Prototype.js 1.6 and
+      // MooTools gave them, which breaks code that expects the standard ones. `?plain` leaves them
+      // alone, so a test can compare what is measured with and without them. `?harsh` breaks more,
+      // the names `Map` and `Set` included, as old business sites do for classes of their own.
+      const variant = location.search;
+      if (!variant.includes('plain')) {
+        const proto = Array.prototype;
+        const each = (list, fn) => {
+          const out = [];
+          for (let i = 0; i < list.length; i++) out[i] = fn(list[i], i);
+          return out;
+        };
+        proto.reduce = function () {
+          return this.length > 1 ? this : this[0];
+        };
+        proto.map = function (fn, context) {
+          return each(this, (x, i) => (fn ? fn.call(context, x, i) : x));
+        };
+        proto.entries = function () {
+          return each(this, (x) => x);
+        };
+        proto.toJSON = function () {
+          return `[${this.length} items]`;
+        };
+        Array.from = (list) => (list && list.toArray ? list.toArray() : each(list || [], (x) => x));
+        Object.keys = (o) => {
+          const keys = [];
+          for (const k in o) keys[keys.length] = k;
+          return keys;
+        };
+        const { prototype } = window.Element;
+        window.Element = function (tag) {
+          return document.createElement(tag);
+        };
+        window.Element.prototype = prototype;
+        window.scrollTo = (el) => el;
+        window.legacyReduce = proto.reduce;
+      }
+      if (variant.includes('harsh')) {
+        Array.prototype.filter = function (fn) {
+          const out = [];
+          for (let i = 0; i < this.length; i++) if (fn(this[i], i)) out[out.length] = this[i];
+          return { length: out.length, toArray: () => out };
+        };
+        Array.prototype.find = Array.prototype.some = function () {
+          return undefined;
+        };
+        Object.entries = () => [];
+        Object.fromEntries = () => ({});
+        String.prototype.trim = function () {
+          return `${this}`;
+        };
+        window.Element = function () {};
+        window.Map = function () {};
+        window.Set = function () {};
+      }
+    </script>
+    <style>
+      body {
+        margin: 0;
+        font: 16px/1.5 sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        height: 120px;
+        background: #fff;
+      }
+      .fine {
+        font-size: 10px;
+      }
+      .wide {
+        width: 700px;
+      }
+      .spacer {
+        height: 1600px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/">Home</a>
+      <a href="/docs.html">Docs</a>
+      <button type="button" aria-label="Menu">☰</button>
+    </header>
+    <main>
+      <h1>Old library, new page</h1>
+      <h3>A heading that skips a level</h3>
+      <p class="fine">Small print that a phone shows too small to read, written long enough to count.</p>
+      <p>
+        Two controls share a target: <a href="/docs.html">docs</a> and <button type="button">Save</button>.
+      </p>
+      <img src="/assets/photo.svg" width="300" height="200" alt="A photo" />
+      <img src="/assets/missing.png" width="120" height="80" alt="" />
+      <p id="twice">One</p>
+      <p id="twice">Two</p>
+      <form action="/search">
+        <input type="search" name="q" placeholder="Search" />
+        <label>Email <input type="email" name="email" required /></label>
+      </form>
+      <p class="price">$19.90</p>
+      <div class="wide">A box wider than a phone</div>
+      <div class="spacer"></div>
+      <a href="#nowhere">To a part that is missing</a>
+      <script type="application/ld+json">
+        { "@context": "https://schema.org", "@type": "Product", "name": "Lamp" }
+      </script>
+    </main>
+  </body>
+</html>

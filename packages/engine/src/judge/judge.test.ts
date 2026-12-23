@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DESIGN_CHECKS, DESIGN_SCORE, FACETS } from '../checks/design.ts';
 import { consolidate } from '../report/incidents.ts';
 import type {
   AgentResult,
@@ -9,27 +10,45 @@ import type {
   Severity,
   SpecialistId,
 } from '../schemas/contract.ts';
-import { JudgeVerdict } from '../schemas/report.ts';
-import { bandOf, gradeOf, judgeIncidents, scoreAreas, topFixes } from './score.ts';
-import { judgeRun, STANDING_LIMITS } from './verdict.ts';
+import { SPECIALIST_IDS } from '../schemas/contract.ts';
+import { JudgeVerdict, type DesignReview } from '../schemas/report.ts';
+import type { DesignReviewOutcome } from './design-review.ts';
+import { bandOf, ceilingOf, SEVERITY_SHARE } from './rubric.ts';
+import { judgeIncidents, lossesOf } from './score.ts';
+import { judgeRun } from './verdict.ts';
 
+const DESKTOP = 'desktop-24';
+const PHONE = 'galaxy-s25';
+
+/** A finding its check reported. */
 const finding = (
-  id: string,
-  agentId: SpecialistId,
+  checkId: string,
   severity: Severity,
-  confidence: Confidence,
-  selector = id,
+  confidence: Confidence = 'confirmed',
+  { n = 1, selector = `${checkId}-${String(n)}` }: { n?: number; selector?: string } = {},
 ): Finding => ({
-  id,
-  agentId,
+  id: `${checkId}#${String(n)}`,
+  agentId: checkId.split('.')[0] as SpecialistId,
+  checkId,
   severity,
   confidence,
-  title: `Defect ${id}`,
+  title: `Defect ${checkId}`,
   description: 'd',
   evidence: [{ kind: 'selector', selector }],
   recommendation: 'r',
   references: [],
-  devices: ['desktop-24'],
+  devices: [DESKTOP],
+});
+
+const check = (checkId: string, status: CheckStatus, extra: Partial<CheckResult> = {}): CheckResult => ({
+  checkId,
+  agentId: checkId.split('.')[0] as SpecialistId,
+  status,
+  device: DESKTOP,
+  measurements: [],
+  findingIds: [],
+  fingerprint: '0123456789abcdef',
+  ...extra,
 });
 
 const result = (
@@ -50,141 +69,142 @@ const result = (
   ...extra,
 });
 
-const lab = (mobile: number, desktop: number) =>
-  result('performance', [], {
-    metrics: { 'performance.mobile.score': mobile, 'performance.desktop.score': desktop },
-  });
+/** Every agent's result, each with the findings that are its own. */
+const run = (findings: Finding[] = [], extra: Partial<Record<SpecialistId, Partial<AgentResult>>> = {}) =>
+  SPECIALIST_IDS.map((id) =>
+    result(
+      id,
+      findings.filter((f) => f.agentId === id),
+      extra[id],
+    ),
+  );
 
-/** Every area covered: DOM loses a confirmed major (15) and a possible minor (1.5). */
-const clean = (): AgentResult[] => [
-  result('visual'),
-  result('responsive'),
-  result('dom', [
-    finding('dom.a#1', 'dom', 'major', 'confirmed'),
-    finding('dom.b#1', 'dom', 'minor', 'possible'),
-  ]),
-  result('console'),
-  result('network'),
-  lab(80, 96),
-];
-
-const verdictOf = (agents: AgentResult[]) => {
-  const verdict = judgeRun(agents, consolidate(agents.flatMap((a) => a.findings)));
+const verdictOf = (agents: AgentResult[], reviewed?: DesignReviewOutcome) => {
+  const verdict = judgeRun(agents, consolidate(agents.flatMap((a) => a.findings)), reviewed);
   if (!verdict) throw new Error('no verdict');
   return JudgeVerdict.parse(verdict);
 };
+const technical = (agents: AgentResult[]) => verdictOf(agents).technical;
 
-describe('the rubric (site-rating-rubric)', () => {
-  it('scores each area from its incidents, and performance from Lighthouse', () => {
-    const verdict = verdictOf(clean());
-    expect(Object.fromEntries(verdict.areas.map((a) => [a.area, a.score]))).toEqual({
-      visual: 100,
-      responsive: 100,
-      dom: 84,
-      console: 100,
-      network: 100,
-      performance: 88,
+describe('the technical grade (ADR-0042)', () => {
+  it('is 100 when nothing failed', () => {
+    expect(technical(run())).toMatchObject({ score: 100, grade: 'A', losses: [] });
+  });
+
+  it.each([
+    ['critical', 65, 'D'],
+    ['major', 89, 'B'],
+    ['minor', 96, 'A'],
+  ] as const)('one confirmed %s failure brings it to %d (%s)', (severity, score, grade) => {
+    expect(technical(run([finding('dom.unique-ids', severity)]))).toMatchObject({ score, grade });
+  });
+
+  it('falls with every failure of every severity, whatever came before', () => {
+    const failures = [
+      finding('dom.unique-ids', 'minor'),
+      finding('dom.page-title', 'major'),
+      finding('console.no-errors', 'critical'),
+      finding('network.https', 'minor'),
+      finding('visual.images-load', 'major'),
+    ];
+    const scores = failures.map((_, i) => technical(run(failures.slice(0, i + 1))).score ?? NaN);
+    expect(scores).toEqual([96, 85, 55, 53, 47]);
+  });
+
+  it('never gives an A to a page with a serious failure, nor better than D with a critical one', () => {
+    expect(bandOf(100 * (1 - SEVERITY_SHARE.major))).toBe('B');
+    expect(bandOf(100 * (1 - SEVERITY_SHARE.critical))).toBe('D');
+  });
+
+  it('takes less when the evidence is less sure, and about a third from a check sent to review', () => {
+    expect(technical(run([finding('dom.unique-ids', 'major', 'likely')])).score).toBe(93);
+    expect(technical(run([finding('dom.unique-ids', 'major', 'possible')])).score).toBe(96);
+    const review = technical(
+      run([finding('dom.heading-outline', 'major')], {
+        dom: { checks: [check('dom.heading-outline', 'review', { findingIds: ['dom.heading-outline#1'] })] },
+      }),
+    );
+    expect(review).toMatchObject({ score: 96, losses: [{ review: true, severity: 'major' }] });
+  });
+
+  it('counts a check that failed on one device and went to review on another as failed', () => {
+    const { score, losses } = technical(
+      run([finding('dom.unique-ids', 'minor')], {
+        dom: {
+          checks: [
+            check('dom.unique-ids', 'review', { reason: 'look', device: PHONE }),
+            check('dom.unique-ids', 'failed', { findingIds: ['dom.unique-ids#1'] }),
+          ],
+        },
+      }),
+    );
+    expect(score).toBe(96);
+    expect(losses[0]).not.toHaveProperty('review');
+  });
+
+  it('takes nothing for a suggestion', () => {
+    expect(technical(run([finding('dom.testable-locators', 'info')]))).toMatchObject({
+      score: 100,
+      losses: [],
     });
-    // (100·20 + 100·20 + 84·15 + 100·10 + 100·15 + 88·20) / 100 = 95.2
-    expect(verdict).toMatchObject({ score: 95, grade: 'A', gradeNote: '' });
   });
 
-  it('gives the same verdict to the same results', () => {
-    expect(verdictOf(clean())).toEqual(verdictOf(clean()));
-  });
-
-  it('counts a defect several agents saw once, in the area of its root cause', () => {
-    const agents = [
-      result('visual', [finding('visual.x#1', 'visual', 'minor', 'confirmed', 'img.hero')]),
-      result('responsive'),
-      result('dom', [finding('dom.x#1', 'dom', 'major', 'likely', 'img.hero')]),
-      result('console'),
-      result('network'),
-      lab(100, 100),
-    ];
-    const verdict = verdictOf(agents);
-    const areas = Object.fromEntries(verdict.areas.map((a) => [a.area, a]));
-    // One incident, rooted in the DOM finding (more severe): major, confirmed by the visual finding = 15.
-    expect(areas.dom).toMatchObject({ score: 85, incidentIds: ['incident-1'] });
-    expect(areas.visual).toMatchObject({ score: 100, incidentIds: [] });
-  });
-
-  it('takes the best confidence of an incident, and subtracts nothing for performance findings', () => {
-    const findings = [
-      finding('perf.lcp#1', 'performance', 'major', 'confirmed'),
-      finding('dom.c#1', 'dom', 'critical', 'possible', 'x'),
-      finding('dom.c#2', 'dom', 'minor', 'confirmed', 'x'),
-    ];
-    const judged = judgeIncidents(consolidate(findings), findings);
-    expect(judged.map((j) => [j.area, j.confidence])).toEqual([
-      ['performance', 'confirmed'],
-      ['dom', 'confirmed'],
+  it('takes a little more for each further defect of a check, and counts where it shows', () => {
+    const three = [1, 2, 3].map((n) => finding('dom.unique-ids', 'major', 'confirmed', { n }));
+    const { score, losses } = technical(run(three));
+    // 0.89 × 0.9725 × 0.9725
+    expect(score).toBe(84);
+    expect(losses).toEqual([
+      {
+        checkId: 'dom.unique-ids',
+        severity: 'major',
+        confidence: 'confirmed',
+        points: 15.8,
+        scoreIfFixed: 100,
+        incidentIds: ['incident-1', 'incident-2', 'incident-3'],
+        occurrences: 3,
+      },
     ]);
-    const areas = scoreAreas([lab(70, 70), result('dom', findings.slice(1))], judged);
-    expect(areas.find((a) => a.area === 'performance')).toMatchObject({
-      score: 70,
-      incidentIds: ['incident-1'],
-    });
-    // A critical incident confirmed by one of its findings: 40.
-    expect(areas.find((a) => a.area === 'dom')?.score).toBe(60);
   });
 
-  it('caps the grade at C for one confirmed critical incident, and at D for two', () => {
-    const one = [
-      ...clean().filter((a) => a.agentId !== 'console'),
-      result('console', [finding('console.x#1', 'console', 'critical', 'confirmed')]),
+  it('counts a defect several agents saw once, in the check of its root cause', () => {
+    const seen = [
+      finding('visual.images-load', 'minor', 'confirmed', { selector: 'img.hero' }),
+      finding('dom.accessible-names', 'major', 'likely', { selector: 'img.hero' }),
     ];
-    expect(verdictOf(one)).toMatchObject({
-      grade: 'C',
-      gradeNote: 'capped at C by 1 confirmed critical incidents',
+    // Rooted in the DOM finding, the more severe, and as sure as the visual one: 11 points.
+    expect(technical(run(seen))).toMatchObject({
+      score: 89,
+      losses: [{ checkId: 'dom.accessible-names', confidence: 'confirmed', incidentIds: ['incident-1'] }],
     });
-    const two = [
-      ...clean().filter((a) => a.agentId !== 'console'),
-      result('console', [
-        finding('console.x#1', 'console', 'critical', 'confirmed'),
-        finding('console.y#1', 'console', 'critical', 'confirmed'),
+  });
+
+  it('roots an incident in its most confident finding when the severities tie', () => {
+    const tie = [
+      finding('dom.unique-ids', 'major', 'possible', { selector: 'same' }),
+      finding('visual.images-load', 'major', 'confirmed', { selector: 'same' }),
+    ];
+    expect(judgeIncidents(consolidate(tie), tie).map((j) => j.checkId)).toEqual(['visual.images-load']);
+  });
+
+  it('shares the missing points among the failures and says what fixing each one brings', () => {
+    const { score, losses } = technical(
+      run([
+        finding('dom.page-title', 'major'),
+        finding('console.no-errors', 'critical'),
+        finding('dom.unique-ids', 'minor'),
       ]),
-    ];
-    expect(verdictOf(two).grade).toBe('D');
-    // A critical that is only possible does not cap.
-    const possible = [
-      ...clean().filter((a) => a.agentId !== 'console'),
-      result('console', [finding('console.x#1', 'console', 'critical', 'possible')]),
-    ];
-    expect(verdictOf(possible).grade).toBe('A');
+    );
+    expect(score).toBe(55);
+    expect(losses.map((l) => l.checkId)).toEqual(['console.no-errors', 'dom.page-title', 'dom.unique-ids']);
+    const points = losses.reduce((sum, l) => sum + l.points, 0);
+    expect(Math.abs(points - (100 - 100 * 0.65 * 0.89 * 0.96))).toBeLessThan(0.2);
+    expect(losses.map((l) => l.scoreIfFixed)).toEqual([85, 62, 57]);
   });
 
-  it('leaves out an area without coverage, and gives no grade when they hold over half the weight', () => {
-    const partial = clean().map((a) =>
-      a.agentId === 'visual'
-        ? { ...a, status: 'inconclusive' as const, reason: 'the page never settled' }
-        : a,
-    );
-    const verdict = verdictOf(partial);
-    expect(verdict.areas.find((a) => a.area === 'visual')).toMatchObject({
-      score: null,
-      reason: 'the visual agent ended inconclusive: the page never settled',
-    });
-    expect(verdict.grade).toBe('A');
-    expect(verdict.limits[0]).toBe(
-      'Visual has no score: the visual agent ended inconclusive: the page never settled.',
-    );
-
-    const thin = [result('dom'), result('console')];
-    expect(verdictOf(thin)).toMatchObject({
-      score: null,
-      grade: null,
-      gradeNote:
-        'no grade: coverage was insufficient, the areas without a score (visual, responsive, network, performance) hold 75 of 100 of the weight',
-    });
-  });
-
-  it('gives performance no score without a Lighthouse score', () => {
-    const areas = scoreAreas([result('performance')], []);
-    expect(areas.find((a) => a.area === 'performance')).toMatchObject({
-      score: null,
-      reason: 'no Lighthouse score was measured',
-    });
+  it('gives the same grade to the same results', () => {
+    const agents = run([finding('dom.unique-ids', 'minor'), finding('network.https', 'major')]);
+    expect(verdictOf(agents)).toEqual(verdictOf(agents));
   });
 
   it.each([
@@ -199,281 +219,178 @@ describe('the rubric (site-rating-rubric)', () => {
     expect(bandOf(score)).toBe(grade);
   });
 
-  it('floors an area at 0', () => {
-    const many = Array.from({ length: 4 }, (_, i) =>
-      finding(`c${String(i)}#1`, 'console', 'critical', 'confirmed'),
-    );
-    expect(verdictOf([result('console', many)]).areas.find((a) => a.area === 'console')?.score).toBe(0);
-  });
-
-  it('still grades when the areas without coverage hold exactly half the weight', () => {
-    // Performance, visual and console missing: 20 + 20 + 10 = 50 of 100.
-    const half = [result('responsive'), result('dom'), result('network')];
-    expect(verdictOf(half)).toMatchObject({ score: 100, grade: 'A' });
-  });
-
-  it('roots an incident in its most confident finding when the severities tie', () => {
-    const findings = [
-      finding('dom.t#1', 'dom', 'major', 'possible', 'same'),
-      finding('visual.t#1', 'visual', 'major', 'confirmed', 'same'),
-    ];
-    expect(judgeIncidents(consolidate(findings), findings).map((j) => j.area)).toEqual(['visual']);
-  });
-
-  it('gives no grade when nothing was scored', () => {
-    expect(gradeOf([], []).grade).toBeNull();
+  it('knows the highest score of a grade', () => {
+    expect((['A', 'B', 'C', 'D', 'F'] as const).map(ceilingOf)).toEqual([100, 89, 79, 69, 59]);
   });
 });
 
-/** A finding its check reported, with the check's result on one device. */
-const checked = (id: string, checkId: string, severity: Severity, confidence: Confidence, selector = id) => ({
-  ...finding(id, 'dom', severity, confidence, selector),
-  checkId,
-});
-const run = (
-  checkId: string,
-  status: CheckStatus,
-  findingIds: string[],
-  device = 'desktop-24',
-): CheckResult => ({
-  checkId,
-  agentId: 'dom',
-  status,
-  device,
-  measurements: [],
-  findingIds,
-  fingerprint: '0123456789abcdef',
-});
-const domWith = (findings: Finding[], checks: CheckResult[]): AgentResult[] => [
-  ...clean().filter((a) => a.agentId !== 'dom'),
-  result('dom', findings, { checks }),
-];
-
-describe('low coverage (ADR-0040)', () => {
-  /** A clean run whose DOM agent reports this many results of each kind, one per check and device. */
+describe('what was not checked (ADR-0040, ADR-0042)', () => {
+  /** A clean run whose DOM agent reports this many results of each kind. */
   const covering = (concluded: number, inconclusive: number, findings: Finding[] = []) =>
-    domWith(findings, [
-      ...Array.from({ length: concluded }, () => run('dom.x', 'passed', [])),
-      ...Array.from({ length: inconclusive }, () => run('dom.x', 'inconclusive', [], 'iphone-17')),
-      run('dom.y', 'not-applicable', []),
-    ]);
-
-  it('caps the grade at B and says so when over a fifth of the results are inconclusive', () => {
-    // The run that got an A: WebKit could not open the page, and 38 results were lost on three devices.
-    const verdict = verdictOf(covering(72, 38));
-    expect(verdict).toMatchObject({
-      grade: 'B',
-      gradeNote: 'capped at B because 38 of 110 check results are inconclusive',
-      coverage: { numerator: 72, denominator: 110 },
+    run(findings, {
+      dom: {
+        checks: [
+          ...Array.from({ length: concluded }, () => check('dom.unique-ids', 'passed')),
+          ...Array.from({ length: inconclusive }, () =>
+            check('dom.unique-ids', 'inconclusive', { reason: 'the page never settled', device: PHONE }),
+          ),
+          check('dom.structured-data', 'not-applicable', { reason: 'none' }),
+        ],
+      },
     });
-    expect(verdict.score).toBeGreaterThanOrEqual(90);
-    expect(verdict.sentences[0]?.text).toContain('capped at B because 38 of 110');
-    expect(verdict.limits[0]).toMatch(/^38 of 110 check results are inconclusive/);
+
+  it('holds the grade at B when over a fifth of the results did not conclude', () => {
+    expect(technical(covering(72, 38))).toMatchObject({
+      score: 89,
+      grade: 'B',
+      coverage: { numerator: 72, denominator: 110 },
+      missing: [],
+      held: 'coverage',
+    });
   });
 
-  it('leaves the grade alone at exactly the threshold, and caps nothing already lower', () => {
-    expect(verdictOf(covering(80, 20))).toMatchObject({ grade: 'A', gradeNote: '' });
-    const poor = covering(70, 30).map((a) =>
-      a.agentId === 'performance'
-        ? lab(10, 10)
-        : a.agentId === 'visual'
-          ? { ...a, status: 'inconclusive' as const }
-          : a,
-    );
-    expect(verdictOf(poor)).toMatchObject({ grade: 'C', gradeNote: '' });
+  it('holds nothing at exactly the threshold, nor a grade already lower', () => {
+    expect(technical(covering(80, 20))).toMatchObject({ score: 100, grade: 'A' });
+    const poor = technical(covering(70, 30, [finding('dom.page-title', 'critical')]));
+    expect(poor).toMatchObject({ score: 65, grade: 'D' });
+    expect(poor).not.toHaveProperty('held');
   });
 
   it('gives no grade when under half of the results concluded', () => {
-    expect(verdictOf(covering(50, 50)).grade).toBe('B');
-    expect(verdictOf(covering(49, 51))).toMatchObject({
+    expect(technical(covering(50, 50)).grade).toBe('B');
+    expect(technical(covering(49, 51))).toMatchObject({
       score: null,
       grade: null,
-      gradeNote: 'no grade: coverage was insufficient, 51 of 100 check results are inconclusive',
+      missing: [],
+      held: 'coverage',
     });
   });
 
-  it('keeps the lower cap when a critical incident caps the grade too', () => {
-    const critical = finding('dom.c#1', 'dom', 'critical', 'confirmed');
-    expect(verdictOf(covering(70, 30, [critical]))).toMatchObject({
-      grade: 'C',
-      gradeNote: 'capped at C by 1 confirmed critical incidents',
+  it('holds the grade at B when an agent has no result, and names it', () => {
+    const failed = run([], { responsive: { status: 'failed', reason: 'the browser crashed' } });
+    expect(technical(failed)).toMatchObject({
+      score: 89,
+      grade: 'B',
+      missing: ['responsive'],
+      held: 'agents',
     });
+    expect(technical(run().filter((a) => a.agentId !== 'responsive'))).toMatchObject({ grade: 'B' });
   });
-});
 
-describe('the rubric per check (ADR-0037)', () => {
-  it('subtracts a failed check once, from its worst incident, and counts where it shows', () => {
-    const findings = [
-      checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed', 'a'),
-      checked('dom.unique-ids#2', 'dom.unique-ids', 'minor', 'possible', 'b'),
-      checked('dom.unique-ids#3', 'dom.unique-ids', 'minor', 'confirmed', 'c'),
-    ];
-    const verdict = verdictOf(
-      domWith(findings, [
-        run(
-          'dom.unique-ids',
-          'failed',
-          findings.map((f) => f.id),
-        ),
-      ]),
+  it('names an agent without a result even when the grade is already lower', () => {
+    const poor = technical(
+      run([finding('dom.page-title', 'critical')], { performance: { status: 'inconclusive' } }),
     );
-    const dom = verdict.areas.find((a) => a.area === 'dom');
-    expect(dom).toMatchObject({
-      score: 95,
-      reason: '1 failed check subtracts 5',
-      deductions: [
-        {
-          checkId: 'dom.unique-ids',
-          severity: 'minor',
-          confidence: 'confirmed',
-          points: 5,
-          incidentIds: ['incident-1', 'incident-2', 'incident-3'],
-          occurrences: 3,
-        },
-      ],
-      reviewIds: [],
+    expect(poor).toMatchObject({ score: 65, grade: 'D', missing: ['performance'] });
+    expect(poor).not.toHaveProperty('held');
+  });
+
+  it('promises no more than the held grade for a fix', () => {
+    const failed = run([finding('dom.unique-ids', 'minor')], { responsive: { status: 'inconclusive' } });
+    expect(technical(failed)).toMatchObject({ score: 89, losses: [{ scoreIfFixed: 89 }] });
+  });
+
+  it('gives no grade when most agents have no result, and no verdict when none ran', () => {
+    expect(technical([result('dom'), result('console')])).toMatchObject({
+      score: null,
+      grade: null,
+      missing: ['visual', 'responsive', 'network', 'performance'],
+      held: 'agents',
     });
-  });
-
-  it('takes no points for a check sent to review, lists it, and ranks it after the failed ones', () => {
-    const findings = [
-      checked('dom.heading-outline#1', 'dom.heading-outline', 'major', 'confirmed', 'h'),
-      checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed', 'u'),
-    ];
-    const verdict = verdictOf(
-      domWith(findings, [
-        run('dom.heading-outline', 'review', ['dom.heading-outline#1']),
-        run('dom.unique-ids', 'failed', ['dom.unique-ids#1']),
-      ]),
-    );
-    const dom = verdict.areas.find((a) => a.area === 'dom');
-    expect(dom).toMatchObject({ score: 95, reviewIds: ['incident-1'] });
-    expect(dom?.deductions.map((d) => d.checkId)).toEqual(['dom.unique-ids']);
-    expect(verdict.topFixes.map((f) => [f.findingIds[0], f.review])).toEqual([
-      ['dom.unique-ids#1', undefined],
-      ['dom.heading-outline#1', true],
-    ]);
-    expect(verdict.sentences.find((t) => t.text.startsWith('Fix 2'))?.text).toContain(', for review)');
-  });
-
-  it('subtracts a check that failed on one device and went to review on another', () => {
-    const findings = [checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed')];
-    const verdict = verdictOf(
-      domWith(findings, [
-        run('dom.unique-ids', 'review', [], 'iphone-17'),
-        run('dom.unique-ids', 'failed', ['dom.unique-ids#1']),
-      ]),
-    );
-    expect(verdict.areas.find((a) => a.area === 'dom')?.score).toBe(95);
-  });
-
-  it('counts every finding of an incident as a place, and takes nothing for a check whose findings are info', () => {
-    const findings = [
-      checked('dom.unique-ids#1', 'dom.unique-ids', 'minor', 'confirmed', 'same'),
-      checked('dom.unique-ids#2', 'dom.unique-ids', 'minor', 'confirmed', 'same'),
-      checked('dom.landmarks#1', 'dom.landmarks', 'info', 'confirmed', 'other'),
-    ];
-    const verdict = verdictOf(
-      domWith(findings, [
-        run('dom.unique-ids', 'failed', ['dom.unique-ids#1', 'dom.unique-ids#2']),
-        run('dom.landmarks', 'failed', ['dom.landmarks#1']),
-      ]),
-    );
-    expect(verdict.areas.find((a) => a.area === 'dom')?.deductions).toEqual([
-      expect.objectContaining({ checkId: 'dom.unique-ids', incidentIds: ['incident-1'], occurrences: 2 }),
-    ]);
-  });
-
-  it('lists no info incident for review', () => {
-    const findings = [
-      checked('dom.heading-outline#1', 'dom.heading-outline', 'info', 'confirmed', 'h'),
-      checked('dom.heading-outline#2', 'dom.heading-outline', 'minor', 'confirmed', 'i'),
-    ];
-    const verdict = verdictOf(
-      domWith(findings, [
-        run(
-          'dom.heading-outline',
-          'review',
-          findings.map((f) => f.id),
-        ),
-      ]),
-    );
-    expect(verdict.areas.find((a) => a.area === 'dom')?.reviewIds).toEqual(['incident-2']);
-  });
-
-  it('does not cap the grade for a critical incident of a check sent to review', () => {
-    const findings = [checked('dom.heading-outline#1', 'dom.heading-outline', 'critical', 'confirmed')];
-    const verdict = verdictOf(
-      domWith(findings, [run('dom.heading-outline', 'review', ['dom.heading-outline#1'])]),
-    );
-    expect(verdict).toMatchObject({ grade: 'A', gradeNote: '' });
-  });
-});
-
-describe('the verdict', () => {
-  it('ranks the fixes by severity, confidence and reach, at most five, without info', () => {
-    const findings = [
-      finding('a#1', 'dom', 'minor', 'confirmed'),
-      finding('b#1', 'dom', 'major', 'possible'),
-      finding('c#1', 'dom', 'major', 'confirmed'),
-      finding('d#1', 'dom', 'info', 'confirmed'),
-      finding('e#1', 'dom', 'minor', 'likely'),
-      finding('f#1', 'dom', 'minor', 'possible'),
-      finding('g#1', 'dom', 'minor', 'possible'),
-    ];
-    const fixes = topFixes(judgeIncidents(consolidate(findings), findings));
-    expect(fixes.map((f) => f.findingIds[0])).toEqual(['c#1', 'b#1', 'a#1', 'e#1', 'f#1']);
-  });
-
-  it('lists no fix for an incident that is only info, and puts the wider incident first on a tie', () => {
-    const info = [finding('i#1', 'dom', 'info', 'confirmed')];
-    expect(topFixes(judgeIncidents(consolidate(info), info))).toEqual([]);
-    const tie = [
-      finding('one#1', 'dom', 'minor', 'confirmed', 'a'),
-      finding('two#1', 'dom', 'minor', 'confirmed', 'b'),
-      finding('two#2', 'dom', 'minor', 'confirmed', 'b'),
-    ];
-    expect(topFixes(judgeIncidents(consolidate(tie), tie)).map((f) => f.findingIds)).toEqual([
-      ['two#1', 'two#2'],
-      ['one#1'],
-    ]);
-  });
-
-  it('writes the grade first, then the areas, the fixes and the limits, each defect sentence citing IDs', () => {
-    const verdict = verdictOf(clean());
-    expect(verdict.writtenBy).toBe('code');
-    expect(verdict.sentences[0]).toEqual({
-      text: 'Grade A, 95 of 100: the score comes from 2 incidents to fix, led by incident-1, incident-2.',
-      cites: ['incident-1', 'incident-2'],
-    });
-    expect(verdict.sentences[1]).toEqual({
-      text: 'DOM scores 84: incident-1, incident-2.',
-      cites: ['incident-1', 'incident-2'],
-    });
-    expect(verdict.sentences[2]).toEqual({
-      text: 'Fix 1: Defect dom.a#1 (major, confirmed).',
-      cites: ['incident-1', 'dom.a#1'],
-    });
-    expect(verdict.limits).toEqual([...STANDING_LIMITS]);
-  });
-
-  it('says why there is no grade, and that a page without defects has none to fix', () => {
-    expect(verdictOf([result('dom')]).sentences[0]?.text).toMatch(/^No grade: coverage was insufficient/);
-    const none = [
-      result('visual'),
-      result('responsive'),
-      result('dom'),
-      result('console'),
-      result('network'),
-      lab(95, 95),
-    ];
-    expect(verdictOf(none).sentences[0]).toEqual({
-      text: 'Grade A, 99 of 100: no check found a defect.',
-      cites: [],
-    });
-  });
-
-  it('gives no verdict when no agent ran', () => {
     expect(judgeRun([], [])).toBeNull();
+  });
+});
+
+describe('the design grade (ADR-0043)', () => {
+  const criterion = (checkId: string, score: number, device = DESKTOP) =>
+    check(checkId, score >= 80 ? 'passed' : 'review', {
+      device,
+      reason: 'measured',
+      measurements: [{ name: DESIGN_SCORE, value: score, unit: 'points' }],
+    });
+  const designed = (checks: CheckResult[]) => run([], { visual: { checks } });
+
+  /** Every criterion at full points on both devices, except those given. */
+  const all = (scores: Record<string, number> = {}) =>
+    DESIGN_CHECKS.flatMap(({ id }) =>
+      [DESKTOP, PHONE].map((device) => criterion(id, scores[id] ?? 100, device)),
+    );
+
+  it('is 100 when every criterion is at its ideal', () => {
+    const { design } = verdictOf(designed(all()));
+    expect(design).toMatchObject({ score: 100, grade: 'A', measured: 100 });
+    expect(design.facets.map((f) => [f.facet, f.points])).toEqual(FACETS.map((facet) => [facet, 0]));
+  });
+
+  it('loses a share of what is left with every criterion that falls short, more for a heavier one', () => {
+    const { design, technical: works } = verdictOf(
+      designed(all({ 'visual.text-size': 0, 'visual.palette': 50, 'visual.link-color': 0 })),
+    );
+    // 0.66 and 0.66 for two heavy ones at zero, 0.925 for a light one at half.
+    expect(design).toMatchObject({ score: 40, grade: 'F', measured: 40 });
+    const [simplicity, , color, craft] = design.facets;
+    expect(simplicity?.points).toBe(0);
+    expect(color?.criteria.slice(0, 2).map((c) => c.checkId)).toEqual([
+      'visual.link-color',
+      'visual.palette',
+    ]);
+    expect(craft?.criteria[0]).toMatchObject({ checkId: 'visual.text-size', score: 0 });
+    const lost = design.facets.reduce((sum, f) => sum + f.points, 0);
+    expect(Math.abs(lost - (100 - 100 * 0.66 * 0.66 * 0.925))).toBeLessThan(0.3);
+    // How it looks takes nothing from how it works.
+    expect(works.score).toBe(100);
+    expect(works.coverage.denominator).toBe(0);
+  });
+
+  it('takes each criterion as its mean over the computer and the phone', () => {
+    const checks = all().filter((c) => c.checkId !== 'visual.density');
+    const { design } = verdictOf(
+      designed([...checks, criterion('visual.density', 100), criterion('visual.density', 40, PHONE)]),
+    );
+    expect(design.facets[0]?.criteria[0]).toMatchObject({
+      checkId: 'visual.density',
+      score: 70,
+      devices: [
+        { device: DESKTOP, score: 100 },
+        { device: PHONE, score: 40 },
+      ],
+    });
+  });
+
+  it('has no score when the page let too few criteria be measured', () => {
+    expect(verdictOf(designed([criterion('visual.density', 80)])).design).toMatchObject({
+      score: null,
+      grade: null,
+      measured: null,
+    });
+  });
+
+  it("averages what was measured with Claude's rating when the user asked for it", () => {
+    const review: DesignReview = {
+      language: 'en',
+      impression: 'i',
+      facets: FACETS.map((facet) => ({ facet, score: 40, comment: 'c' })),
+      strengths: [],
+      problems: [],
+      model: 'claude-opus-5-6',
+    };
+    const { design } = verdictOf(designed(all()), { review });
+    expect(design.facets[0]).toMatchObject({ points: 0, reviewed: 40 });
+    expect(design).toMatchObject({ score: 70, grade: 'C', measured: 100, reviewed: 40 });
+    expect(design.review).toEqual(review);
+    // A page with nothing to measure keeps Claude's rating alone.
+    expect(verdictOf(designed([]), { review }).design).toMatchObject({ score: 40, measured: null });
+  });
+
+  it('says why the review the user asked for is missing', () => {
+    const { design } = verdictOf(designed(all()), { note: 'Claude did not review it (budget)' });
+    expect(design).toMatchObject({ score: 100, reviewNote: 'Claude did not review it (budget)' });
+    expect(design.reviewed).toBeUndefined();
+  });
+});
+
+describe('lossesOf', () => {
+  it('has nothing to share when nothing was lost', () => {
+    expect(lossesOf([])).toEqual({ score: 100, losses: [] });
   });
 });

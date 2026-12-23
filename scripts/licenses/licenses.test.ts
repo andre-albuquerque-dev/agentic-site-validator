@@ -67,4 +67,19 @@ describe('checkLicenses', () => {
       'lightningcss-fake@1.0.0',
     ]);
   });
+
+  it('accepts the font license for the fonts of the UI, and for no other package', () => {
+    const font = (name: string) => ({
+      name,
+      version: '5.0.0',
+      license: 'OFL-1.1',
+      location: `node_modules/${name}`,
+    });
+    const result = checkLicenses([
+      font('@fontsource-variable/atkinson-hyperlegible-next'),
+      font('@fontsource-variable/atkinson-hyperlegible-mono'),
+      font('@fontsource-variable/another-font'),
+    ]);
+    expect(result.rejected.map((r) => r.name)).toEqual(['@fontsource-variable/another-font']);
+  });
 });

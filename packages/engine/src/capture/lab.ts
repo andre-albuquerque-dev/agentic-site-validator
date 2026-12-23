@@ -8,7 +8,7 @@
 import type { BrowserPool } from '../browser/browser-pool.ts';
 import { TOOL_TAG } from '../browser/browser-pool.ts';
 import { abortable } from '../core/abortable.ts';
-import type { LabPreset, LabRun } from '../schemas/lab.ts';
+import { LAB_LOAD_TIMEOUT_MS, type LabPreset, type LabRun } from '../schemas/lab.ts';
 import { summarize } from './lighthouse.ts';
 
 export interface LabRequest {
@@ -19,9 +19,6 @@ export interface LabRequest {
 
 /** Runs Lighthouse once: injected, so a run without a browser has none. */
 export type RunLab = (request: LabRequest) => Promise<LabRun>;
-
-/** How long Lighthouse waits for the page to load before it reports what it has. */
-export const LAB_LOAD_TIMEOUT_MS = 45_000;
 
 export function createLab(pool: BrowserPool, now: () => number = Date.now): RunLab {
   return async ({ url, preset, signal }) => {

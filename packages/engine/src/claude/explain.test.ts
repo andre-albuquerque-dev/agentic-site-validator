@@ -103,6 +103,13 @@ describe('createExplainer', () => {
     expect(prompt).toMatch(/<findings>[\s\S]*<\/findings>$/);
   });
 
+  it("asks for the report's language, and for English without one", async () => {
+    expect(promptFor([finding('f1')])).toContain('Write both in English');
+    const { send, explain } = setup([answer(['f1'])], { language: 'pt' });
+    await explain('dom', [finding('f1')]);
+    expect(JSON.stringify(sent(send).messages)).toContain('Write both in Brazilian Portuguese');
+  });
+
   it('never sends personal data: the prompt is redacted first', async () => {
     const { send, explain } = setup([answer(['f1'])]);
     const leaky = finding('f1', {

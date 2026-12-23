@@ -8,7 +8,9 @@
  */
 import type { BrowserContext, Page, Request, Response } from 'playwright';
 import { handleConsent, type ConsentOutcome } from '../browser/consent.ts';
-import { maskedScreenshot } from '../browser/screenshot.ts';
+import { measure } from '../browser/natives.ts';
+import { DESKTOP, SHOWCASE, type DeviceId } from '../browser/devices.ts';
+import { firstScreen, maskedScreenshot } from '../browser/screenshot.ts';
 import type { BrowserSession } from '../browser/session.ts';
 import { iso, systemClock } from '../core/clock.ts';
 import { errorMessage } from '../core/errors.ts';
@@ -22,6 +24,7 @@ import {
   type CapturedRequest,
 } from '../schemas/capture.ts';
 import { readScripts, readTiming, serializeDom } from './in-page.ts';
+import { measureDesign } from './design.ts';
 import { measureLayout } from './layout.ts';
 import { failuresOf, measureVisual } from './visual.ts';
 import { measureAxe } from './axe.ts';
@@ -41,6 +44,8 @@ export interface FinishArgs {
   opened?: { opened?: Capture['opened']; capsReached: string[] };
   /** The hosts the egress proxy refused so far (BrowserPool.refusals), to say why a request to one failed. */
   refusals?: readonly { host: string; reason: string }[];
+  /** Whether to take images of the page, for the designer's review (ADR-0043). */
+  pictures?: boolean | undefined;
 }
 
 /** Where a recording stands: the console, page errors and requests recorded so far. */
@@ -131,11 +136,11 @@ class PageRecording implements PageRecorder {
 
   async finish(
     session: BrowserSession,
-    { id, url, response, signals, interactions, opened, refusals = [] }: FinishArgs,
+    { id, url, response, signals, interactions, opened, refusals = [], pictures }: FinishArgs,
   ): Promise<Capture> {
     const page = this.#page;
     const openedFacts = this.#opened(opened);
-    // The page's requests so far. Taking the full-page screenshot resizes the
+    // The page's requests so far. An image of the whole page resizes the
     // viewport, and Chromium then asks again for images it could not load or
     // may not store: the tool's requests, not the page's.
     const requested = [...this.#requests];
@@ -147,20 +152,21 @@ class PageRecording implements PageRecorder {
       redirects: redirects.map((hop) => hop.url),
       signals: signals ?? (await readSignals(page)),
     });
-    const secureContext = await page.evaluate(() => isSecureContext).catch(() => undefined);
+    const secureContext = await measure(page, () => isSecureContext).catch(() => undefined);
     const refused = new Map(refusals.map((r) => [r.host, r.reason]));
     const described = await Promise.all(requested.map((request) => describeRequest(request, refused)));
     // On touch devices the layout scrolls through the page to measure sticky
     // coverage, and the visual facts scroll it to test controls for cover;
-    // both return to the top before the screenshot.
-    const [layout, visual, dom, tested, screenshot] = [
+    // both return to the top before any image is taken.
+    const [layout, visual, design, dom, tested, screenshot] = [
       await this.#layout(session.device.hasTouch),
       VISUAL_CAPTURE.test(id) ? await this.#visual(described) : undefined,
+      await this.#design(id, session.device.id, pictures),
       await this.#dom(),
       await this.#testability(id, response),
-      await screenshotOf(page, this.#caps),
+      await this.#wholePage(id, session.device.id, pictures),
     ];
-    const scripts = await page.evaluate(readScripts, CAPTURE_LIMITS.scripts).catch(() => null);
+    const scripts = await measure(page, readScripts, CAPTURE_LIMITS.scripts).catch(() => null);
     if (scripts && scripts.total > CAPTURE_LIMITS.scripts) this.#caps.add('scripts');
     return {
       id,
@@ -179,8 +185,9 @@ class PageRecording implements PageRecorder {
       dom,
       layout,
       ...optional({ visual }),
+      ...design,
       ...tested,
-      timing: await page.evaluate(readTiming).catch(() => ({})),
+      timing: await measure(page, readTiming).catch(() => ({})),
       ...(Object.keys(this.#marks).length > 0 ? { marks: { ...this.#marks } } : {}),
       // Read last, so trackers that ignore a rejection have had the whole capture to set their cookies.
       ...optional({ privacy: await this.#privacy(), scripts: scripts?.scripts }),
@@ -216,6 +223,28 @@ class PageRecording implements PageRecorder {
       this.#caps.add(`visual: ${errorMessage(error).split('\n')[0] ?? ''}`);
       return undefined;
     }
+  }
+
+  /** What the design is judged by, and the first screen when a designer will look at it (ADR-0043). */
+  async #design(
+    id: string,
+    device: DeviceId,
+    pictures = false,
+  ): Promise<Pick<Capture, 'design' | 'firstScreen'>> {
+    if (!VISUAL_CAPTURE.test(id) || !SHOWCASE.includes(device)) return {};
+    try {
+      const design = await measureDesign(this.#page);
+      return pictures ? { design, firstScreen: await firstScreen(this.#page) } : { design };
+    } catch (error) {
+      this.#caps.add(`design: ${errorMessage(error).split('\n')[0] ?? ''}`);
+      return {};
+    }
+  }
+
+  /** The whole page on the computer, only when a designer will look at it: taken last, since it resizes the viewport. */
+  async #wholePage(id: string, device: DeviceId, pictures = false): Promise<Capture['screenshot']> {
+    if (!pictures || !VISUAL_CAPTURE.test(id) || device !== DESKTOP.id) return undefined;
+    return screenshotOf(this.#page, this.#caps);
   }
 
   /** What the interactions opened, keeping the caps its reading reached. */
@@ -254,7 +283,7 @@ class PageRecording implements PageRecorder {
   }
 
   async #dom(): Promise<Capture['dom']> {
-    const { html, capped } = await this.#page.evaluate(serializeDom, CAPTURE_LIMITS.html);
+    const { html, capped } = await measure(this.#page, serializeDom, CAPTURE_LIMITS.html);
     if (capped) this.#caps.add('html');
     const aria = await this.#page
       .locator('body')

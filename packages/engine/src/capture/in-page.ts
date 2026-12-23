@@ -4,6 +4,7 @@
  * imports and no closures over this module. The layout probes are in
  * in-page-layout.ts.
  */
+import type { Steps } from '../browser/natives.ts';
 
 export interface PageTiming {
   timeToFirstByteMs?: number;
@@ -15,7 +16,7 @@ export interface PageTiming {
 }
 
 /** Navigation and paint timing, the latest LCP and the layout shifts so far; what the engine does not report stays out. */
-export async function readTiming(): Promise<PageTiming> {
+export function* readTiming(): Steps<PageTiming> {
   const timing: PageTiming = {};
   const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
   if (navigation) {
@@ -26,27 +27,26 @@ export async function readTiming(): Promise<PageTiming> {
   }
   const fcp = performance.getEntriesByName('first-contentful-paint')[0];
   if (fcp) timing.firstContentfulPaintMs = fcp.startTime;
-  const buffered = (type: string) =>
-    new Promise<PerformanceEntry[]>((resolve) => {
-      if (!PerformanceObserver.supportedEntryTypes.includes(type)) {
-        resolve([]);
-        return;
-      }
-      const entries: PerformanceEntry[] = [];
-      const observer = new PerformanceObserver((list) => entries.push(...list.getEntries()));
-      observer.observe({ type, buffered: true });
-      // Buffered entries arrive in a task after observe.
-      setTimeout(() => {
-        observer.disconnect();
-        resolve(entries);
-      }, 0);
+  const supports = (type: string) => PerformanceObserver.supportedEntryTypes.includes(type);
+  const watch = (type: string) => {
+    const lists: PerformanceEntry[][] = [];
+    const observer = new PerformanceObserver((list) => {
+      lists[lists.length] = list.getEntries();
     });
-  const [lcp, shifts] = await Promise.all([buffered('largest-contentful-paint'), buffered('layout-shift')]);
-  const last = lcp.at(-1);
+    if (supports(type)) observer.observe({ type, buffered: true });
+    return { lists, observer };
+  };
+  const painted = watch('largest-contentful-paint');
+  const shifted = watch('layout-shift');
+  // Buffered entries arrive in a task after observe.
+  yield 0;
+  painted.observer.disconnect();
+  shifted.observer.disconnect();
+  const last = painted.lists.flat().at(-1);
   if (last) timing.largestContentfulPaintMs = last.startTime;
-  if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
+  if (supports('layout-shift')) {
     timing.cumulativeLayoutShift = (
-      shifts as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]
+      shifted.lists.flat() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]
     )
       .filter((s) => !s.hadRecentInput)
       .reduce((sum, s) => sum + s.value, 0);
@@ -66,21 +66,19 @@ export interface ScriptTime {
  * scripts that ran in them). Null where the browser does not report them,
  * which is everywhere but Chromium.
  */
-export async function readScripts(max: number): Promise<{ scripts: ScriptTime[]; total: number } | null> {
+export function* readScripts(max: number): Steps<{ scripts: ScriptTime[]; total: number } | null> {
   if (!PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) return null;
   type Frame = PerformanceEntry & { scripts: { sourceURL: string; duration: number }[] };
-  const frames = await new Promise<Frame[]>((resolve) => {
-    const entries: Frame[] = [];
-    const observer = new PerformanceObserver((list) => entries.push(...(list.getEntries() as Frame[])));
-    observer.observe({ type: 'long-animation-frame', buffered: true });
-    // Buffered entries arrive in a task after observe.
-    setTimeout(() => {
-      observer.disconnect();
-      resolve(entries);
-    }, 0);
+  const lists: Frame[][] = [];
+  const observer = new PerformanceObserver((list) => {
+    lists[lists.length] = list.getEntries() as Frame[];
   });
+  observer.observe({ type: 'long-animation-frame', buffered: true });
+  // Buffered entries arrive in a task after observe.
+  yield 0;
+  observer.disconnect();
   const byUrl = new Map<string, ScriptTime>();
-  for (const { sourceURL, duration } of frames.flatMap((frame) => frame.scripts)) {
+  for (const { sourceURL, duration } of lists.flat().flatMap((frame) => frame.scripts)) {
     if (!sourceURL) continue;
     const time = byUrl.get(sourceURL) ?? { url: sourceURL, totalMs: 0, longestMs: 0 };
     time.totalMs += duration;

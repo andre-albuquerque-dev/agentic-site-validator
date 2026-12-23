@@ -16,7 +16,12 @@ const error = (file: string, message: string): Problem => ({ file, message, leve
 const warning = (file: string, message: string): Problem => ({ file, message, level: 'warning' });
 
 /** Models an agent may use (ADR-0014). Update together with the price table when models change. */
-export const KNOWN_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
+export const KNOWN_MODELS = [
+  'claude-opus-5-6',
+  'claude-opus-5-5',
+  'claude-sonnet-5-5',
+  'claude-haiku-5-5',
+] as const;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const SAFETY_CLASSES = ['passive', 'interactive', 'search', 'load'];
 const CONTEXTS = ['own', 'shared-desktop', 'none'];

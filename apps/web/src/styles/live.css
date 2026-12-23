@@ -1,0 +1,106 @@
+/* A run as it happens. */
+.live {
+  display: grid;
+  gap: 36px;
+  padding-block: clamp(32px, 4vw, 56px) var(--section);
+}
+.live-head {
+  display: grid;
+  gap: 12px;
+}
+.live-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.stages {
+  display: grid;
+  gap: 4px;
+}
+.stages li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 10px 0 10px 16px;
+  border-left: 4px solid var(--rule);
+  color: var(--pencil);
+}
+.stages span {
+  font-size: var(--t-small);
+}
+.stages .stage-done {
+  border-color: var(--good);
+  color: var(--ink);
+}
+.stages .stage-running {
+  border-color: var(--marker);
+  background: var(--marker-wash);
+  color: var(--ink);
+}
+.stages .stage-failed {
+  border-color: var(--red);
+  color: var(--red-deep);
+}
+@media (min-width: 768px) {
+  .stages {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .stages li {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 12px 12px 12px 0;
+    border-top: 4px solid var(--rule);
+    border-left: 0;
+    line-height: 1.35;
+  }
+  .stages .stage-running {
+    padding-left: 12px;
+  }
+}
+
+.live-columns {
+  display: grid;
+  gap: 40px;
+}
+.live-columns section {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.live-columns h2 {
+  font-size: 1.5rem;
+}
+.specialist {
+  display: grid;
+  gap: 2px;
+  padding-block: 16px;
+  border-top: 1px solid var(--rule);
+}
+.specialist .writing {
+  margin-top: 10px;
+}
+.specialist-waiting h3 {
+  color: var(--pencil);
+}
+.specialist-failed h3 {
+  color: var(--red-deep);
+}
+.live-found li {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-top: 1px solid var(--rule);
+  line-height: 1.4;
+}
+.live-found .status {
+  justify-self: start;
+  font-size: var(--t-small);
+}
+@media (min-width: 1000px) {
+  .live-columns {
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 72px;
+  }
+}

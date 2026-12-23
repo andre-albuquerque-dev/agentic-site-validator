@@ -14,6 +14,7 @@ import { systemClock } from '../core/clock.ts';
 import { errorMessage } from '../core/errors.ts';
 import { decide, type GuardPhase, type RequestFacts } from '../safety/request-guard.ts';
 import type { DeviceProfile } from './devices.ts';
+import { keepNativesIn } from './natives.ts';
 
 /** A request the safety policy stopped: reported as blocked, never as a failure. */
 export interface BlockedRequest {
@@ -79,6 +80,7 @@ export class BrowserSession {
   }
 
   static async open(context: BrowserContext, device: DeviceProfile): Promise<BrowserSession> {
+    await keepNativesIn(context);
     const session = new BrowserSession(await context.newPage(), device);
     session.page.on('request', () => {
       session.#lastRequestAt = systemClock.now();

@@ -6,6 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { ClaudeReply, SendMessage } from '../claude/transport.ts';
+import { UNREADABLE } from '../analyzers/conclude.ts';
+import { CHECKS } from '../checks/catalog.ts';
 import { fingerprint } from '../checks/fingerprint.ts';
 import { manualClock, systemClock } from '../core/clock.ts';
 import type { Lookup } from '../safety/url-intake.ts';
@@ -597,7 +599,7 @@ describe('runValidation', () => {
     });
   });
 
-  it('does not start an agent above the memory ceiling', async () => {
+  it('does not start an agent past the highest memory ceiling', async () => {
     const report = await runValidation(
       { url: 'shop.example' },
       deps({
@@ -608,7 +610,7 @@ describe('runValidation', () => {
     );
     expect(agentResult(report, 'dom')).toMatchObject({
       status: 'inconclusive',
-      reason: 'memory ceiling reached: 2048 MiB used, limit 1024 MiB',
+      reason: 'memory ceiling reached: 2048 MiB used, limit 1731 MiB',
     });
   });
 
@@ -813,6 +815,43 @@ describe('check results (ADR-0019)', () => {
     });
   });
 
+  it('makes only that check inconclusive when what it measured is not a number (ADR-0042)', async () => {
+    const responsive = stub('responsive', (ctx) => {
+      const value = (n: number) => [{ name: 'small text', value: n, unit: '%' }];
+      ctx.check({ checkId: 'responsive.legible-text', status: 'passed', measurements: value(NaN) });
+      ctx.check({ checkId: 'responsive.zoom-allowed', status: 'passed' });
+      return Promise.resolve(clean());
+    });
+    const result = agentResult(await run(responsive).report, 'responsive');
+    expect(result?.status).toBe('passed');
+    expect(result?.checks.map((c) => [c.checkId, c.status, c.reason])).toEqual([
+      ['responsive.legible-text', 'inconclusive', UNREADABLE],
+      ['responsive.zoom-allowed', 'passed', undefined],
+    ]);
+    // The contract's own message is a developer's: it stays in the steps.
+    expect(result?.steps.find((s) => s.name === 'responsive.legible-text')?.note).toMatch(/number/);
+  });
+
+  it('keeps what an agent that failed had proved, and says what it never reached (ADR-0042)', async () => {
+    const network = stub('network', (ctx) => {
+      ctx.check({ checkId: 'network.no-failed-requests', status: 'failed', findingIds: ['n1'] }, [
+        finding('network', 'n1', { checkId: 'network.no-failed-requests' }),
+      ]);
+      return Promise.resolve({ ...clean(), findings: [finding('dom', 'n2')] });
+    });
+    const report = await run(network).report;
+    const result = agentResult(report, 'network');
+    expect(result).toMatchObject({ status: 'failed', reason: 'finding n2 claims to come from dom' });
+    expect(result?.findings.map((f) => f.id)).toEqual(['n1']);
+    expect(report.incidents.map((i) => i.findingIds)).toEqual([['n1']]);
+    const planned = report.plan?.agents[0]?.scenarios.map((s) => s.id) ?? [];
+    const expected = CHECKS.filter((c) => c.agentId === 'network' && planned.includes(c.scenarioId));
+    expect(new Set(result?.checks.map((c) => c.checkId))).toEqual(new Set(expected.map((c) => c.id)));
+    const lost = result?.checks.filter((c) => c.checkId !== 'network.no-failed-requests');
+    expect(lost?.length).toBeGreaterThan(5);
+    expect(lost?.every((c) => c.status === 'inconclusive' && c.reason === result?.reason)).toBe(true);
+  });
+
   it('keeps the status an agent without checks reports, with an empty checklist', async () => {
     expect(agentResult(await run(stub('visual')).report, 'visual')).toMatchObject({
       status: 'passed',
@@ -974,17 +1013,15 @@ describe('Claude explanations (ADR-0029)', () => {
     );
     expect(Report.parse(report)).toEqual(report);
     // One call for the lead's review, one for network, the clean console agent costs nothing, and
-    // the judge's two attempts: this fake answers it with explanations, so the code's text stays.
+    // the judge's two attempts: this fake answers it with explanations, so there is no letter.
     expect(send.mock.calls.map(([p]) => p.model)).toEqual([
       'claude-opus-5-5',
       'claude-haiku-5-5',
       'claude-sonnet-5-5',
       'claude-sonnet-5-5',
     ]);
-    expect(report.verdict).toMatchObject({
-      writtenBy: 'code',
-      claudeNote: 'Claude did not write it (invalid)',
-    });
+    expect(report.verdict).toMatchObject({ claudeNote: 'Claude did not write it (invalid)' });
+    expect(report.verdict).not.toHaveProperty('letter');
     const network = agentResult(report, 'network');
     expect(network?.findings[0]).toMatchObject({
       explanation: 'claude',
@@ -1000,7 +1037,7 @@ describe('Claude explanations (ADR-0029)', () => {
     expect(agentResult(report, 'console')).not.toHaveProperty('llm');
   });
 
-  describe('the judge writes the verdict (ADR-0033)', () => {
+  describe('the judge writes the letter (ADR-0033)', () => {
     const judging = (sentences: unknown) =>
       vi.fn<SendMessage>((params) => {
         if (params.model === 'claude-opus-5-5')
@@ -1027,36 +1064,121 @@ describe('Claude explanations (ADR-0029)', () => {
       );
       expect(Report.parse(report)).toEqual(report);
       expect(report.verdict).toMatchObject({
-        writtenBy: 'claude',
-        sentences: [{ text: 'The hero image fails to load for every visitor.', cites: ['incident-1', 'n1'] }],
+        letter: {
+          language: 'en',
+          sentences: [
+            { text: 'The hero image fails to load for every visitor.', cites: ['incident-1', 'n1'] },
+          ],
+        },
         llm: { calls: 1 },
       });
       const judge = send.mock.calls.find(([p]) => p.model === 'claude-sonnet-5-5')?.[0];
       expect(JSON.stringify(judge?.messages)).toContain('<findings>');
     });
 
-    it("keeps the code's text when Claude cites an ID the report does not have", async () => {
+    it("asks for the letter in the reader's language", async () => {
+      const send = judging([{ text: 'A imagem principal não abre.', cites: ['incident-1'] }]);
+      const report = await runValidation(
+        { url: 'shop.example', options: { claude: true, language: 'pt' } },
+        deps({ agents: withFinding(), claude: send }),
+      );
+      expect(report.verdict?.letter?.language).toBe('pt');
+      const judge = send.mock.calls.find(([p]) => p.model === 'claude-sonnet-5-5')?.[0];
+      expect(JSON.stringify(judge?.messages)).toContain('Brazilian Portuguese');
+    });
+
+    it('leaves the letter out when Claude cites an ID the report does not have', async () => {
       const send = judging([{ text: 'Everything is broken.', cites: ['incident-9'] }]);
       const report = await runValidation(
         { url: 'shop.example', options: { claude: true } },
         deps({ agents: withFinding(), claude: send }),
       );
       expect(report.verdict).toMatchObject({
-        writtenBy: 'code',
         claudeNote: "Claude's text was not used: sentence 1 cites incident-9, which is not in the report",
       });
-      expect(report.verdict?.sentences[0]?.text).toMatch(/^(Grade|No grade)/);
+      expect(report.verdict).not.toHaveProperty('letter');
     });
 
-    it("asks nothing of the judge when Claude is off, and still gives the code's verdict", async () => {
+    it('asks nothing of the judge when Claude is off, and still gives both grades', async () => {
       const send = judging([]);
       const report = await runValidation(
         { url: 'shop.example' },
         deps({ agents: withFinding(), claude: send }),
       );
       expect(send).not.toHaveBeenCalled();
-      expect(report.verdict).toMatchObject({ writtenBy: 'code' });
+      expect(report.verdict).toMatchObject({ technical: { losses: [{ severity: 'major' }] } });
+      expect(report.verdict).not.toHaveProperty('letter');
       expect(report.verdict).not.toHaveProperty('claudeNote');
+    });
+  });
+
+  describe('the images of the page (ADR-0043)', () => {
+    /** An agent that takes the computer's and the phone's captures, as the visual one does. */
+    const looking = stub('visual', async (ctx) => {
+      await Promise.all([ctx.captures.device('desktop-24'), ctx.captures.device('galaxy-s25')]);
+      return clean();
+    });
+    const capture = ({ id, device }: { id: string; device: { id: string } }) =>
+      Promise.resolve({ id, device: device.id, firstScreen: Buffer.from(device.id) } as never);
+    const agents = ALL.map((id) => (id === 'visual' ? looking : stub(id)));
+    const rated = { score: 40, comment: 'plain' };
+    const review = {
+      impression: 'It looks dated.',
+      ratings: { simplicity: rated, variety: rated, color: rated, craft: rated },
+      strengths: [],
+      problems: [],
+    };
+    const reviewing = () =>
+      vi.fn<SendMessage>((params) =>
+        Promise.resolve({
+          ...explained([]),
+          model: params.model,
+          content: [{ type: 'text', text: JSON.stringify(review) }],
+        }),
+      );
+    const imagesSent = (send: ReturnType<typeof reviewing>) =>
+      send.mock.calls.filter(([p]) => JSON.stringify(p.messages).includes('"type":"image"'));
+
+    it('are taken only for the design review, and never go in the report', async () => {
+      const asked: (boolean | undefined)[] = [];
+      const watching = (request: Parameters<typeof capture>[0] & { pictures?: boolean | undefined }) => {
+        asked.push(request.pictures);
+        return capture(request);
+      };
+      const run = (options: object, extra: { claude?: SendMessage } = {}) =>
+        runValidation({ url: 'shop.example', options }, deps({ agents, capture: watching, ...extra }));
+      const plain = await run({});
+      await run({ claude: true }, { claude: reviewing() });
+      const reviewed = await run({ claude: true, designReview: true }, { claude: reviewing() });
+      expect(asked).toEqual([false, false, false, false, true, true]);
+      for (const report of [plain, reviewed])
+        expect(JSON.stringify(report)).not.toContain(Buffer.from('desktop-24').toString('base64'));
+    });
+
+    it('go to Claude only when the user asks for the design review, on top of Claude', async () => {
+      const without = reviewing();
+      const options = { claude: true };
+      await runValidation({ url: 'shop.example', options }, deps({ agents, capture, claude: without }));
+      expect(imagesSent(without)).toEqual([]);
+
+      const send = reviewing();
+      const report = await runValidation(
+        { url: 'shop.example', options: { ...options, designReview: true, language: 'pt' } },
+        deps({ agents, capture, claude: send }),
+      );
+      expect(imagesSent(send).map(([p]) => p.model)).toEqual(['claude-opus-5-6']);
+      expect(report.verdict?.design).toMatchObject({
+        score: 40,
+        reviewed: 40,
+        review: { language: 'pt', impression: 'It looks dated.' },
+      });
+
+      const off = reviewing();
+      await runValidation(
+        { url: 'shop.example', options: { claude: false, designReview: true } },
+        deps({ agents, capture, claude: off }),
+      );
+      expect(off).not.toHaveBeenCalled();
     });
   });
 

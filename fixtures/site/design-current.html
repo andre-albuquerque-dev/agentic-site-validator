@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Current design: every criterion at its ideal</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          17px/1.6 'Segoe UI',
+          system-ui,
+          sans-serif;
+        color: #1d2733;
+        background: #fff;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 64px 24px;
+      }
+      h1 {
+        font-size: clamp(34px, 6vw, 56px);
+        line-height: 1.1;
+        margin: 0 0 24px;
+      }
+      p {
+        max-width: 34em;
+        margin: 0 0 24px;
+      }
+      a {
+        color: #0b6e5f;
+      }
+      .action {
+        display: inline-block;
+        padding: 14px 28px;
+        border-radius: 8px;
+        color: #fff;
+        background: #0b6e5f;
+      }
+      input {
+        display: block;
+        box-sizing: border-box;
+        width: 280px;
+        height: 48px;
+        margin: 24px 0;
+        padding: 0 16px;
+        border: 1px solid #6b7785;
+        border-radius: 8px;
+        font: inherit;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 32px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Bread baked this morning, at your door</h1>
+      <p>
+        We bake before dawn and deliver to the whole neighborhood by seven. Choose your loaves tonight and
+        breakfast is ready when you wake up.
+      </p>
+      <a class="action" href="/index.html">Order for tomorrow</a>
+      <label>Your street <input type="text" /></label>
+      <img src="/img/made.png?w=1600&h=700&kind=gradient" width="1600" height="700" alt="Loaves" />
+      <p>
+        Every loaf takes thirty hours from flour to oven. <a href="/article.html">Read how we make them</a>,
+        or come and see the ovens on Saturday mornings.
+      </p>
+    </main>
+  </body>
+</html>

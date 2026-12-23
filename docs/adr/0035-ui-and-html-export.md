@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-17
 - **Builds on:** [ADR-0019](0019-check-catalog-and-results-model.md) (results model and exports), [ADR-0024](0024-second-skills-review.md) (results-communication, design skills), [ADR-0034](0034-local-server-api.md) (the local server's API)
+- **Amended by:** [ADR-0044](0044-a-report-for-the-owner-of-the-site.md): the design, the order of the report, the start page, the fonts and the two languages
 
 ## Context
 

@@ -8,6 +8,7 @@
  * the first action.
  */
 import type { ElementHandle, Locator } from 'playwright';
+import { pristine } from '../browser/natives.ts';
 import type { BrowserSession } from '../browser/session.ts';
 import { errorMessage } from '../core/errors.ts';
 import { classifyClick } from './click-classifier.ts';
@@ -111,7 +112,7 @@ export class SafeActionExecutor {
   /** Clicks the element only when the click classifier accepts it, read right before the click. */
   click(target: Locator): Promise<ActionRecord> {
     return this.#withElement('click', target, async (handle) => {
-      const facts = await handle.evaluate(readElementFacts);
+      const facts = await handle.evaluate(pristine(readElementFacts));
       const decision = classifyClick(facts);
       if (!decision.allow) return { outcome: 'refused', detail: facts.name, reason: decision.reason };
       await handle.click({ timeout: this.#timeout });
@@ -132,7 +133,7 @@ export class SafeActionExecutor {
         this.#record({ action: 'type', outcome: 'refused', detail: term, reason: limit }),
       );
     return this.#withElement('type', target, async (handle) => {
-      const decision = classifySearchField(await handle.evaluate(readFieldFacts));
+      const decision = classifySearchField(await handle.evaluate(pristine(readFieldFacts)));
       if (!decision.search) return { outcome: 'refused', detail: term, reason: decision.reason };
       this.#loadTerms.used++;
       this.#runTerms.used++;

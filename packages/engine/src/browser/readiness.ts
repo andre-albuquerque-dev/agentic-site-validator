@@ -13,6 +13,7 @@ import type { Page } from 'playwright';
 import { errors } from 'playwright';
 import { escalate, formatDuration } from '../core/capacity.ts';
 import { StepOutcome, type StepRecorder } from '../resilience/step-recorder.ts';
+import { measure, type Steps } from './natives.ts';
 import type { BrowserSession } from './session.ts';
 
 export interface ReadinessOptions {
@@ -74,7 +75,10 @@ export async function waitForReady(
   const busy = `requests kept starting for ${formatDuration(o.networkMaxMs)}`;
   await rung(steps, 'readiness.network-quiet', () => session.quiet(o.quietMs, o.networkMaxMs), busy);
   const changing = `the DOM kept changing for ${formatDuration(o.domMaxMs)}`;
-  const stable = () => afterRedirects(page, o.loadTimeoutMs, () => domStable(page, o.stableMs, o.domMaxMs));
+  const stable = () =>
+    afterRedirects(page, o.loadTimeoutMs, () =>
+      measure(page, domStable, { stableMs: o.stableMs, maxMs: o.domMaxMs }),
+    );
   await rung(steps, 'readiness.dom-stable', stable, changing);
   await session.endInitialLoad();
   beforeScroll?.();
@@ -103,7 +107,6 @@ function loaded(page: Page, timeout: number): Promise<boolean> {
   );
 }
 
-/** Resolves true once the DOM goes `stableMs` without a mutation, or false at `maxMs`. Runs in the page. */
 /** Script redirects a page may make before its initial load ends; past them, the error stands. */
 export const MAX_SCRIPT_REDIRECTS = 2;
 
@@ -127,26 +130,24 @@ async function afterRedirects<T>(page: Page, loadTimeoutMs: number, settle: () =
   }
 }
 
-function domStable(page: Page, stableMs: number, maxMs: number): Promise<boolean> {
-  return page.evaluate(
-    ({ stableMs, maxMs }) =>
-      new Promise<boolean>((resolve) => {
-        const done = (settled: boolean) => {
-          observer.disconnect();
-          clearTimeout(quiet);
-          clearTimeout(cap);
-          resolve(settled);
-        };
-        let quiet = setTimeout(done, stableMs, true);
-        const cap = setTimeout(done, maxMs, false);
-        const observer = new MutationObserver(() => {
-          clearTimeout(quiet);
-          quiet = setTimeout(done, stableMs, true);
-        });
-        observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-      }),
-    { stableMs, maxMs },
-  );
+/** Whether the DOM goes `stableMs` without a mutation before `maxMs` pass. Runs in the page. */
+function* domStable({ stableMs, maxMs }: { stableMs: number; maxMs: number }): Steps<boolean> {
+  const started = performance.now();
+  let changed = started;
+  const observer = new MutationObserver(() => {
+    changed = performance.now();
+  });
+  observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  for (;;) {
+    const now = performance.now();
+    const quietIn = changed + stableMs - now;
+    const lateIn = started + maxMs - now;
+    if (quietIn <= 0 || lateIn <= 0) {
+      observer.disconnect();
+      return quietIn <= 0;
+    }
+    yield Math.min(quietIn, lateIn);
+  }
 }
 
 /**
@@ -157,20 +158,24 @@ function domStable(page: Page, stableMs: number, maxMs: number): Promise<boolean
  * full screen and the page away from the top afterwards.
  */
 async function scrollThrough(session: BrowserSession, o: ReadinessOptions): Promise<boolean> {
-  const reachedBottom = await session.page.evaluate(
-    async ({ maxScreens, pauseMs }) => {
-      const atBottom = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
-      for (let screen = 0; screen < maxScreens && !atBottom(); screen++) {
-        window.scrollBy({ top: window.innerHeight, behavior: 'instant' });
-        await new Promise((resolve) => setTimeout(resolve, pauseMs));
-      }
-      return atBottom();
-    },
-    { maxScreens: o.maxScreens, pauseMs: o.scrollPauseMs },
-  );
-  await session.page.evaluate(() => {
+  const { page } = session;
+  const reachedBottom = await measure(page, scrollDown, {
+    maxScreens: o.maxScreens,
+    pauseMs: o.scrollPauseMs,
+  });
+  await measure(page, () => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
   await session.quiet(o.quietMs, o.networkMaxMs);
   return reachedBottom;
+}
+
+/** Scrolls to the bottom, a screen at a time; whether it got there. Runs in the page. */
+function* scrollDown({ maxScreens, pauseMs }: { maxScreens: number; pauseMs: number }): Steps<boolean> {
+  const atBottom = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  for (let screen = 0; screen < maxScreens && !atBottom(); screen++) {
+    window.scrollBy({ top: window.innerHeight, behavior: 'instant' });
+    yield pauseMs;
+  }
+  return atBottom();
 }

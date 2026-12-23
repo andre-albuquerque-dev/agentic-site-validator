@@ -3,7 +3,12 @@
  * Cache writes use the five-minute cache, billed at 1.25 times the input price.
  * The table is a copy: when Anthropic changes a price, change it here and in ADR-0014.
  */
-export const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
+export const MODELS = [
+  'claude-opus-5-6',
+  'claude-opus-5-5',
+  'claude-sonnet-5-5',
+  'claude-haiku-5-5',
+] as const;
 export type Model = (typeof MODELS)[number];
 
 interface Price {
@@ -14,6 +19,7 @@ interface Price {
 
 /** US dollars per million tokens. Haiku 5.5's cache read is 10% of its input price. */
 export const PRICES: Readonly<Record<Model, Price>> = {
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.2 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01 },

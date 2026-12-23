@@ -7,6 +7,7 @@
  * search field, never pressing Enter.
  */
 import type { Locator } from 'playwright';
+import { measure } from '../browser/natives.ts';
 import type { BrowserSession } from '../browser/session.ts';
 import { SafeActionExecutor, type ActionRecord, type TermCounter } from '../scenarios/executor.ts';
 
@@ -77,7 +78,7 @@ async function searchOnce(
   const search = page.locator(SEARCH_FIELDS).filter({ visible: true }).first();
   if ((await search.count()) === 0) return;
   beforeSearch?.();
-  const term = await page.evaluate(pickTerm);
+  const term = await measure(page, pickTerm);
   await executor.typeSearch(search, term, afterSearch ? () => afterSearch(term) : undefined);
   await executor.wait(SETTLE_MS);
 }

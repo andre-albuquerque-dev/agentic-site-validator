@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A button on a colored page: by default of the opposite color, with ?alike of a close one</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 40px;
+        background: #ffd2b3;
+        color: #1c1747;
+        font: 18px/1.5 sans-serif;
+      }
+      button {
+        padding: 14px 28px;
+        border: 0;
+        background: #00d2ff;
+        color: #1c1747;
+        font: inherit;
+      }
+      .alike button {
+        background: #ffc08f;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Fresh bread, every morning</h1>
+    <p>Order by six and pick it up the next day.</p>
+    <button type="button">Order now</button>
+    <script>
+      if (location.search === '?alike') document.body.className = 'alike';
+    </script>
+  </body>
+</html>

@@ -12,7 +12,7 @@
 import { requireCheck, type CheckDefinition, type Threshold } from '../checks/catalog.ts';
 import { judgeValue } from '../checks/judge.ts';
 import type { Evidence } from '../schemas/contract.ts';
-import type { LabPreset, LabRun } from '../schemas/lab.ts';
+import { LAB_LOAD_TIMEOUT_MS, type LabPreset, type LabRun } from '../schemas/lab.ts';
 import type { Analysis } from './confirm.ts';
 import { conclude, inconclusive, notApplicable, type Problem, type Source } from './conclude.ts';
 
@@ -66,6 +66,9 @@ const measured = (runs: readonly LabRun[]) => runs.filter((r) => r.error === und
 /** Whether a preset needs another run before it can be judged. */
 export function needsAnother(runs: readonly LabRun[]): boolean {
   if (runs.length >= MAX_RUNS) return false;
+  // The page kept this run waiting to the limit, and would keep the next: more would
+  // outlast the agent's time and lose every speed result.
+  if (runs.some((r) => r.durationMs >= LAB_LOAD_TIMEOUT_MS)) return false;
   const ok = measured(runs);
   // A run Lighthouse could not finish gets one retry.
   if (ok.length === 0) return runs.length < 2;

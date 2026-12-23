@@ -1,15 +1,19 @@
 /**
  * Protects the user's machine (ARCHITECTURE.md, Safety and privacy): bounds how
- * many agents run at once, makes a new agent wait while the machine is short of
- * free memory or its CPU or event loop is saturated (admission-gate.ts,
- * ADR-0020), and refuses to start an agent when this
- * process's memory is above the ceiling. Browser contexts get their own bound
- * and the same memory gate in the browser layer.
+ * many agents run at once, and makes a new agent wait while the machine is
+ * short of free memory, its CPU or event loop is saturated (admission-gate.ts,
+ * ADR-0020), or this process holds more memory than its ceiling. Browser
+ * contexts get their own bound and the same machine gates in the browser layer.
  *
  * When memory reaches the ceiling, the ceiling grows by 30% (ADR-0017), at most
  * twice per run, and only when the operating system reports enough free memory
  * to cover the increase and still keep a reserve. Concurrency never grows:
  * when the machine is the bottleneck, more parallel work slows every agent.
+ *
+ * Above a ceiling that cannot grow, an agent waits for the others to end, and
+ * the last one starts all the same: an area is not left out of the report over
+ * memory this process is about to give back (ADR-0042). Only past the highest
+ * ceiling, both raises included, does no agent start.
  */
 import { freemem } from 'node:os';
 import { escalate } from '../core/capacity.ts';
@@ -38,9 +42,6 @@ export const DEFAULT_LIMITS: ResourceLimits = {
 
 export const MAX_MEMORY_ESCALATIONS = 2;
 
-/** `raised` says why the ceiling grew, for the agent's steps. */
-export type MemoryCheck = { ok: true; raised?: string } | { ok: false; reason: string };
-
 /** What the guard reads about this process and the machine; injectable for tests. */
 export interface ResourceProbes extends Partial<MachineProbes> {
   /** This process's resident memory. */
@@ -59,6 +60,8 @@ export class ResourceGuard {
   readonly #slots: Semaphore;
   readonly #gate: AdmissionGate;
   #escalations = 0;
+  /** Why the ceiling grew, until an admitted agent records it. */
+  #raises: string[] = [];
 
   constructor(limits: Partial<ResourceLimits> = {}, probes: Partial<ResourceProbes> = {}) {
     this.limits = { ...DEFAULT_LIMITS, ...limits };
@@ -72,8 +75,7 @@ export class ResourceGuard {
       ...probes,
     };
     this.#slots = new Semaphore(this.limits.maxParallelAgents);
-    // The gate reads only the machine; `used` is this process, for the ceiling.
-    this.#gate = new AdmissionGate(this.#probes);
+    this.#gate = new AdmissionGate({ ...this.#probes, overCeiling: () => this.#overCeiling() });
   }
 
   get active(): number {
@@ -85,24 +87,24 @@ export class ResourceGuard {
     return escalate(this.limits.memoryCeilingBytes, this.#escalations);
   }
 
-  checkMemory(): MemoryCheck {
+  /** Why no agent may start, not even alone: this process is past the highest ceiling it may ever have. */
+  refusal(): string | undefined {
     const used = this.#probes.used();
-    const ceiling = this.memoryCeilingBytes;
-    if (used <= ceiling) return { ok: true };
-    const raised = this.#raise(used);
-    if (raised) return { ok: true, raised };
-    return { ok: false, reason: `memory ceiling reached: ${mib(used)} used, limit ${mib(ceiling)}` };
+    const highest = escalate(this.limits.memoryCeilingBytes, MAX_MEMORY_ESCALATIONS);
+    return used > highest ? `memory ceiling reached: ${mib(used)} used, limit ${mib(highest)}` : undefined;
   }
 
   /**
    * Waits until the machine can take one more agent: every gate admits it, or
    * no other admitted agent is running. Call it inside `run`, and `release`
    * when the agent ends. `notes` say, for the agent's steps, which gate made
-   * it wait or let it start past a threshold.
+   * it wait or let it start past a threshold, and when the ceiling grew.
    */
   async admit(signal?: AbortSignal): Promise<{ notes: GateNote[]; release: () => void }> {
     const { release, ...admission } = await this.#gate.admit(signal);
-    return { notes: this.#gate.describe(admission, 'agent'), release };
+    const raises = this.#raises.map((note): GateNote => ({ gate: 'ceiling', note }));
+    this.#raises = [];
+    return { notes: [...raises, ...this.#gate.describe(admission, 'agent')], release };
   }
 
   /**
@@ -113,13 +115,23 @@ export class ResourceGuard {
     return this.#slots.run(task, signal);
   }
 
-  /** Raises the ceiling by 30% if the machine can afford it; says why, or undefined. */
-  #raise(used: number): string | undefined {
-    if (this.#escalations >= MAX_MEMORY_ESCALATIONS) return undefined;
+  /** Past the ceiling, raises it when it can; when it cannot, says what is held and allowed. */
+  #overCeiling(): string | undefined {
+    const used = this.#probes.used();
+    const ceiling = this.memoryCeilingBytes;
+    return used <= ceiling || this.#raise(used) ? undefined : `${mib(used)} used, limit ${mib(ceiling)}`;
+  }
+
+  /** Raises the ceiling by 30% if the machine can afford it. */
+  #raise(used: number): boolean {
+    if (this.#escalations >= MAX_MEMORY_ESCALATIONS) return false;
     const next = escalate(this.limits.memoryCeilingBytes, this.#escalations + 1);
     const free = this.#probes.free();
-    if (used > next || free - (next - used) < MEMORY_RESERVE_BYTES) return undefined;
+    if (used > next || free - (next - used) < MEMORY_RESERVE_BYTES) return false;
     this.#escalations++;
-    return `memory ceiling raised by 30% to ${mib(next)}: ${mib(used)} used, ${mib(free)} free on this machine`;
+    this.#raises.push(
+      `memory ceiling raised by 30% to ${mib(next)}: ${mib(used)} used, ${mib(free)} free on this machine`,
+    );
+    return true;
   }
 }

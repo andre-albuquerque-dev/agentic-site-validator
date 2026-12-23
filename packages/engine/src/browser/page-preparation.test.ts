@@ -184,11 +184,10 @@ describe('screenshots', { timeout: 30_000 }, () => {
       const box = await session.page.locator('#email').boundingBox();
       const heading = await session.page.locator('h1').boundingBox();
       if (!box || !heading) throw new Error('fixture elements are missing');
-      // Playwright paints masks in magenta by default.
-      expect(await pixel(session, image, box.x + box.width / 2, box.y + box.height / 2)).toEqual([
-        255, 0, 255,
-      ]);
-      expect(await pixel(session, image, heading.x + 2, heading.y + 2)).not.toEqual([255, 0, 255]);
+      // MASK_COLOR, a neutral grey.
+      const masked = [0xc9, 0xce, 0xd6];
+      expect(await pixel(session, image, box.x + box.width / 2, box.y + box.height / 2)).toEqual(masked);
+      expect(await pixel(session, image, heading.x + 2, heading.y + 2)).not.toEqual(masked);
     });
   });
 

@@ -61,7 +61,7 @@ describe('the catalog follows docs/SCENARIOS.md', () => {
 describe('risk-based planning (ADR-0009, section 3)', () => {
   it('runs core scenarios everywhere and skips the inapplicable ones with the reason', () => {
     const { scenarios, skipped } = plan(profile(), 'visual');
-    expect(scenarios.map((s) => s.id)).toEqual(['visual.core', 'visual.lazy-media']);
+    expect(scenarios.map((s) => s.id)).toEqual(['visual.core', 'visual.design', 'visual.lazy-media']);
     expect(skipped).toContainEqual({ id: 'visual.carousel', reason: 'not applicable: no carousel found' });
   });
 

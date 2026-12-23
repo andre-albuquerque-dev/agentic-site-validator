@@ -99,8 +99,10 @@ export function scriptedRun({ fail }: { fail?: string } = {}): ScriptedRun {
 }
 
 const WEB = join(import.meta.dirname, '../../web');
-/** The real report the UI tests read: the fixture site's defects page, run by the six agents. */
+/** The real report the UI tests read: the fixture site's page of network defects, evaluated by the six agents. */
 export const FIXTURE_REPORT_ID = '0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30';
+/** Its address, as the list of reports shows it. */
+export const FIXTURE_REPORT_SITE = '127.0.0.1:4173/network-defects.html';
 
 /** A port free on the loopback interface, for a server under test. */
 export async function freePort(): Promise<number> {

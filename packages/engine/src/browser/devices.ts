@@ -84,3 +84,9 @@ export const DEVICES: Readonly<Record<DeviceId, DeviceProfile>> = Object.fromEnt
 
 /** The profile the shared desktop page load uses (ADR-0015). */
 export const DESKTOP: DeviceProfile = DEVICES['desktop-24'];
+/**
+ * The computer and the phone a page's design is judged on (ADR-0043): the
+ * most common size of each kind.
+ */
+export const PHONE: DeviceProfile = DEVICES['galaxy-s25'];
+export const SHOWCASE: readonly DeviceId[] = [DESKTOP.id, PHONE.id];

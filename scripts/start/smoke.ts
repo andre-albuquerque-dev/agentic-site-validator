@@ -23,7 +23,7 @@ interface Report {
   /** Why the run did not complete. */
   reason?: string;
   /** Null when nothing could be judged. */
-  verdict: { score: number | null; coverage?: { value: number | null } } | null;
+  verdict: { technical: { score: number | null; coverage: { value: number | null } } } | null;
 }
 
 async function until<T>(what: string, timeoutMs: number, attempt: () => Promise<T | undefined>): Promise<T> {
@@ -87,8 +87,8 @@ try {
   const { status, reason, verdict } = await validate(
     `http://127.0.0.1:${String((site.address() as AddressInfo).port)}/`,
   );
-  const coverage = verdict?.coverage?.value ?? 0;
-  console.log(`\nsmoke: ${status}, score ${String(verdict?.score)}, coverage ${coverage}`);
+  const coverage = verdict?.technical.coverage.value ?? 0;
+  console.log(`\nsmoke: ${status}, score ${String(verdict?.technical.score)}, coverage ${coverage}`);
   if (status !== 'completed' || coverage < MIN_COVERAGE)
     throw new Error(`the validation did not conclude: ${reason ?? 'a browser may not open on this system'}`);
 } finally {

@@ -113,6 +113,9 @@ describe('texts that look like rendering bugs or errors', { timeout: 60_000 }, (
         '#alert': 'alert',
       });
       expect(texts.some((t) => t.text.includes('{{ user.name }}') || t.text.startsWith('www.'))).toBe(false);
+      // A piece of an address the page breaks up with <wbr>: alone, it would look like a key.
+      expect(textDefectOf('openLoginPage.do')).toBe('key');
+      expect(texts.some((t) => t.text === 'openLoginPage.do')).toBe(false);
       const story = texts.find((t) => t.text.includes('something went wrong'));
       expect(story?.blockChars).toBeGreaterThan(200);
     }

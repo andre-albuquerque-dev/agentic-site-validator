@@ -80,9 +80,21 @@ export type RunPlan = z.infer<typeof RunPlan>;
 export const RunStatus = z.enum(['completed', 'blocked', 'failed', 'cancelled']);
 export type RunStatus = z.infer<typeof RunStatus>;
 
+/** The languages the report is written in; the visitor's browser picks the first one shown. */
+export const Language = z.enum(['pt', 'en']);
+export type Language = z.infer<typeof Language>;
+
 export const RunOptions = z.strictObject({
   allowLocal: z.boolean(),
   claude: z.boolean(),
+  /**
+   * With Claude on: sends images of the page, its form fields covered, to
+   * Claude for a designer's review (ADR-0043). A choice of its own, since
+   * images leave the machine only here.
+   */
+  designReview: z.boolean().optional(),
+  /** The language Claude writes in; English by default. */
+  language: Language.optional(),
   /** Asks for the load test, which runs only on a local or verified target the user confirms (ADR-0004). */
   loadTest: z.boolean().optional(),
   /** The token of the ownership file the user published on the origin (ADR-0004); it is public by design. */

@@ -73,6 +73,6 @@ export async function loadTest(ctx: AgentContext): Promise<ScenarioResult> {
   }
   if ('refused' in outcome) return inconclusive(ctx, `refused: ${outcome.refused}`);
   const analysis = analyzeLoad(outcome.run);
-  ctx.check(analysis.report);
+  ctx.check(analysis.report, analysis.findings);
   return { findings: analysis.findings, metrics: metricsOf(outcome.run) };
 }

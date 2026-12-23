@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -35,6 +35,39 @@ describe('ReportStore', () => {
     const [summary] = await s.list();
     expect(summary).toMatchObject({ runId: id(1), url: 'https://shop.example/', status: 'completed' });
     expect(Date.parse(summary?.deletesAt ?? '') - now).toBeGreaterThan(29 * DAY);
+  });
+
+  it('lists both grades, and grades a report of version 1 again without changing its file', async () => {
+    const s = store();
+    const old = JSON.parse(JSON.stringify(reportFor(id(1)))) as Record<string, unknown>;
+    delete old.images;
+    const agent = {
+      agentId: 'dom',
+      status: 'passed',
+      findings: [],
+      metrics: {},
+      coverage: { scenariosRun: [], scenariosSkipped: [], capsReached: [] },
+      startedAt: old.startedAt,
+      durationMs: 1,
+      attempts: 1,
+      steps: [],
+      checks: [],
+    };
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 1,
+      agents: ['visual', 'responsive', 'dom', 'console', 'network', 'performance'].map((agentId) => ({
+        ...agent,
+        agentId,
+      })),
+      verdict: { score: 92, grade: 'A' },
+    });
+    const path = join(dir, `${id(1)}.json`);
+    await writeFile(path, text);
+    expect(await s.list()).toMatchObject([
+      { technical: { grade: 'A', score: 100 }, design: { grade: null, score: null } },
+    ]);
+    expect(await readFile(path, 'utf8')).toBe(text);
   });
 
   it('deletes reports past the retention period', async () => {

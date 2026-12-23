@@ -8,18 +8,24 @@
  */
 import type { VisualHelpers } from './in-page-visual.ts';
 
-/** A control a scenario may click, with the element it opens, by selector. */
+/** A control a scenario may click, with the element it opens. */
 export interface Opener {
+  /** Its short selector, as a finding shows it. */
+  selector: string;
+  /** Its path (`pathOf`), to act on it. */
   control: string;
-  /** The element the control opens or shows, when the markup says which. */
+  /** The path of the element the control opens or shows, when the markup says which. */
   opens?: string;
   /** The control's accessible name, or its text. */
   name: string;
 }
 
 export interface CarouselFacts {
+  /** Its short selector, as a finding shows it. */
   selector: string;
-  /** The control that shows the next slide, if the carousel has one. */
+  /** Its path, to read it again. */
+  path: string;
+  /** The path of the control that shows the next slide, if the carousel has one. */
   next?: string;
 }
 
@@ -34,11 +40,13 @@ export interface ContentFacts {
 
 export interface DialogFacts extends ContentFacts {
   selector: string;
+  /** Its path, to tell it from another dialog. */
+  path: string;
   /** How far its box passes the viewport, in CSS px; 0 when it fits. */
   outsidePx: number;
   /** Fixed, or in the top layer: scrolling cannot bring what passes the viewport into view. */
   fixed: boolean;
-  /** The control inside it whose name says it closes it. */
+  /** The path of the control inside it whose name says it closes it. */
   close?: string;
 }
 
@@ -59,13 +67,17 @@ export function findCarousels(
       const control = [...el.querySelectorAll('button, [role="button"]')].find(
         (b) => h.isShown(b) && nextName.test(nameOf(b)),
       );
-      return { selector: h.selectorOf(el), ...(control ? { next: h.selectorOf(control) } : {}) };
+      return {
+        selector: h.selectorOf(el),
+        path: h.pathOf(el),
+        ...(control ? { next: h.pathOf(control) } : {}),
+      };
     });
 }
 
 /** What a carousel shows now: the sources of its images in view and its text in view, to tell one slide from the next. */
-export function carouselShows({ selector }: { selector: string }, h: VisualHelpers): string {
-  const root = document.querySelector(selector);
+export function carouselShows({ path }: { path: string }, h: VisualHelpers): string {
+  const root = document.querySelector(path);
   if (!root) return '';
   const inView = (el: Element) => h.isShown(el) && !h.offscreen(el);
   const images = [...root.querySelectorAll('img')].filter(inView).map((i) => i.currentSrc || i.src);
@@ -87,7 +99,12 @@ export function findTabs({ max }: { max: number }, h: VisualHelpers): Opener[] {
       const name = (tab.getAttribute('aria-label') ?? (tab as HTMLElement).innerText)
         .replace(/\s+/g, ' ')
         .trim();
-      return { control: h.selectorOf(tab), ...(panel ? { opens: h.selectorOf(panel) } : {}), name };
+      return {
+        selector: h.selectorOf(tab),
+        control: h.pathOf(tab),
+        ...(panel ? { opens: h.pathOf(panel) } : {}),
+        name,
+      };
     });
 }
 
@@ -99,9 +116,15 @@ export function findTabs({ max }: { max: number }, h: VisualHelpers): Opener[] {
 export function findAccordions({ max }: { max: number }, h: VisualHelpers): Opener[] {
   const nameOf = (el: Element) =>
     (el.getAttribute('aria-label') ?? (el as HTMLElement).innerText).replace(/\s+/g, ' ').trim();
+  const opener = (control: Element, opens: Element): Opener => ({
+    selector: h.selectorOf(control),
+    control: h.pathOf(control),
+    opens: h.pathOf(opens),
+    name: nameOf(control),
+  });
   const summaries = [...document.querySelectorAll('details:not([open]) > summary')]
     .filter((s) => h.isShown(s))
-    .map((s) => ({ control: h.selectorOf(s), opens: h.selectorOf(s.parentElement ?? s), name: nameOf(s) }));
+    .map((s) => opener(s, s.parentElement ?? s));
   const buttons = [...document.querySelectorAll('[aria-expanded="false"][aria-controls]')]
     .filter(
       (b) =>
@@ -112,14 +135,14 @@ export function findAccordions({ max }: { max: number }, h: VisualHelpers): Open
     )
     .flatMap((b) => {
       const panel = document.getElementById(b.getAttribute('aria-controls') ?? '');
-      return panel ? [{ control: h.selectorOf(b), opens: h.selectorOf(panel), name: nameOf(b) }] : [];
+      return panel ? [opener(b, panel)] : [];
     });
   return [...summaries, ...buttons].slice(0, max);
 }
 
 /** What an opened panel holds: whether it shows, and its visible text and media. */
-export function contentOf({ selector }: { selector: string }, h: VisualHelpers): ContentFacts {
-  const el = document.querySelector(selector);
+export function contentOf({ path }: { path: string }, h: VisualHelpers): ContentFacts {
+  const el = document.querySelector(path);
   if (!el) return { shown: false, chars: 0, media: 0 };
   // A details element's content is what follows its summary.
   const parts =
@@ -154,7 +177,8 @@ export function findDialogOpeners({ max }: { max: number }, h: VisualHelpers): O
     )
     .slice(0, max)
     .map((el) => ({
-      control: h.selectorOf(el),
+      selector: h.selectorOf(el),
+      control: h.pathOf(el),
       name: (el.getAttribute('aria-label') ?? (el as HTMLElement).innerText).replace(/\s+/g, ' ').trim(),
     }));
 }
@@ -183,12 +207,13 @@ export function openDialog({ close }: { close: string }, h: VisualHelpers): Dial
   const text = (dialog as HTMLElement).innerText.replace(/\s+/g, '');
   return {
     selector: h.selectorOf(dialog),
+    path: h.pathOf(dialog),
     shown: true,
     chars: text.length,
     media: [...dialog.querySelectorAll('img, video, canvas, svg')].filter((m) => h.isShown(m)).length,
     outsidePx: Math.round(outsidePx),
     fixed: modal || getComputedStyle(dialog).position === 'fixed',
-    ...(control ? { close: h.selectorOf(control) } : {}),
+    ...(control ? { close: h.pathOf(control) } : {}),
   };
 }
 
@@ -235,5 +260,5 @@ export function findMenuToggle(_: null, h: VisualHelpers): Opener | null {
   const name = (toggle.getAttribute('aria-label') ?? (toggle as HTMLElement).innerText)
     .replace(/\s+/g, ' ')
     .trim();
-  return { control: h.selectorOf(toggle), name };
+  return { selector: h.selectorOf(toggle), control: h.pathOf(toggle), name };
 }

@@ -1,0 +1,594 @@
+/* The start page (DESIGN.md, Screens). */
+.hero {
+  padding-block: clamp(36px, 5vw, 64px) clamp(28px, 3vw, 40px);
+}
+.hero .wrap {
+  display: grid;
+  gap: 20px;
+}
+.hero h1 {
+  font-size: var(--t-hero);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+.hero .lead {
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+.hero-desk {
+  padding-bottom: 56px;
+}
+.hero-desk > .wrap {
+  display: grid;
+  gap: 16px;
+}
+
+/* the window: its address bar is the field */
+.window {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 18px 48px rgb(31 39 68 / 0.12);
+}
+.window-bar {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.window-bar label {
+  font-weight: 700;
+}
+.address {
+  display: grid;
+  gap: 10px;
+}
+.address input {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+  background: var(--field);
+  font-size: var(--t-3);
+}
+.address input::placeholder {
+  color: var(--pencil);
+  opacity: 1;
+}
+.address input:hover {
+  border-color: var(--ink);
+}
+.address input:focus-visible {
+  border-color: var(--link);
+  outline: 3px solid var(--link);
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+.address input[aria-invalid] {
+  border-color: var(--red);
+}
+.address .btn {
+  min-height: 56px;
+  padding-inline: 28px;
+  font-size: var(--t-3);
+}
+.help {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+.help-error {
+  color: var(--red-deep);
+  font-weight: 650;
+}
+@media (min-width: 768px) {
+  .window-bar {
+    padding: 22px 28px;
+  }
+  .address {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* options */
+.choices {
+  display: grid;
+  gap: 14px;
+  max-width: 78ch;
+}
+.choice {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-height: 44px;
+  padding-block: 4px;
+  cursor: pointer;
+}
+.choice input {
+  width: 22px;
+  height: 22px;
+  margin: 3px 0 0;
+  accent-color: var(--link);
+}
+.ownership {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-left: 36px;
+}
+
+/* on whose word the grades rest, before anyone types */
+.trust {
+  max-width: 78ch;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.47;
+}
+
+/* the example, corrected */
+.example-picture {
+  display: grid;
+}
+.bakery {
+  display: grid;
+  gap: 20px;
+  padding: 18px;
+  --paper: #ffffff;
+  --red: #c01f2e;
+  background: #fffaf3;
+  color: #3a2413;
+  line-height: 1.4;
+}
+.bakery-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  font-size: var(--t-small);
+}
+.bakery-nav strong {
+  font-size: var(--t-3);
+}
+.bakery-nav span {
+  white-space: pre-wrap;
+}
+.bakery-hero {
+  display: grid;
+  gap: 18px;
+  align-items: center;
+}
+.bakery-text {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.bakery-headline {
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.bakery-pale {
+  max-width: 28ch;
+  color: #cdbda9;
+}
+.bakery-button {
+  padding: 1px 10px;
+  border-radius: 4px;
+  background: #8f4a1c;
+  color: #ffffff;
+  font-size: var(--t-least);
+}
+.bakery-photo {
+  width: 100%;
+  height: 170px;
+  border-radius: 6px;
+}
+.bakery-products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.bakery-products > span {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.bakery-products svg:not(.loop) {
+  width: 100%;
+  border-radius: 6px;
+}
+.bakery-broken {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  aspect-ratio: 3 / 2;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid #d5c8b6;
+  background: #ffffff;
+  font-size: var(--t-least);
+  font-weight: 400;
+}
+.bakery-products .bakery-broken svg {
+  flex: none;
+  width: 20px;
+  border-radius: 0;
+}
+.marked {
+  position: relative;
+}
+.marked > .mark-number {
+  position: absolute;
+  z-index: 1;
+  top: -20px;
+  right: -20px;
+}
+.example-notes {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 20px 18px 24px;
+}
+.example-notes > p {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.example-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.example-grades > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+  line-height: 1.35;
+}
+.example-grades .grade {
+  width: 76px;
+  height: 76px;
+}
+.example-grades .grade strong {
+  font-size: 2.5rem;
+}
+.example-grades b {
+  display: block;
+  font-size: var(--t-text);
+}
+.example-notes ol {
+  display: grid;
+  gap: 12px;
+  counter-reset: note;
+}
+.example-notes li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 10px;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  counter-increment: note;
+}
+.example-notes li::before {
+  content: counter(note);
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--paper);
+  font-size: var(--t-least);
+  font-weight: 700;
+  line-height: 1;
+}
+@media (max-width: 767px) {
+  /* its text would be cut in a picture this small */
+  .bakery-broken > span {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .bakery {
+    padding: 28px;
+  }
+  .bakery-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+  .bakery-photo {
+    height: 210px;
+  }
+}
+@media (min-width: 1000px) {
+  .example-picture {
+    grid-template-columns: minmax(0, 1fr) 316px;
+  }
+  .example-notes {
+    padding: 28px 28px 28px 24px;
+    border-left: 2px solid var(--margin);
+  }
+}
+
+/* the pen corrects once: loops in order, then the grades */
+@media (prefers-reduced-motion: no-preference) {
+  .example .loop path {
+    stroke-dasharray: 1200;
+    animation: draw 0.9s linear both;
+  }
+  .example .grade svg {
+    animation: stamp 0.4s 1.2s ease-out both;
+  }
+  .bakery-products .loop path {
+    animation-delay: 0s;
+  }
+  .bakery-pale .loop path {
+    animation-delay: 0.3s;
+  }
+  .bakery-button .loop path {
+    animation-delay: 0.6s;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1200;
+  }
+}
+@keyframes stamp {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* what you get */
+.receive {
+  display: grid;
+  gap: 40px;
+}
+.receive-usual {
+  display: grid;
+  gap: 8px;
+  color: var(--pencil);
+}
+.receive-usual pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.receive-ours {
+  display: grid;
+  gap: 8px;
+}
+.receive h3 {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.receive .entry h3 {
+  color: var(--ink);
+  font-size: var(--t-3);
+  font-weight: 700;
+}
+.receive-parts {
+  display: grid;
+  align-content: start;
+  gap: 22px;
+}
+.receive-parts dt {
+  font-size: var(--t-3);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.receive-parts dd {
+  color: var(--ink-2);
+}
+@media (min-width: 1000px) {
+  .receive {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 48px 64px;
+  }
+  .receive-sample {
+    display: grid;
+    align-content: start;
+    gap: 32px;
+  }
+}
+
+/* what it costs */
+.facts {
+  display: grid;
+}
+.facts li {
+  display: grid;
+  gap: 8px;
+  padding-block: 26px;
+  border-top: 1px solid var(--edge);
+}
+.facts p {
+  max-width: 30em;
+  font-size: clamp(1.375rem, 1.15rem + 1vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+@media (min-width: 1000px) {
+  .facts li {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 48px;
+    align-items: baseline;
+  }
+}
+
+/* how it works */
+.steps {
+  display: grid;
+  gap: 28px;
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-content: start;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  grid-row: span 2;
+  color: var(--link);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.steps p {
+  color: var(--ink-2);
+}
+.how-screens {
+  display: grid;
+  gap: 24px;
+  margin-top: clamp(40px, 5vw, 64px);
+}
+@media (min-width: 768px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 48px;
+  }
+}
+
+/* what it rests on */
+.basis {
+  display: grid;
+  gap: 40px;
+}
+/* the six specialists */
+.who > div {
+  display: grid;
+  gap: 2px 28px;
+  padding-block: 16px;
+  border-top: 1px solid var(--rule);
+}
+.who dt {
+  font-weight: 700;
+}
+.who dd:last-child {
+  color: var(--ink-2);
+}
+@media (min-width: 768px) {
+  .who > div {
+    grid-template-columns: 232px minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+}
+.basis dl {
+  display: grid;
+  gap: 22px;
+}
+.basis dt {
+  font-weight: 700;
+}
+.basis dd {
+  max-width: 60ch;
+  color: var(--ink-2);
+}
+.basis-mps {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-left: 24px;
+  border-left: 2px solid var(--margin);
+}
+@media (min-width: 1000px) {
+  .basis {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 64px;
+  }
+}
+
+/* questions */
+.faq {
+  max-width: 820px;
+}
+.faq .fold {
+  border-top: 1px solid var(--edge);
+}
+.faq .fold > summary {
+  display: flex;
+  min-height: 60px;
+  padding-block: 12px;
+  color: var(--ink);
+  font-size: var(--t-3);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.faq .fold-body {
+  padding: 0 0 22px 19px;
+}
+
+/* the last call */
+.last {
+  padding-block: clamp(48px, 6vw, 80px);
+  background: var(--paper);
+}
+.last .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+}
+.last .btn {
+  min-height: 56px;
+  padding-inline: 28px;
+  font-size: var(--t-3);
+}
+
+/* the report cards already made */
+.reports-list {
+  display: grid;
+  gap: 16px;
+}
+.stored li {
+  display: grid;
+  gap: 14px 28px;
+  align-items: center;
+  padding-block: 18px;
+  border-top: 1px solid var(--edge);
+}
+.stored-page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stored-page a {
+  font-weight: 700;
+}
+.stored dl {
+  display: flex;
+  gap: 28px;
+}
+.stored dt {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.stored dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.stored li > :last-child {
+  justify-self: start;
+}
+@media (min-width: 768px) {
+  .stored li {
+    grid-template-columns: minmax(0, 1fr) 236px auto;
+  }
+}

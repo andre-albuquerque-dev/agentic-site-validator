@@ -38,6 +38,40 @@ describe('EventBus', () => {
     expect(bus.log).toHaveLength(0);
   });
 
+  it('cuts a text the masks made longer than its limit, instead of refusing the message', () => {
+    const bus = new EventBus('run-1');
+    const title = `Text sent without compression: https://x.example/${'a'.repeat(58)}?token=a&b=1`;
+    expect(title.length).toBeLessThanOrEqual(120);
+    const finding = {
+      id: 'network.text-compression#1',
+      agentId: 'network' as const,
+      severity: 'minor' as const,
+      confidence: 'confirmed' as const,
+      title,
+      description: 'd',
+      evidence: [{ kind: 'note' as const, text: 'n' }],
+      recommendation: 'r',
+      references: [],
+    };
+    const { result } = bus.publish('agent.result', 'network', {
+      result: {
+        agentId: 'network',
+        status: 'issues',
+        startedAt: '2026-12-13T10:00:00.000Z',
+        durationMs: 1,
+        attempts: 1,
+        steps: [],
+        findings: [finding],
+        metrics: {},
+        coverage: { scenariosRun: [], scenariosSkipped: [], capsReached: [] },
+        checks: [],
+      },
+    }).payload;
+    expect(result.findings[0]?.title).toMatch(/^Text sent without compression: .*…$/);
+    expect(result.findings[0]?.title.length).toBeLessThanOrEqual(120);
+    expect(result.findings[0]?.title).not.toContain('token=a');
+  });
+
   it('notifies listeners, keeps going when one throws, and lets them unsubscribe', () => {
     const errors: unknown[] = [];
     const bus = new EventBus('run-1', { onListenerError: (e) => errors.push(e) });

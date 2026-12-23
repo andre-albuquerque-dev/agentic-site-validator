@@ -61,7 +61,8 @@ const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
  */
 const IPV6_CANDIDATE =
   /(?<![0-9A-Za-z:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?::\d{1,3}(?:\.\d{1,3}){3})?(?![0-9A-Za-z:])/g;
-const URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>`]+/g;
+/** Up to the ellipsis of a text cut inside its URL: parsed as part of it, it would come back percent-encoded. */
+const URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>`…]+/g;
 
 const list = (words: string): string[] => words.trim().split(/\s+/);
 
@@ -235,21 +236,29 @@ export class Redactor {
     );
   }
 
-  /** Redacts every string inside a value; objects named `headers` are redacted as headers. */
+  /**
+   * Redacts every string inside a value; objects named `headers` are redacted
+   * as headers. A part held in several places is redacted once and stays
+   * shared: the states of a live session hold the same capture dozens of times,
+   * and a copy for each once took this process past its memory ceiling.
+   */
   deep<T>(value: T): T {
-    return this.#deep(value) as T;
+    return this.#deep(value, new Map()) as T;
   }
 
-  #deep(value: unknown, key?: string): unknown {
+  #deep(value: unknown, done: Map<object, unknown>, key?: string): unknown {
     if (typeof value === 'string') return this.text(value);
-    if (Array.isArray(value)) return value.map((item) => this.#deep(item));
-    if (value !== null && typeof value === 'object') {
-      if (key === 'headers' && Object.values(value).every((v) => typeof v === 'string')) {
-        return this.headers(value as Record<string, string>);
-      }
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.#deep(v, k)]));
+    if (value === null || typeof value !== 'object') return value;
+    if (key === 'headers' && Object.values(value).every((v) => typeof v === 'string')) {
+      return this.headers(value as Record<string, string>);
     }
-    return value;
+    const known = done.get(value);
+    if (known !== undefined) return known;
+    const redacted: unknown = Array.isArray(value)
+      ? value.map((item) => this.#deep(item, done))
+      : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.#deep(v, done, k)]));
+    done.set(value, redacted);
+    return redacted;
   }
 }
 

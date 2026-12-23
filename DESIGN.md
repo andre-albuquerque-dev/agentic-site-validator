@@ -1,95 +1,188 @@
 # Design: Agentic Site Validator
 
-The locked system for the UI in `apps/web` and the standalone HTML report. It comes from the results-model mockup (the live run and the final report), adapted to two rules: the app loads nothing from the network, and the exported report opens offline. Change it on purpose; the file is the rule.
+The locked system for the UI in `apps/web` and the standalone HTML report. Change it on purpose; the file is the rule. Two rules never move: the app loads nothing from the network, and the exported report opens offline.
 
-## System
+It replaced the first design, a calm instrument panel for engineers, because the reader changed: the owner of a site, who wants to know how good it is, why, and what to do first ([ADR-0044](docs/adr/0044-a-report-for-the-owner-of-the-site.md)).
 
-- Genre: modern-minimal, a developer tool.
-- Shape: app screens. There are three: start and history, the live run (a test status report) and the final report (a test completion report, ISO/IEC/IEEE 29119-3).
-- Theme: custom, "calm instrument panel, evidence first, no decoration".
-- Shell: a dark top bar with the product name, the run in context and its actions. There is no sidebar, since the app has only three destinations.
+## The idea: a report card
+
+A teacher corrects with a pen. Good marks and bad ones take different inks, and the points taken go in the margin. The tool does the same to a page:
+
+- **The answer comes in words.** The report is text: what happens to a visitor, how to fix it and, in passing, whose rule it is. It shows no image of the site, and words quoted from the page point at the place instead.
+- **Ink is meaning.** Green is a good mark, red a bad one, a yellow highlighter asks a person to look, and pencil is what could not be judged. Iris is for what can be pressed.
+- **The margin belongs to the grader.** Points and grades stand in the margin, on the left of a thin line; the explanation stands on the right.
+- **The pen is the only flourish.** Its strokes look drawn by hand: the disc of a grade and, in the home page's illustration, loops around what is wrong. Everything else is quiet type on flat color.
+
+## Words
+
+The words are part of the design. Every text exists in Portuguese and in English (`apps/web/src/i18n`), and a test keeps them complete.
+
+- Say what happens to the visitor first, then how to fix it. One small line holds the measure, its limit, the source and who usually fixes it. The tag, the selector and the request come last, in a disclosure.
+- The standards guide the agents and get a short mention, never a lecture.
+- Explain a problem in full once, where to start; everywhere else, its name opens the explanation.
+- Name a thing by what people see. A technical term is explained where it first shows.
+- Short sentences, in the active voice, to "você" or "you". No blame, and no praise the numbers do not support.
+- A number comes with its unit and its limit: "4.8 s; expected up to 2.5 s".
+- A claim about people or business cites its source.
+
+## Brand
+
+Three calm colors, each with a share of the screen ([ADR-0045](docs/adr/0045-brand-and-pdf.md)):
+
+| Color | Hex | Share | Use |
+| --- | --- | --- | --- |
+| Mist | `#F7F9FD` | about 60% | The page |
+| Sky | `#DFE9F8` | about 30% | The first look of the home page and whole sections |
+| Iris | `#3F57D6` | up to 10% | What to press, links, medals and the home page's last call |
+
+Text is a deep blue, `#1F2744`, never pure black. A white sheet stands over the page where the reader acts: the address window and the dialogs. `.part-desk` turns a section sky and `.last` turns it iris: the same roles take other values, so a component does not know where it stands.
+
+**The logo** is a browser window approved by a tick that goes past its corner. `components/Logo.tsx` draws it for the screens, `public/logo.svg` and `public/favicon.svg` on an iris tile, and `engine/report/pdf.ts` at the foot of the PDF: change all four together. **The foot** of every screen and export names the author, Andre Albuquerque.
+
+## Grades
+
+Each grade has a color of its own, from the best to the worst, on a filled disc drawn by hand. No two share one, and no other thing on the screen uses them.
+
+| Grade | Color | Hex |
+| --- | --- | --- |
+| A | Green | `#0D8541` |
+| B | Lime | `#A5D63F` |
+| C | Yellow | `#FFD43D` |
+| D | Orange | `#FF9A47` |
+| F | Red | `#D5202F` |
+
+The letter and the score are always written, so the color is never the only sign.
+
+## Medals
+
+A report has nine medals, and every one is a prize for something the results already prove:
+
+- **Design and Technical:** bronze for a C, silver for a B, gold for an A.
+- **One per specialist,** in iris: won when nothing in its area took points and it finished its work.
+- **Progress:** won when one grade went up since the last evaluation and the other did not go down.
+
+A medal still to earn is an outline and says what is missing, in points or problems. What could not be evaluated earns nothing, and says so.
 
 ## Tokens
 
-`apps/web/src/styles/tokens.css` is the source of truth. The roles:
+`apps/web/src/styles/tokens.css` is the source of truth. The colors:
 
 ```css
 :root {
-  --color-paper: #f4f5f7;   --color-surface: #ffffff;  --color-surface-2: #f7f8fa;
-  --color-ink: #12151a;     --color-ink-2: #3b4350;    --color-muted: #4a5260;
-  --color-rule: #e1e4e9;    --color-rule-2: #e9ebef;   --color-track: #e9ebef;
-  --color-bar: #12151a;     --color-bar-ink: #f4f5f7;  --color-bar-muted: #b4bcc9;  --color-bar-rule: #434b5b;
-  --color-accent: #1f4fb8;  --color-accent-ink: #ffffff; --color-bar-accent: #86b4ff; --color-focus: #1f4fb8;
-  --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  --radius-card: 12px; --radius-control: 8px; --radius-chip: 999px; --radius-tag: 6px;
+  --mist: #f7f9fd;
+  --sky: #dfe9f8;
+  --iris: #3f57d6;
+  --paper: var(--mist);
+  --desk: #e8eefa;
+  --field: #ffffff;
+  --ink: #1f2744;
+  --ink-2: #4b5675;
+  --rule: #d3dcee;
+  --edge: #7583a6;
+  --grade-a: #0d8541;
+  --on-grade-a: #ffffff;
+  --grade-b: #a5d63f;
+  --on-grade-b: var(--ink);
+  --grade-c: #ffd43d;
+  --on-grade-c: var(--ink);
+  --grade-d: #ff9a47;
+  --on-grade-d: var(--ink);
+  --grade-f: #d5202f;
+  --on-grade-f: #ffffff;
+  --grade-none: #dbe1ee;
+  --good: #0a6e35;
+  --red: #b81a29;
+  --red-deep: #9c1220;
+  --red-wash: #fdebec;
+  --marker: #ffe08a;
+  --on-marker: var(--ink);
+  --marker-wash: #fff5d9;
+  --pencil: #56607d;
+  --margin: #aebdf0;
+  --link: var(--iris);
+  --link-deep: #2b3fae;
+  --action: var(--iris);
+  --action-deep: #2b3fae;
+  --action-edge: var(--iris);
+  --on-action: #ffffff;
+  --gold: #f3b81f;
+  --silver: #b9c4d6;
+  --bronze: #d59361;
 }
 ```
 
-Fonts come from the system. Inter and JetBrains Mono are used where they are installed; nothing is downloaded.
+Text keeps at least 4.5 to 1 with what is behind it, and the edge of a control 3 to 1. A grade is never told by its color alone: the letter and the number are always there.
 
-## Status
+## Inks
 
-Each status is a colour pair and a shape. The shape keeps it readable in greyscale and for colour-blind readers. The text is always written out as well.
+A status is an ink, a shape and a word. The word is always written.
 
-| Status | Background | Text | Bar | Shape |
+| Status | Word in Portuguese | Word in English | Ink | Shape |
 | --- | --- | --- | --- | --- |
-| Passed | `#e2f2f7` | `#13596f` | `#1e7a96` | tick |
-| Failed | `#fce9dd` | `#983210` | `#c2521f` | cross |
-| Review | `#faf0d2` | `#6f4e00` | `#b08300` | exclamation |
-| Inconclusive | `#eceef2` | `#454d5b` | `#5c6472` | dotted ring |
-| Not applicable | `#f0f1f4` | `#545c6a` | `#b9bec8` | dash |
-| Running | `#e5edfc` | `#1f4fb8` | `#1f4fb8` | open ring |
-| Waiting | `#f0f1f4` | `#545c6a` | none | ring |
+| Passed | Aprovado | Passed | green | tick |
+| Failed | Reprovado | Failed | red | cross |
+| Review | Conferir | To check | dark text on yellow | question mark |
+| Inconclusive | Não avaliado | Not evaluated | pencil | dotted ring |
+| Not applicable | Não se aplica | Does not apply | pencil | dash |
 
-Failed and passed differ in lightness as well as hue: blue against orange, never red against green.
-
-## Grade and scoring
-
-The report shows how the grade comes out, top down ([ADR-0037](docs/adr/0037-real-site-audit-and-rubric-per-check.md)):
-
-- **Scale:** the bands F, D, C, B and A side by side, each as wide as its range of scores, with the score as a marker. F, D and C use the failed and review pairs; B and A use the passed pair. The current band has a 2px ink outline, so it reads without colour.
-- **Parts:** one row per area with its score, its weight and a bar as wide as its share of the weight, filled to its score. The rows add up to the score.
-- **Ledger:** each area card lists 100, then one line per failed check with the points it took, then the score. Points taken use the failed ink. Checks for review are listed apart, with no points.
-
-On phones the parts table stacks, one block per area.
+A grade takes its own color (Grades, above). Points taken are red, and what a fix gives back is green.
 
 ## Type
 
-The body is 14px for dense screens, with tables and lists at 13px. Labels are 12px in sentence case, never in capitals. Headings use one weight, 600:
+- **Atkinson Hyperlegible Next**, for everything. The Braille Institute drew it so that letters are hard to mistake for one another: a tool that grades legibility should be legible. One family, from 400 to 800.
+- **Atkinson Hyperlegible Mono**, for code values only: selectors, requests, file names and ids.
 
-- the page heading is 26/32 at weight 700;
-- sections are 17/24;
-- cards are 16/22.
+Both ship with the app under the SIL Open Font License, and the exported report embeds them.
 
-Mono is for code values only: selectors, requests, file names and IDs.
+| Role | Size and line | Weight |
+| --- | --- | --- |
+| Home headline | 40 to 72 px, 1.04 | 800 |
+| Page heading | 34 to 48 px, 1.1 | 800 |
+| Section heading | 28 to 34 px, 1.2 | 750 |
+| Heading in a section | 20/27 | 700 |
+| Lead | 20/31 | 400 |
+| Text | 17/27 | 400 |
+| Small | 15/22 | 400 |
+| Smallest | 14/20 | 400 |
 
-## Controls
-
-- **Primary:** accent fill, `--radius-control`, 40px high with a 44px hit area.
-- **Secondary:** a 1px outline with the same radius and height.
-- **Focus:** a 2px `--color-focus` outline, offset by 2px. It appears instantly.
+Headings are plain sentences in sentence case. No label in capitals, no small label above a heading, no word of a heading in another color.
 
 ## Layout
 
-- The container is capped at 1360px and centred, with 32px gutters (16px on phones).
-- Cards are white on the paper ground, with a 1px rule and `--radius-card`. A card never sits inside another card.
-- Tables come before cards. A wide table scrolls inside its own box.
-- The device matrix shows one column per device and one row per check.
+- The container is 1120 px, with 20 px gutters on phones and 32 px from tablets up. Text runs at most 68 characters.
+- Everything starts at the left. Nothing is centered but what sits inside a control.
+- A section of the report has two columns: the margin, 176 px, and the sheet, with the line between them. On a phone the margin becomes a row above the text.
+- Paper has square corners. A browser window (16 px), a notice (12 px) and a control (8 px) are rounded.
+- One soft shadow: under the address window, on the home page.
+- A list is a list and a table a table. No grid of identical cards.
+- A wide table scrolls inside its own box.
 
-## States
+## Controls
 
-Every region that loads data has four states:
+- **Primary:** iris fill, white text; the reverse on the iris call. One in the first look of a screen.
+- **Secondary:** the color of the page, with a 1 px edge.
+- **Quiet:** a link with an underline.
+- Every control is at least 44 px high, and focus shows a 3 px ring, offset by 2 px, at once.
 
-- **Loading:** a skeleton in the region's shape.
-- **Empty:** what belongs here, and the action that fills it.
-- **Error:** what broke, and what to do about it.
-- **Full.**
+## Screens
+
+1. **Home.** The question a visitor already has, and a browser window whose address bar is the field to answer it. Inside the window, an example page is being corrected. Then the reports already made, what a report tells, why it matters, how it works, who evaluates, what it is based on, and common questions.
+2. **Live.** What each specialist looks at now, in plain words, and what was found so far.
+3. **Report.** The cover answers first: both grades side by side, what weighs the most in each, what is already good, and where the first fixes lead. The medals come next, then four parts, from the answer to the proof: what to fix first and what it gains; the design, by the four aspects people judge a site by; the technical part, by subject, by screen and by problem; how the page was evaluated and on what basis. Every criterion, the sources and the technical record close it, folded.
+
+Every region that loads data has its loading, empty, error and full states, and each says what to do next.
 
 ## Motion
 
-Still. The only motion is the running chip's ring, which stops under `prefers-reduced-motion`. Changes of state use 120ms transitions of colour and opacity only.
+One moment: on the home page, the pen corrects the example once, in under two seconds. With reduced motion, it is already corrected. Opening, expanding and confirming answer at once, in 120 ms.
+
+## It obeys its own criteria
+
+The tool validates its own report page in the end-to-end tests, and both grades must be A or B. So the text never goes below 14 px, the lines stay short, one button stands out, and the palette keeps to its inks because the design agent says so, not only this file.
 
 ## Exports
 
-`tokens.css` in this project. The HTML report export inlines the same stylesheets.
+The download asks for a format, in a dialog with one line about each.
+
+- **HTML** renders the report's own components, with these stylesheets and fonts inside one file that loads nothing.
+- **PDF** is that same file, printed. The page is white and the bar with the logo is sky. Every explanation shows, the technical details stay in the HTML, headings stay with their text, and each page has the logo, the author and its number at the foot.

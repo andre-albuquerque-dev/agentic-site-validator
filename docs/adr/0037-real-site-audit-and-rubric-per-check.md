@@ -4,6 +4,7 @@
 - **Date:** 2026-12-17
 - **Builds on:** [ADR-0019](0019-check-catalog-and-results-model.md) (checks, oracles and review), [ADR-0033](0033-judge-scores-by-code.md) (the judge scores by code), [ADR-0035](0035-ui-and-html-export.md) (the report page)
 - **Amends:** ADR-0033's area scores and caps
+- **Amended by:** [ADR-0042](0042-every-failure-lowers-the-grade.md): the rubric. A check sent to review now takes points too, and the grade has no areas
 
 ## Context
 

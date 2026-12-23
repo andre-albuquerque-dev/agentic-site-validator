@@ -1,13 +1,23 @@
 import { startTransition, useEffect, useState } from 'react';
-import { Empty, ErrorState, Loading, TopBar } from '../components/ui.tsx';
-import { api, ApiError, exportLinks, type Report, type ReportSummary } from '../lib/api.ts';
-import { dateTime } from '../lib/format.ts';
+import { Loading, Notice, TopBar } from '../components/ui.tsx';
+import { useCopy, useDocument } from '../i18n/copy.tsx';
+import { api, ApiError, type Report, type ReportSummary } from '../lib/api.ts';
+import { shortUrl } from '../lib/format.ts';
+import { previousOf } from '../lib/report.ts';
+import { href } from '../lib/route.ts';
 import { ReportView } from '../report/ReportView.tsx';
+import { useSaveDialog } from '../report/SaveReport.tsx';
+
+interface Loaded {
+  report: Report;
+  deletesAt?: string | undefined;
+  previous?: ReportSummary | undefined;
+}
 
 type Load =
   | { state: 'loading' }
   | { state: 'error'; message: string; missing: boolean }
-  | { state: 'ready'; report: Report; summary?: ReportSummary };
+  | ({ state: 'ready' } & Loaded);
 
 function useReport(runId: string): Load {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -17,11 +27,11 @@ function useReport(runId: string): Load {
     setLoad({ state: 'loading' });
     Promise.all([api.report(runId), api.reports().catch(() => [])])
       .then(([report, list]) => {
-        const summary = list.find((s) => s.runId === runId);
+        const deletesAt = list.find((s) => s.runId === runId)?.deletesAt;
         // A report is thousands of elements: a transition renders them in short slices, so the page
         // still answers a tap, where one update would hold a phone's main thread for half a second.
         startTransition(() => {
-          if (live) setLoad(summary ? { state: 'ready', report, summary } : { state: 'ready', report });
+          if (live) setLoad({ state: 'ready', report, deletesAt, previous: previousOf(report, list) });
         });
       })
       .catch((error: unknown) => {
@@ -37,37 +47,26 @@ function useReport(runId: string): Load {
 }
 
 function NotReady({ load }: { load: Exclude<Load, { state: 'ready' }> }) {
-  if (load.state === 'loading') {
-    return (
-      <>
-        <TopBar context="Report" />
-        <main className="page" id="main" tabIndex={-1}>
-          <Loading label="Loading the report" />
-        </main>
-      </>
-    );
-  }
+  const { ui } = useCopy();
+  const { report } = ui;
+  useDocument(
+    load.state === 'loading' ? report.loading : load.missing ? report.missingTitle : report.errorTitle,
+  );
   return (
     <>
-      <TopBar context="Report" />
-      <main className="page" id="main" tabIndex={-1}>
-        {load.missing ? (
-          <Empty
-            title="This report is not here"
-            detail="It was deleted, by you or by retention, or the run never finished."
-            action={
-              <a className="btn" href="#/">
-                See stored reports
-              </a>
-            }
-          />
+      <TopBar />
+      <main className="wrap part" id="main" tabIndex={-1}>
+        {load.state === 'loading' ? (
+          <Loading label={report.loading} />
         ) : (
-          <ErrorState
-            title="The report did not load"
-            detail={load.message}
+          <Notice
+            tone={load.missing ? 'plain' : 'error'}
+            title={load.missing ? report.missingTitle : report.errorTitle}
+            detail={load.missing ? report.missing : undefined}
+            raw={load.missing ? undefined : load.message}
             action={
               <a className="btn" href="#/">
-                Back to the start
+                {ui.live.seeReports}
               </a>
             }
           />
@@ -77,33 +76,38 @@ function NotReady({ load }: { load: Exclude<Load, { state: 'ready' }> }) {
   );
 }
 
-export function ReportScreen({ runId }: { runId: string }) {
-  const load = useReport(runId);
-  if (load.state !== 'ready') return <NotReady load={load} />;
-  const { report, summary } = load;
-  const links = exportLinks(report.runId);
-  // The renderer and the stylesheet load on the first export only: most visits never export.
-  const exportHtml = async () => {
-    const [{ download, reportHtml }, { default: css }] = await Promise.all([
-      import('../report/export-html.tsx'),
-      import('../styles/app.css?inline'),
-    ]);
-    download(`report-${report.runId}.html`, reportHtml(report, css, summary?.deletesAt), 'text/html');
-  };
+function Ready({ report, deletesAt, previous }: Loaded) {
+  const { ui } = useCopy();
+  useDocument(ui.meta.report(shortUrl(report.url)));
+  const { ask, dialog } = useSaveDialog({ report, deletesAt, previous });
   return (
     <>
-      <TopBar context={`Report of ${dateTime(report.startedAt)}`}>
-        <a className="btn" href={links.json} download>
-          Export JSON
-        </a>
-        <button type="button" className="btn" onClick={() => void exportHtml()}>
-          Export HTML
-        </button>
-        <a className="btn btn-primary" href={links.junit} download>
-          JUnit XML for CI
+      <TopBar>
+        <a className="btn-quiet" href="#/">
+          {ui.bar.evaluate}
         </a>
       </TopBar>
-      <ReportView report={report} {...(summary ? { deletesAt: summary.deletesAt } : {})} />
+      <ReportView
+        report={report}
+        deletesAt={deletesAt}
+        previous={previous}
+        actions={
+          <>
+            <button type="button" className="btn btn-primary" onClick={ask}>
+              {ui.report.save}
+            </button>
+            <a className="btn" href={href({ name: 'home', url: report.url })}>
+              {ui.report.again}
+            </a>
+          </>
+        }
+      />
+      {dialog}
     </>
   );
+}
+
+export function ReportScreen({ runId }: { runId: string }) {
+  const load = useReport(runId);
+  return load.state === 'ready' ? <Ready {...load} /> : <NotReady load={load} />;
 }

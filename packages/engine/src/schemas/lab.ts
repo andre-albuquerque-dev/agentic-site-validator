@@ -10,6 +10,13 @@ import { z } from 'zod';
 export const LAB_PRESETS = ['mobile', 'desktop'] as const;
 export type LabPreset = (typeof LAB_PRESETS)[number];
 
+/**
+ * How long Lighthouse waits for the page to load before it reports what it has.
+ * A request whose answer the page never reads keeps it waiting until then, so two
+ * runs that wait this long must fit in the agent's time, with room for the rest.
+ */
+export const LAB_LOAD_TIMEOUT_MS = 30_000;
+
 export const LAB_LIMITS = { text: 300, shifts: 5, longTasks: 5, savings: 8, chain: 10, warnings: 5 } as const;
 
 const Text = z.string().max(LAB_LIMITS.text);

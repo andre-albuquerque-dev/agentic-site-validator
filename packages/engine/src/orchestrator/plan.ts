@@ -66,7 +66,8 @@ export const OBJECTIVES: Readonly<Record<SpecialistId, string>> = {
   network: 'Find failed or slow requests, API errors, missing security headers and privacy signals.',
   dom: 'Check the DOM for accessibility, metadata and testability, and suggest stable selectors.',
   responsive: 'Check the layout on every device of the device matrix.',
-  visual: 'Find broken images, overlapping or clipped elements and visible error messages.',
+  visual:
+    'Find broken images, clipped or covered elements and visible error messages, and judge the design as a whole.',
   performance: 'Measure loading and interaction performance and identify what slows the page down.',
 };
 

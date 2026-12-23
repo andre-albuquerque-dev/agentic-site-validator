@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { QUALITY_CHARACTERISTICS } from '../checks/catalog.ts';
+import { FACETS } from '../checks/design.ts';
 import {
   AgentId,
   AgentResult,
@@ -15,9 +16,12 @@ import {
   SiteProfile,
   SpecialistId,
 } from './contract.ts';
-import { BusEvent, RunPlan, RunStatus } from './messages.ts';
+import { BusEvent, Language, RunPlan, RunStatus } from './messages.ts';
 
-export const REPORT_SCHEMA_VERSION = 1;
+/** 2: a technical grade and a design one (ADR-0042, ADR-0043); report/stored.ts reads version 1. */
+export const REPORT_SCHEMA_VERSION = 2;
+
+const Facet = z.enum(FACETS);
 
 /** Findings from one or more agents that share evidence, so one root cause counts once. */
 export const Incident = z.strictObject({
@@ -34,7 +38,7 @@ const Count = z.int().nonnegative();
 
 export const GRADES = ['A', 'B', 'C', 'D', 'F'] as const;
 
-/** One sentence of the verdict, with the incident and finding IDs that support it. */
+/** One sentence of Claude's letter, with the incident, finding and design criterion IDs that support it. */
 export const VerdictSentence = z.strictObject({
   text: z.string().min(1).max(400),
   cites: z.array(z.string().min(1)),
@@ -49,65 +53,135 @@ export const Ratio = z.strictObject({
 });
 export type Ratio = z.infer<typeof Ratio>;
 
-/** The judge's verdict (agents/judge.md, ADR-0033): scores and grade by code, the text by code or Claude. */
-export const JudgeVerdict = z.strictObject({
-  areas: z.array(
+const Score = z.number().min(0).max(100);
+export const Grade = z.enum(GRADES);
+export type Grade = z.infer<typeof Grade>;
+
+/** What one check that failed or went to review took from the technical score (ADR-0042). */
+export const Loss = z.strictObject({
+  checkId: z.string().min(1),
+  /** Its worst defect's. */
+  severity: Severity,
+  confidence: Confidence,
+  /** The check went to review: it took less than a failure would. */
+  review: z.literal(true).optional(),
+  /** Its part of what the score is missing: every loss adds up to 100 less the score. */
+  points: z.number().nonnegative(),
+  /** The score with this one fixed and everything else as it is. */
+  scoreIfFixed: Score,
+  incidentIds: z.array(z.string()).min(1),
+  /** The findings behind it: how many places show the defect. */
+  occurrences: Count,
+});
+export type Loss = z.infer<typeof Loss>;
+
+/** What works: every failure, whatever its severity, takes a share of the score. */
+export const TechnicalGrade = z.strictObject({
+  /** Null when too little was checked to say. */
+  score: Score.nullable(),
+  grade: Grade.nullable(),
+  /** The largest first. */
+  losses: z.array(Loss),
+  /** Check results that concluded over those that applied, per check and device; design criteria left out. */
+  coverage: Ratio,
+  /** The agents without a result: their area is not in the grade, whatever it is, and the reader must know. */
+  missing: z.array(SpecialistId),
+  /** What holds the grade back, or withholds it: results that did not conclude, or agents without a result. */
+  held: z.enum(['coverage', 'agents']).optional(),
+});
+export type TechnicalGrade = z.infer<typeof TechnicalGrade>;
+
+/** Points taken from a score: every part adds up to 100 less the score. */
+const Points = z.number().nonnegative();
+
+/** One facet of the design, and the criteria behind it. */
+export const FacetScore = z.strictObject({
+  facet: Facet,
+  /** What its criteria took from the measured score. */
+  points: Points,
+  /** Claude's rating of the facet, when the user asked for the review. */
+  reviewed: Score.optional(),
+  /** Those the page let us measure, the costliest first. */
+  criteria: z.array(
     z.strictObject({
-      area: SpecialistId,
-      weight: Count,
-      /** 0 to 100, or null when the area has no coverage. */
-      score: z.number().min(0).max(100).nullable(),
-      /** Why the area has no score, or how it was scored. */
-      reason: z.string().min(1),
-      incidentIds: z.array(z.string()),
-      /**
-       * What the score lost, one entry per failed check: its worst incident's
-       * severity weight times its confidence multiplier (site-rating-rubric).
-       * Empty for performance, which Lighthouse scores, and before ADR-0037.
-       */
-      deductions: z
-        .array(
-          z.strictObject({
-            checkId: z.string().min(1),
-            severity: Severity,
-            confidence: Confidence,
-            points: z.number().positive(),
-            incidentIds: z.array(z.string()).min(1),
-            /** The findings behind it: how many places show the defect. */
-            occurrences: Count,
-          }),
-        )
-        .default([]),
-      /** Incidents of checks that went to review: listed, never subtracted. */
-      reviewIds: z.array(z.string()).default([]),
+      checkId: z.string().min(1),
+      /** Its mean over the devices: 100 is the ideal. */
+      score: Score,
+      points: Points,
+      devices: z.array(z.strictObject({ device: z.string(), score: Score })).min(1),
     }),
   ),
-  /** The weighted mean of the scored areas, or null without a grade. */
-  score: z.number().min(0).max(100).nullable(),
-  grade: z.enum(GRADES).nullable(),
-  /** Why there is no grade, or what capped it; empty when neither applies. */
-  gradeNote: z.string(),
-  /** Check results that concluded over those that applied, per check and device; absent before ADR-0040. */
-  coverage: Ratio.optional(),
-  topFixes: z
+});
+export type FacetScore = z.infer<typeof FacetScore>;
+
+const Prose = (max: number) => z.string().trim().min(1).max(max);
+
+/** Characters of each text of Claude's review, and how many of its lists are kept. */
+export const DESIGN_REVIEW_LIMITS = {
+  impression: 600,
+  comment: 400,
+  strengths: 4,
+  strength: 220,
+  problems: 6,
+  title: 140,
+  where: 200,
+  why: 320,
+  suggestion: 320,
+} as const;
+const LIMITS = DESIGN_REVIEW_LIMITS;
+
+/** A designer's review of the page's images by Claude, only when the user asks for it (ADR-0043). */
+export const DesignReview = z.strictObject({
+  language: Language,
+  /** What a visitor feels in the first seconds. */
+  impression: Prose(LIMITS.impression),
+  facets: z
+    .array(z.strictObject({ facet: Facet, score: Score, comment: Prose(LIMITS.comment) }))
+    .length(FACETS.length),
+  strengths: z.array(Prose(LIMITS.strength)).max(LIMITS.strengths),
+  problems: z
     .array(
       z.strictObject({
-        incidentId: z.string().min(1),
-        severity: Severity,
-        confidence: Confidence,
-        title: z.string().min(1),
-        findingIds: z.array(z.string()).min(1),
-        /** Its check went to review: worth a look, but it took no points. */
-        review: z.literal(true).optional(),
+        title: Prose(LIMITS.title),
+        /** Where on the page, in words a visitor would use. */
+        where: Prose(LIMITS.where),
+        why: Prose(LIMITS.why),
+        suggestion: Prose(LIMITS.suggestion),
       }),
     )
-    .max(5),
-  limits: z.array(z.string().min(1)),
-  sentences: z.array(VerdictSentence).min(1),
-  writtenBy: z.enum(['code', 'claude']),
-  /** Why Claude's text was not used, when Claude was on. */
+    .max(LIMITS.problems),
+  model: z.string().min(1),
+});
+export type DesignReview = z.infer<typeof DesignReview>;
+
+/** How it looks (ADR-0043): what the page's design criteria measured, and Claude's review when there is one. */
+export const DesignGrade = z.strictObject({
+  /** The measured score, or its mean with Claude's rating; null when neither could say. */
+  score: Score.nullable(),
+  grade: Grade.nullable(),
+  /** From the criteria alone; null when the page let too few of them be measured. */
+  measured: Score.nullable(),
+  /** The mean of Claude's ratings. */
+  reviewed: Score.optional(),
+  facets: z.array(FacetScore),
+  review: DesignReview.optional(),
+  /** Why the review the user asked for is missing. */
+  reviewNote: z.string().optional(),
+  llm: LlmUsage.optional(),
+});
+export type DesignGrade = z.infer<typeof DesignGrade>;
+
+/** The judge's verdict (agents/judge.md): two grades by code, and Claude's letter when the user turns it on. */
+export const JudgeVerdict = z.strictObject({
+  technical: TechnicalGrade,
+  design: DesignGrade,
+  /** The verdict in Claude's words (ADR-0033); without it, the report says it from the numbers. */
+  letter: z.strictObject({ language: Language, sentences: z.array(VerdictSentence).min(1) }).optional(),
+  /** Why Claude's letter was not used, when Claude was on. */
   claudeNote: z.string().optional(),
   llm: LlmUsage.optional(),
+  /** The grade an older version gave this report, which this one graded again from the same evidence. */
+  regraded: z.strictObject({ score: Score.nullable(), grade: Grade.nullable() }).optional(),
 });
 export type JudgeVerdict = z.infer<typeof JudgeVerdict>;
 

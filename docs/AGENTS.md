@@ -1,10 +1,10 @@
 # Agents
 
-Eight agents validate a page: one lead, six specialists and one judge. This document specifies how agents are configured, what each one does, which scenarios it can choose, what it shares with the other agents, how it troubleshoots and which [skills](SKILLS.md) it uses. The runtime contract (briefs, results, findings) is in [ARCHITECTURE.md](ARCHITECTURE.md#agent-contract), the scenario catalog in [SCENARIOS.md](SCENARIOS.md), and the checks each scenario verifies in [CHECKS.md](CHECKS.md).
+Eight agents validate a page: one lead, six specialists and one judge. A ninth, the design critic, gives its opinion only when the user asks for it. This document specifies how agents are configured, what each one does, which scenarios it can choose, what it shares with the other agents, how it troubleshoots and which [skills](SKILLS.md) it uses. The runtime contract (briefs, results, findings) is in [ARCHITECTURE.md](ARCHITECTURE.md#agent-contract), the scenario catalog in [SCENARIOS.md](SCENARIOS.md), and the checks each scenario verifies in [CHECKS.md](CHECKS.md).
 
 ## Rules every agent follows
 
-1. **Evidence or it did not happen.** Every finding carries evidence: a selector, a request or a console entry. A finding without evidence is dropped. Screenshots are analysed in memory during the run and never kept.
+1. **Evidence or it did not happen.** Every finding carries evidence: a selector, a request or a console entry. A finding without evidence is dropped. No image of the page is kept.
 2. **Verify before the verdict.** First observations are hypotheses. A finding becomes `confirmed` only when it reproduces. Otherwise it stays `likely` or `possible`.
 3. **Blocked is not broken.** Bot challenges, authentication walls and geographic blocks are reported as such, never as site defects.
 4. **Adapt within budget.** Each agent runs the scenarios in its brief and adds follow-ups when a finding needs scoping, within its time, attempt and follow-up budgets. When a budget runs out, it returns `inconclusive` with the reason instead of guessing.
@@ -27,7 +27,7 @@ Each agent is defined by a file in [`agents/`](../agents/): YAML frontmatter wit
 
 **What agents receive:** the brief, the site profile, redacted observations from the board, and the structured, redacted results of their own probes.
 
-**What agents never receive:** the full HTML or text of the page, form and cookie values, response bodies (beyond a redacted 300-character snippet for API errors), credentials, the user's identity, other agents' prompts, or screenshots unless the user opted into vision review.
+**What agents never receive:** the full HTML or text of the page, form and cookie values, response bodies (beyond a redacted 300-character snippet for API errors), credentials, the user's identity, other agents' prompts, or images of the page. Only the design critic sees images, when the user asks for its opinion in that run.
 
 **QA expertise every agent shares,** through its skills: risk-based testing, explicit oracles (standards and the FEW HICCUPPS consistency heuristics), the product elements of the Heuristic Test Strategy Model, test design techniques such as boundaries and equivalence classes, reproduction before confirmation, severity kept separate from confidence and priority, and defect reports that a team can act on.
 
@@ -36,13 +36,14 @@ Each agent is defined by a file in [`agents/`](../agents/): YAML frontmatter wit
 | Agent | Area | Runs | Claude adds | Model and effort |
 |---|---|---|---|---|
 | `lead` | Orchestration | First and throughout | Extra scenarios from the safe actions, failure diagnosis | Opus 5.5, high to plan, low for directives |
-| `visual` | Visual integrity | In parallel, own context | Optional screenshot review (vision, opt-in) | Haiku 5.5, low |
+| `visual` | Visual integrity and design | In parallel, own context | Root causes and fixes in plain language | Haiku 5.5, low |
 | `responsive` | Responsiveness | In parallel, own contexts | Cross-device interpretation | Haiku 5.5, low |
 | `dom` | DOM and testability | In parallel, shared load | Naming of selector suggestions | Haiku 5.5, low |
 | `console` | Console | In parallel, shared load | Root-cause explanations | Haiku 5.5, low |
 | `network` | Network | In parallel, shared load | API failure diagnosis | Haiku 5.5, low |
 | `performance` | Performance and stress | Alone and last, to keep metrics clean | Prioritized optimization advice | Haiku 5.5, low |
-| `judge` | Rating | Last | Evidence-grounded verdict | Sonnet 5.5, medium |
+| `judge` | Rating | Last | The letter that opens the report, from the evidence | Sonnet 5.5, medium |
+| `designer` | Design | Before the judge, only when the user asks | An opinion of the design, from images of the page | Opus 5.6, medium |
 
 Specialists escalate a single task to Sonnet 5.5 after two invalid outputs or a request for help. Token budgets and the reasons for each model are in [ADR-0014](adr/0014-model-effort-and-token-budget-per-role.md).
 
@@ -97,7 +98,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 ## `visual`: visual integrity
 
-**Mission:** find broken design, broken images and elements, and error messages visible to users.
+**Mission:** find broken design, broken images and elements, and error messages visible to users, then measure how good the page looks.
 
 **Checks:**
 - Broken images: `img` elements that finished loading with `naturalWidth === 0`, failed `srcset` candidates, CSS background images whose requests failed (correlated with the network log).
@@ -107,11 +108,11 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Prices: values that did not render, amounts missing, floating-point tails, sales whose old price is not the higher, and the format against the page's language.
 - Accessibility signals that show as visual defects (axe-core, from stage 7): low contrast, images without text alternatives.
 
-**Scenarios:** `visual.core` on every page; `visual.lazy-media`, `visual.carousel`, `visual.tabs-accordions`, `visual.dialogs`, `visual.price-rendering` and `visual.search` when the profile calls for them ([catalog](SCENARIOS.md#visual)).
+**Design:** 21 criteria in the four facets people judge a site by, simplicity, variety, color and craft, read on a desktop and on a phone. Each turns one fact, such as the share of small text or how many hues are in use, into 0 to 100 points on a published scale. They build the design grade, never fail and never touch the technical grade ([CHECKS.md](CHECKS.md#design), [ADR-0043](adr/0043-design-grade-and-review.md)).
+
+**Scenarios:** `visual.core` and `visual.design` on every page; `visual.lazy-media`, `visual.carousel`, `visual.tabs-accordions`, `visual.dialogs`, `visual.price-rendering` and `visual.search` when the profile calls for them ([catalog](SCENARIOS.md#visual)).
 
 **Troubleshooting:** judges media after the readiness scroll, so lazy images had their cue to load; reads one capture per device, so a `srcset` candidate that fails shows at the pixel ratios that ask for it; names each broken image's request; confirms each device's defects in a fresh live session. Opens every slide, tab, accordion section and dialog with the page's own controls in one desktop session, and reports only what each opened state adds.
-
-**Claude (opt-in vision review):** reviews screenshots for subjective breakage the rules cannot catch, returning location, description and confidence.
 
 **Skills:** `visual-defect-detection`, `interface-guidelines`, `ui-design-review`, `ux-heuristics`, `css-rendering-failures` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them, and `conversion-blockers` on store and landing pages.
 
@@ -235,24 +236,39 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **References:** web.dev Core Web Vitals thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75); Lighthouse scoring documentation; Chrome UX Report documentation.
 
+## `designer`: opinion of the design
+
+**Mission:** look at the page the way a person does, say how good it looks, and what a senior designer would change first. It judges what a measure cannot: whether the page is beautiful, current, coherent and right for what it offers ([ADR-0043](adr/0043-design-grade-and-review.md)).
+
+**When:** only with Claude on and its own checkbox ticked, in that run. It takes no scenario and opens no page.
+
+**Input:** three images with every form field covered, the first screen on a computer and on a phone and the whole page on the computer; the page type; and the language to write in. It does not see the measured design score, so the two halves stay independent.
+
+**Output:** the impression of the first seconds, a score and a comment for each of the four facets, up to four strengths and up to six changes. Its score is half of the design grade. The report presents it as an opinion.
+
+**When it cannot answer:** a refusal is retried by the API on another Claude model. Without an answer the report says so, and the design grade is the measured one.
+
+**Skills:** `ui-design-review`, `results-communication` and `privacy-guard` (project).
+
 ## `judge`: rating
 
 **Mission:** decide how good the site is, and explain why.
 
-**Input:** the incidents consolidated by the lead, the metrics and the coverage of every agent.
+**Input:** the incidents consolidated by the lead, every agent's results, and the design critic's review when there is one.
 
 **Scoring:**
-- Each area gets a 0–100 score from its findings (severity and confidence weights) and metrics (for example, Core Web Vitals thresholds).
-- Default weights: performance 20, visual 20, responsive 20, network 15, DOM and testability 15, console 10. They are configurable.
-- An `inconclusive` area is excluded from the grade and flagged, never counted as a failure. When inconclusive areas hold more than half of the weight, there is no grade.
-- A confirmed critical incident caps the grade at C, two or more at D ([`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md)).
+- **Two grades from 0 to 100, never averaged:** the technical one, for what works, and the design one, for how the page looks.
+- **Technical:** starts at 100, and every failed check takes a share of what is left: 35% when critical, 11% when major, 4% when minor. Uncertain evidence and checks sent to review take less ([ADR-0042](adr/0042-every-failure-lowers-the-grade.md)).
+- **Design:** starts at 100, and each criterion takes a share in proportion to the points it misses. The design critic's rating is half of the grade when the user asked for it.
+- **What was not checked** takes no points and holds the technical grade back: at B with an agent missing or under 80% of the results concluded, and no grade when most of the page was not checked.
+- The numbers are in [`site-rating-rubric`](../skills/site-rating-rubric/SKILL.md), and the report prints them.
 
 **Maintainability signals:** DOM size and depth, testability score, share of semantic HTML, number of third parties, console noise, script weight.
 
-**Benchmarks:** Core Web Vitals "good" thresholds, Chrome UX Report field data for the origin when available, HTTP Archive medians for page weight and request count, and optional competitor URLs validated in quick mode for a side-by-side comparison.
+**Benchmarks:** the thresholds the checks use are public ones, such as the "good" limits of Core Web Vitals. Comparison with the Chrome UX Report, with HTTP Archive medians or with a competitor's page is not built.
 
-**Output:** grade from A to F, area scores, benchmark comparison, the five highest-impact fixes, and a statement of what could not be checked.
+**Output:** both grades from A to F, what each failure and each criterion took, the grade each fix leads to, and what could not be checked.
 
-**Claude:** writes the verdict, and must cite finding IDs for every claim, which keeps it grounded in the evidence.
+**Claude:** writes the letter that opens the report, in its language, and must cite a finding, an incident or a design criterion for every sentence, which keeps it grounded in the evidence. It never changes a grade.
 
 **Skills:** `site-rating-rubric`, `results-communication`, `defect-reporting` and `privacy-guard` (project), `web-quality-audit` (addyosmani).

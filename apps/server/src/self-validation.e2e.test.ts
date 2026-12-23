@@ -60,5 +60,7 @@ it('validates its own report page with no failed check', { retry: 1, timeout: 30
       (c) => `${c.checkId} ${c.device ?? ''} ${JSON.stringify(c.measurements.slice(0, 3))} ${c.reason ?? ''}`,
     ),
   ).toEqual([]);
-  expect(['A', 'B']).toContain(report.verdict?.grade);
+  expect(['A', 'B']).toContain(report.verdict?.technical.grade);
+  // The page that judges how others look keeps its own looks up (ADR-0043).
+  expect(['A', 'B']).toContain(report.verdict?.design.grade);
 });

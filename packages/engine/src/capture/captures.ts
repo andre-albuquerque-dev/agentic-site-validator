@@ -16,8 +16,10 @@
 import type { Locator, Page } from 'playwright';
 import type { BrowserPool, ContextHolder } from '../browser/browser-pool.ts';
 import { handleConsent } from '../browser/consent.ts';
-import { DESKTOP, DEVICES, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
+import { DESKTOP, DEVICES, SHOWCASE, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
+import type { Steps } from '../browser/natives.ts';
 import { escalateReadiness, waitForReady } from '../browser/readiness.ts';
+import { compact } from '../core/compact.ts';
 import { errorMessage } from '../core/errors.ts';
 import { obstacleOf } from '../profile/classify.ts';
 import { readSignals } from '../profile/signals.ts';
@@ -49,7 +51,7 @@ export interface LiveView {
   /** The first visible element a selector matches, for the executor to act on: locating never acts. */
   locate(selector: string): Locator;
   /** Reads the page with a probe that gets the capture's helpers (in-page-visual.ts); a probe never acts. */
-  read<A, R>(probe: (arg: A, h: VisualHelpers) => R | Promise<R>, arg: A): Promise<R>;
+  read<A, R>(probe: (arg: A, h: VisualHelpers) => Steps<R> | R, arg: A): Promise<R>;
   /** The page's layout now, read as a capture reads it; `sweep` scrolls through it to measure sticky coverage. */
   layout(options?: { sweep?: boolean }): Promise<Capture['layout']>;
   /**
@@ -119,12 +121,14 @@ export interface TakeRequest {
   signal: AbortSignal | undefined;
   /** Search terms typed so far in the run (ADR-0011: four), shared by every load that types. */
   terms?: TermCounter | undefined;
+  /** Whether to take images of the page, for the designer's review (ADR-0043). */
+  pictures?: boolean | undefined;
 }
 
 /** Takes one capture with a browser: injected, so a run without a browser has none. */
 export type TakeCapture = (request: TakeRequest) => Promise<Capture>;
 
-export interface DriveRequest extends Omit<TakeRequest, 'id'> {
+export interface DriveRequest extends Omit<TakeRequest, 'id' | 'pictures'> {
   holder?: ContextHolder | undefined;
 }
 
@@ -149,6 +153,7 @@ export interface CapturesOptions {
   drive?: Drive | undefined;
   lab?: RunLab | undefined;
   signal?: AbortSignal | undefined;
+  pictures?: boolean | undefined;
 }
 
 export class Captures implements CaptureReader {
@@ -175,6 +180,16 @@ export class Captures implements CaptureReader {
     // Capture A is a load on the desktop profile already: one load less.
     if (id === DESKTOP.id && this.#a) return Promise.resolve({ capture: this.#a });
     return this.#once(`device:${id}`, DEVICES[id]);
+  }
+
+  /** The captures on the computer and the phone the design is judged on, among those already taken: no new load. */
+  async showcase(): Promise<Capture[]> {
+    const taken = SHOWCASE.flatMap((id) => {
+      const own = id === DESKTOP.id && this.#a ? this.device(id) : this.#taken.get(`device:${id}`);
+      return own ? [own] : [];
+    });
+    const outcomes = await Promise.all(taken);
+    return outcomes.flatMap((o) => ('capture' in o && !o.capture.blocked ? [o.capture] : []));
   }
 
   reproduction(): Promise<CaptureOutcome> {
@@ -244,10 +259,10 @@ export class Captures implements CaptureReader {
   }
 
   async #take(id: Capture['id'], device: DeviceProfile): Promise<CaptureOutcome> {
-    const { take, loads, url, signal } = this.#options;
+    const { take, loads, url, signal, pictures } = this.#options;
     if (!take) return { unavailable: 'this run has no browser to take captures' };
     try {
-      const request = { id, device, url, signal, terms: this.#terms };
+      const request = { id, device, url, signal, terms: this.#terms, pictures };
       return { capture: this.#redact(await loads.run(() => take(request), signal)) };
     } catch (error) {
       if (error instanceof LoadsStoppedError) return { unavailable: `no new loads: ${error.message}` };
@@ -255,10 +270,9 @@ export class Captures implements CaptureReader {
     }
   }
 
-  /** Redacts everything an agent reads; the screenshot is masked already and stays as it is. */
-  #redact({ screenshot, ...data }: Capture): Capture {
-    const redacted = this.#options.redactor.deep(data);
-    return screenshot ? { ...redacted, screenshot } : redacted;
+  /** Redacts everything an agent reads; the images are masked already and stay as they are. */
+  #redact({ screenshot, firstScreen, ...data }: Capture): Capture {
+    return { ...this.#options.redactor.deep(data), ...compact({ screenshot, firstScreen }) };
   }
 }
 
@@ -269,7 +283,7 @@ export class Captures implements CaptureReader {
  */
 export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): TakeCapture {
   const readiness = escalateReadiness(escalation);
-  return ({ id, device, url, signal, terms }) =>
+  return ({ id, device, url, signal, terms, pictures }) =>
     pool.withSession(
       device,
       async (session) => {
@@ -285,7 +299,8 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
         });
         await recorder.chooseConsent().catch(() => undefined);
         const refusals = pool.refusals;
-        if (id !== 'I' && id !== 'R') return recorder.finish(session, { id, url, response, refusals });
+        if (id !== 'I' && id !== 'R')
+          return recorder.finish(session, { id, url, response, refusals, pictures });
         const mark = recorder.mark();
         const opened = new OpenedReader(session.page);
         await opened.start();

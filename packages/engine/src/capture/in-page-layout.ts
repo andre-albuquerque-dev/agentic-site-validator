@@ -11,6 +11,7 @@
  * for `evaluate`.
  */
 import type { Page } from 'playwright';
+import { pristine, type Steps } from '../browser/natives.ts';
 import type { OverflowKind } from '../schemas/capture.ts';
 
 export interface Helpers {
@@ -485,17 +486,17 @@ export interface StickyCoverage {
  * handlers show or hide what they manage, and measures the coverage at each;
  * then returns to the top. A page that does not scroll is measured where it is.
  */
-export async function readStickyCoverage(
+export function* readStickyCoverage(
   { cell, settleMs, maxElements }: { cell: number; settleMs: number; maxElements: number },
   h: Helpers,
-): Promise<StickyCoverage> {
+): Steps<StickyCoverage> {
   const travel = document.documentElement.scrollHeight - window.innerHeight;
   const positions = travel > 0 ? [0.25, 0.5, 0.75].map((share) => Math.round(travel * share)) : [0];
   let best = { pct: 0, elements: [] as Element[], scrollY: positions[0] ?? 0 };
   for (const top of positions) {
     window.scrollTo({ top, behavior: 'instant' });
-    await new Promise((resolve) => setTimeout(resolve, settleMs));
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    yield settleMs;
+    yield 'painted';
     const sample = h.coverage(cell, h);
     if (sample.pct > best.pct) best = { ...sample, scrollY: window.scrollY };
   }
@@ -526,17 +527,20 @@ const HELPERS: Helpers = {
   navigationOf,
 };
 
-/** The expression that runs `fn(arg, helpers)` in the page, with `helpers` passed by their source. */
+/**
+ * The expression that runs `fn(arg, helpers)` in the page, with `helpers` passed by their source
+ * and the browser's own built-ins in place (browser/natives.ts).
+ */
 export function probeWith<H extends object, A>(helpers: H, fn: (arg: A, h: H) => unknown, arg: A): string {
   const source = Object.entries(helpers).map(([name, helper]) => `${name}: ${String(helper)}`);
-  return `(${String(fn)})(${JSON.stringify(arg)}, { ${source.join(', ')} })`;
+  return `(${String(pristine(fn))})(${JSON.stringify(arg)}, { ${source.join(', ')} })`;
 }
 
 /** Runs a probe in the page and returns what it read. */
 export function runProbeWith<H extends object, A, R>(
   page: Page,
   helpers: H,
-  fn: (arg: A, h: H) => R | Promise<R>,
+  fn: (arg: A, h: H) => Steps<R> | R,
   arg: A,
 ): Promise<R> {
   return page.evaluate<R>(probeWith(helpers, fn, arg));
@@ -551,6 +555,6 @@ export function probe<A>(fn: (arg: A, h: Helpers) => unknown, arg: A): string {
 }
 
 /** Runs a probe in the page and returns what it read. */
-export function runProbe<A, R>(page: Page, fn: (arg: A, h: Helpers) => R | Promise<R>, arg: A): Promise<R> {
+export function runProbe<A, R>(page: Page, fn: (arg: A, h: Helpers) => Steps<R> | R, arg: A): Promise<R> {
   return runProbeWith(page, HELPERS, fn, arg);
 }

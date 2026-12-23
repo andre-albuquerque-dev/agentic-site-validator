@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-17
 - **Builds on:** [ADR-0005](0005-local-first-privacy-and-lgpd.md) (local first, data minimization), [ADR-0034](0034-local-server-api.md) (the local server), [ADR-0035](0035-ui-and-html-export.md) (the UI)
+- **Amended by:** [ADR-0043](0043-design-grade-and-review.md): an image of the page goes to Claude when the user asks for its opinion of the design, and is still never kept; [ADR-0044](0044-a-report-for-the-owner-of-the-site.md): what the report page still asks a review for
 
 ## Context
 

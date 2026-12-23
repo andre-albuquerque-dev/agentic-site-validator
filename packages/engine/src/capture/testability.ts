@@ -13,12 +13,14 @@
  * private symbol while the locators are tried, and removed after.
  */
 import type { Locator, Page, Response } from 'playwright';
+import { measure, pristine } from '../browser/natives.ts';
 import { rawTextLength } from '../profile/raw-text.ts';
 import { CAPTURE_LIMITS, type Capture } from '../schemas/capture.ts';
 import { runProbeWith } from './in-page-layout.ts';
 import {
   DOCUMENT_HELPERS,
   DOM_HELPERS,
+  forget,
   FORM_HELPERS,
   INTERACTIVE_SELECTOR,
   readDocument,
@@ -128,34 +130,48 @@ export function cssEscape(id: string): string {
   return id.replace(/[^\w-]/g, (c) => `\\${c}`).replace(/^(\d)/, '\\3$1 ');
 }
 
-/** Whether the locator finds exactly the element at `index`, and nothing else. */
-async function findsOnly(locator: Locator, index: number): Promise<boolean> {
+/** Whether the locator finds exactly the element at `index` and nothing else; undefined when it could not be tried. */
+async function findsOnly(locator: Locator, index: number): Promise<boolean | undefined> {
   const hits = await locator
-    .evaluateAll((els, key) => {
-      const kept = (globalThis as unknown as Record<symbol, Element[] | undefined>)[Symbol.for(key)] ?? [];
-      return els.map((e) => kept.indexOf(e));
-    }, KEY)
-    .catch(() => []);
+    .evaluateAll(
+      pristine((els: Element[], key: string) => {
+        const kept = (globalThis as unknown as Record<symbol, Element[] | undefined>)[Symbol.for(key)] ?? [];
+        return els.map((e) => kept.indexOf(e));
+      }),
+      KEY,
+    )
+    .catch(() => undefined);
+  if (!hits) return undefined;
   return hits.length === 1 && hits[0] === index;
 }
 
 export type TestedElement = NonNullable<Capture['testability']>['elements'][number];
 
+/** An element with the locator that finds only it, or why there is none; `untried` when Playwright could try none. */
 async function testElement(
   page: Page,
   el: InventoryElement,
   index: number,
   groups: readonly RepeatedGroup[],
-): Promise<TestedElement> {
+): Promise<{ element: TestedElement; untried: boolean }> {
   const { stable, volatile } = candidates(el, el.group === undefined ? undefined : groups[el.group]);
   const facts = summary(el);
+  const tried: (boolean | undefined)[] = [];
+  const finds = async (c: Candidate) => {
+    const found = await findsOnly(c.build(page), index);
+    tried.push(found);
+    return found === true;
+  };
   for (const c of stable) {
-    if (await findsOnly(c.build(page), index)) return { ...facts, locator: c.code, via: c.kind };
+    if (await finds(c)) return { element: { ...facts, locator: c.code, via: c.kind }, untried: false };
   }
-  if (volatile && (await findsOnly(volatile.build(page), index))) {
-    return { ...facts, locator: volatile.code, via: volatile.kind, weakness: 'volatile' };
+  if (volatile && (await finds(volatile))) {
+    const found = { locator: volatile.code, via: volatile.kind, weakness: 'volatile' as const };
+    return { element: { ...facts, ...found }, untried: false };
   }
-  return { ...facts, weakness: el.role !== undefined && el.name === '' ? 'no-name' : 'not-unique' };
+  const untried = tried.length > 0 && tried.every((found) => found === undefined);
+  if (el.role !== undefined && el.name === '') return { element: { ...facts, weakness: 'no-name' }, untried };
+  return { element: untried ? facts : { ...facts, weakness: 'not-unique' }, untried };
 }
 
 /** What the capture keeps of an element, before its locator. */
@@ -194,19 +210,22 @@ export async function textFacts(
     .then((body) => (body.length > SERVER_HTML_MAX ? undefined : body.toString('utf8')))
     .catch(() => undefined);
   if (html === undefined) return {};
-  const rendered = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim().length);
+  const rendered = await measure(page, () => document.body.innerText.replace(/\s+/g, ' ').trim().length);
   return { serverTextChars: rawTextLength(html), renderedTextChars: rendered };
 }
 
 /**
  * The shown interactive elements, each with the best locator that finds only
  * it, until `deadline`; with `seen`, only the ones not shown before
- * (in-page-dom.ts, markShown). Returns the inventory and the elements tried.
+ * (in-page-dom.ts, markShown). Returns the inventory, the elements read, and
+ * how many of them a locator was tried on: none when the page replaced what
+ * Playwright's own code needs, such as `Map`, which says nothing about the
+ * elements.
  */
 export async function testInventory(
   page: Page,
   { deadline, now = Date.now, seen, max = CAPTURE_LIMITS.interactive }: InventoryOptions,
-): Promise<{ inventory: Inventory; elements: TestedElement[]; timedOut: boolean }> {
+): Promise<InventoryReading> {
   const inventory = await runProbeWith(page, DOM_HELPERS, readInventory, {
     interactive: INTERACTIVE_SELECTOR,
     max,
@@ -217,21 +236,30 @@ export async function testInventory(
     key: KEY,
     ...(seen ? { seen } : {}),
   });
-  const elements: TestedElement[] = [];
+  const tested: { element: TestedElement; untried: boolean }[] = [];
+  let timedOut = false;
   try {
-    for (let i = 0; i < inventory.elements.length; i += AT_ONCE) {
-      if (now() > deadline) return { inventory, elements, timedOut: true };
+    for (let i = 0; i < inventory.elements.length && !timedOut; i += AT_ONCE) {
       const batch = inventory.elements.slice(i, i + AT_ONCE);
-      elements.push(
+      tested.push(
         ...(await Promise.all(batch.map((el, j) => testElement(page, el, i + j, inventory.groups)))),
       );
+      timedOut = i + AT_ONCE < inventory.elements.length && now() > deadline;
     }
   } finally {
-    await page
-      .evaluate((key) => Reflect.deleteProperty(globalThis, Symbol.for(key)), KEY)
-      .catch(() => undefined);
+    await measure(page, forget, KEY).catch(() => undefined);
   }
-  return { inventory, elements, timedOut: false };
+  // One element whose own locators cannot be tried is only that; when all of them cannot, it is the page.
+  const broken = tested.some((t) => t.untried) && tested.every((t) => t.untried || t.element.weakness);
+  const elements = tested.map((t) => t.element);
+  return { inventory, elements, checked: broken ? 0 : elements.length, timedOut };
+}
+
+interface InventoryReading {
+  inventory: Inventory;
+  elements: TestedElement[];
+  checked: number;
+  timedOut: boolean;
 }
 
 interface InventoryOptions {
@@ -248,7 +276,8 @@ export async function measureTestability(
   now: () => number = Date.now,
 ): Promise<TestabilityReading> {
   const caps: string[] = [];
-  const { inventory, elements, timedOut } = await testInventory(page, { deadline: now() + BUDGET_MS, now });
+  const reading = await testInventory(page, { deadline: now() + BUDGET_MS, now });
+  const { inventory, elements, checked, timedOut } = reading;
   if (inventory.total > CAPTURE_LIMITS.interactive) caps.push('testability: interactive');
   if (timedOut) caps.push('testability: time');
   const forms = await runProbeWith(page, FORM_HELPERS, readForms, {
@@ -266,7 +295,7 @@ export async function measureTestability(
     testability: {
       elements,
       total: inventory.total,
-      checked: elements.length,
+      checked,
       hidden: inventory.hidden,
       groups: inventory.groups,
       duplicateIds: inventory.duplicateIds,

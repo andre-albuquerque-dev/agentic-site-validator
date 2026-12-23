@@ -10,9 +10,11 @@
  * for the whole capture, so a page with large menus never slows it down.
  */
 import type { Locator, Page } from 'playwright';
+import { measure, pristine } from '../browser/natives.ts';
 import { CAPTURE_LIMITS, type Capture } from '../schemas/capture.ts';
 import {
   DOM_HELPERS,
+  forget,
   INTERACTIVE_SELECTOR,
   markShown,
   readSearchState,
@@ -57,7 +59,11 @@ export class OpenedReader {
   /** After a control opened something: the elements that showed. */
   async afterControl(control: Locator): Promise<void> {
     const label = await control
-      .evaluate((el) => (el.getAttribute('aria-label') ?? el.textContent).replace(/\s+/g, ' ').trim())
+      .evaluate(
+        pristine((el: Element) =>
+          (el.getAttribute('aria-label') ?? el.textContent).replace(/\s+/g, ' ').trim(),
+        ),
+      )
       .catch(() => '');
     await this.#read(`The control "${label.slice(0, 80) || 'without a name'}"`);
   }
@@ -74,28 +80,27 @@ export class OpenedReader {
 
   /** What was read, with the caps reached; removes the marks from the page. */
   async end(): Promise<{ opened?: Opened; capsReached: string[] }> {
-    await this.#page
-      .evaluate((key) => Reflect.deleteProperty(globalThis, Symbol.for(key)), SEEN)
-      .catch(() => undefined);
+    await measure(this.#page, forget, SEEN).catch(() => undefined);
     if (!this.#ready) return { capsReached: [...this.#caps] };
     const search = this.#search ? { search: this.#search } : {};
     return { opened: { states: this.#states, ...search }, capsReached: [...this.#caps] };
   }
 
+  /** Whether one more state may be read; notes which cap says no. */
+  #hasRoom(): boolean {
+    if (!this.#ready) return false;
+    const late = this.#spent >= OPENED_BUDGET_MS;
+    const full = this.#states.length >= CAPTURE_LIMITS.openedStates;
+    if (late || full) this.#caps.add(late ? 'opened: time' : 'opened: states');
+    return !late && !full;
+  }
+
   /** Reads the elements not seen before as one state; returns how many showed. */
   async #read(label: string): Promise<number> {
-    if (!this.#ready) return 0;
-    if (this.#spent >= OPENED_BUDGET_MS) {
-      this.#caps.add('opened: time');
-      return 0;
-    }
-    if (this.#states.length >= CAPTURE_LIMITS.openedStates) {
-      this.#caps.add('opened: states');
-      return 0;
-    }
+    if (!this.#hasRoom()) return 0;
     const started = this.#now();
     try {
-      const { inventory, elements, timedOut } = await testInventory(this.#page, {
+      const { inventory, elements, checked, timedOut } = await testInventory(this.#page, {
         deadline: started + OPENED_BUDGET_MS - this.#spent,
         now: this.#now,
         seen: SEEN,
@@ -103,13 +108,15 @@ export class OpenedReader {
       });
       if (timedOut) this.#caps.add('opened: time');
       if (inventory.total > CAPTURE_LIMITS.openedElements) this.#caps.add('opened: elements');
+      if (elements.length > 0 && checked === 0) this.#caps.add('opened: read');
       // A state has no list of its own: an element keeps its item's text, not the index of its list.
       const own = elements.map((el) => {
         const copy = { ...el };
         delete copy.group;
         return copy;
       });
-      if (own.length > 0) this.#states.push({ label: label.slice(0, CAPTURE_LIMITS.text), elements: own });
+      if (own.length > 0 && checked > 0)
+        this.#states.push({ label: label.slice(0, CAPTURE_LIMITS.text), elements: own });
       return inventory.total;
     } catch {
       this.#caps.add('opened: read');

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The current design, whole inside a web component</title>
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <whole-page></whole-page>
+    <script>
+      const inside = document.querySelector('whole-page').attachShadow({ mode: 'open' });
+      const page = new XMLHttpRequest();
+      page.open('GET', '/design-current.html', false);
+      page.send();
+      const { head, body } = new DOMParser().parseFromString(page.responseText, 'text/html');
+      const style = head.querySelector('style');
+      style.textContent = style.textContent.replace('body {', ':host { display: block;');
+      inside.append(style, ...body.childNodes);
+    </script>
+  </body>
+</html>

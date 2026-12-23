@@ -36,6 +36,7 @@ Reconnaissance records each signal with the evidence that produced it.
 | Scenario | Runs when | What it does | Class |
 |---|---|---|---|
 | `visual.core` | Always | Broken images, visible error text, encoding errors, untranslated keys, overlapping and clipped elements | `passive` |
+| `visual.design` | Always | Judges how the page looks on one computer and one phone: simplicity, variety, color and craft, each from what was measured on the page ([ADR-0043](adr/0043-design-grade-and-review.md)) | `passive` |
 | `visual.lazy-media` | Lazy-loaded media or a long page | Scrolls in steps, waits for media, re-checks images and video posters | `interactive` |
 | `visual.carousel` | A carousel | Advances every slide with its own controls and checks each slide's images and text | `interactive` |
 | `visual.tabs-accordions` | Tabs or accordions | Opens each panel and checks that it renders without error text or empty content | `interactive` |
@@ -105,7 +106,7 @@ Reconnaissance records each signal with the evidence that produced it.
 | Article | `visual.lazy-media`, `performance.media-weight`, `network.third-party-budget`, `responsive.sticky-coverage` |
 | Web app | `console.interaction-smoke`, `network.api-health`, `console.hydration`, `dom.dynamic-content` |
 | Documentation | `dom.search`, `responsive.mobile-navigation`, `dom.in-page-links`, `responsive.core` |
-| Landing page | `performance.core`, `visual.core`, `responsive.core`, `dom.seo` |
+| Landing page | `visual.design`, `performance.core`, `visual.core`, `responsive.core`, `dom.seo` |
 | Form-centric page | `dom.forms`, `responsive.core`, `network.privacy-signals` |
 
 ## How the plan ranks scenarios

@@ -1,64 +1,82 @@
 /**
- * The judge's scores and grade (agents/judge.md, skills/site-rating-rubric,
- * ADR-0033, ADR-0037), computed by code from the agents' results and the
- * incidents, so the same report always gets the same grade, with or without
- * Claude.
+ * The judge's two grades (agents/judge.md, skills/site-rating-rubric,
+ * ADR-0042, ADR-0043), computed by code from the agents' results and the
+ * incidents, so the same evidence always gets the same grades.
  *
- * - Each area but performance starts at 100 and loses points once per check
- *   that failed there: the severity weight times the confidence multiplier of
- *   its worst incident. How many places show the defect ranks the fixes; it
- *   does not multiply the loss, as Lighthouse scores an audit, not its items.
- * - A check sent to review (a heuristic, or a value in a threshold's review
- *   band) takes no points: a heuristic never fails (ADR-0019). Its incidents
- *   are listed for review.
- * - Performance is the mean of the median Lighthouse scores of the presets;
- *   its findings explain the score and do not subtract again.
- * - The grade is the weighted mean of the areas with coverage, capped by
- *   confirmed critical incidents of failed checks, and withheld when the areas
- *   without coverage hold more than half of the weight.
- * - Too many inconclusive results cap the grade, or withhold it: what could not
- *   be checked takes no points, so a high grade would promise more than was seen
- *   (ADR-0040).
+ * Technical, what works:
+ * - It starts at 100, and every check that failed takes a share of what is
+ *   left: critical, serious and moderate defects alike, each by its severity
+ *   and by how sure the evidence is. More defects of the same check take a
+ *   little more.
+ * - A check sent to review may be a false alarm: it takes about a third.
+ *   Suggestions (`info`) take nothing.
+ * - A defect several checks saw is one incident and counts once, in the check
+ *   of its root cause.
+ * - What was not checked takes no points, so it holds the grade back instead:
+ *   a result that did not conclude, or an agent without a result.
+ *
+ * Design, how it looks: it starts at 100 too, and every criterion
+ * (checks/design.ts) that falls short of its ideal, on the desktop or on the
+ * phone, takes a share of what is left. Claude's rating is half of the score
+ * when the user asked for it.
  */
+import { checkById } from '../checks/catalog.ts';
+import { DESIGN_CHECKS, DESIGN_SCORE, FACETS, type DesignCheck } from '../checks/design.ts';
+import { checkOutcomes, resultCoverage } from '../report/quality-measures.ts';
 import {
   Confidence,
   Severity,
   SPECIALIST_IDS,
-  SpecialistId,
   type AgentResult,
+  type CheckResult,
   type Finding,
+  type SpecialistId,
 } from '../schemas/contract.ts';
-import type { Incident, JudgeVerdict, Ratio } from '../schemas/report.ts';
-import { checkOutcomes } from '../report/quality-measures.ts';
+import type {
+  DesignGrade,
+  DesignReview,
+  FacetScore,
+  Incident,
+  Loss,
+  TechnicalGrade,
+} from '../schemas/report.ts';
 import {
-  AREA_WEIGHT,
-  BANDS,
+  bandOf,
+  ceilingOf,
   CONFIDENCE_MULTIPLIER,
-  LOW_COVERAGE_CAP,
+  DESIGN_REVIEW_SHARE,
+  DESIGN_SHARE,
+  LIMITED_GRADE,
   MIN_COVERAGE,
+  MIN_DESIGN_CRITERIA,
   MIN_GRADED_COVERAGE,
-  SEVERITY_WEIGHT,
+  MISSING_AGENTS_WITHOUT_GRADE,
+  REPEAT_MULTIPLIER,
+  REVIEW_MULTIPLIER,
+  SEVERITY_SHARE,
 } from './rubric.ts';
 
-export { AREA_WEIGHT, BANDS, CONFIDENCE_MULTIPLIER, SEVERITY_WEIGHT } from './rubric.ts';
-
-const GRADE_ORDER = BANDS.map(([, grade]) => grade);
-const LAB_SCORES = ['performance.mobile.score', 'performance.desktop.score'];
-
 const rank = <T extends string>(order: readonly T[], value: T) => order.indexOf(value);
+const mean = (values: readonly number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+const tenth = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * What one part took from a score, out of all that is missing. Shares
+ * multiply, so each part of the total follows its logarithm.
+ */
+const pointsOf = (left: number, kept: number) =>
+  kept === 1 ? 0 : tenth(((1 - kept) * 100 * Math.log(left)) / Math.log(kept));
 
 /** An incident's evidence as strong as its best finding. */
 export interface JudgedIncident {
   incident: Incident;
   confidence: Confidence;
-  /** The area of its root cause: the agent of its most severe, then most confident, finding. */
-  area: SpecialistId;
-  /** The root finding's title. */
-  title: string;
+  /** Its root cause: the most severe, then most confident, finding. */
+  root: Finding;
   /** The root finding's check; its own ID for a finding no check reported. */
   checkId: string;
-  /** False when that check went to review and failed nowhere: the incident takes no points. */
-  deducts: boolean;
+  /** That check went to review and failed nowhere. */
+  review: boolean;
 }
 
 /** The checks that went to review and failed on no device, over all agents. */
@@ -83,176 +101,133 @@ export function judgeIncidents(
         rank(Severity.options, a.severity) - rank(Severity.options, b.severity) ||
         rank(Confidence.options, a.confidence) - rank(Confidence.options, b.confidence),
     );
-    // Only a specialist's area takes points; a finding of the lead or the judge has none.
-    const area = SpecialistId.safeParse(root?.agentId);
-    if (!root || !area.success) return [];
+    if (!root) return [];
     const confidence = Confidence.options.find((c) => members.some((f) => f.confidence === c)) ?? 'possible';
     const checkId = root.checkId ?? root.id;
-    return [
-      { incident, confidence, area: area.data, title: root.title, checkId, deducts: !reviewed.has(checkId) },
-    ];
+    return [{ incident, confidence, root, checkId, review: reviewed.has(checkId) }];
   });
 }
 
-const covered = (result: AgentResult | undefined) =>
-  result !== undefined && (result.status === 'passed' || result.status === 'issues');
+const shareOf = ({ incident, confidence, review }: JudgedIncident) =>
+  SEVERITY_SHARE[incident.severity] * CONFIDENCE_MULTIPLIER[confidence] * (review ? REVIEW_MULTIPLIER : 1);
 
-function uncoveredReason(area: SpecialistId, result: AgentResult | undefined): string {
-  if (!result) return `the ${area} agent did not run`;
-  return `the ${area} agent ended ${result.status}${result.reason ? `: ${result.reason}` : ''}`;
+/** What one check leaves of the score, from 0 to 1: its worst defect whole, the others in part. */
+function keptBy(judged: readonly JudgedIncident[]): number {
+  const [worst = 0, ...others] = judged.map(shareOf).sort((a, b) => b - a);
+  return others.reduce((kept, share) => kept * (1 - share * REPEAT_MULTIPLIER), 1 - worst);
 }
 
-type Area = JudgeVerdict['areas'][number];
-type Deduction = Area['deductions'][number];
-
-const pointsOf = (j: JudgedIncident) =>
-  SEVERITY_WEIGHT[j.incident.severity] * CONFIDENCE_MULTIPLIER[j.confidence];
-
-/** One deduction per failed check, from its worst incident, largest first. */
-export function deductionsOf(own: readonly JudgedIncident[]): Deduction[] {
-  const byCheck = Map.groupBy(
-    own.filter((j) => j.deducts),
-    (j) => j.checkId,
-  );
-  return [...byCheck]
-    .map(([checkId, judged]): Deduction => {
-      const worst = judged.reduce((a, b) => (pointsOf(b) > pointsOf(a) ? b : a));
-      return {
-        checkId,
-        severity: worst.incident.severity,
-        confidence: worst.confidence,
-        points: Math.round(pointsOf(worst) * 10) / 10,
-        incidentIds: judged.map((j) => j.incident.id),
-        occurrences: judged.reduce((sum, j) => sum + j.incident.findingIds.length, 0),
-      };
-    })
-    .filter((d) => d.points > 0)
-    .sort((a, b) => b.points - a.points || a.checkId.localeCompare(b.checkId));
-}
-
-const toReview = (own: readonly JudgedIncident[]) =>
-  own.filter((j) => !j.deducts && j.incident.severity !== 'info').map((j) => j.incident.id);
-
-function performanceArea(result: AgentResult | undefined, incidentIds: string[]): Area {
-  const scores = LAB_SCORES.flatMap((name) => {
-    const value = result?.metrics[name];
-    return value === undefined ? [] : [value];
-  });
-  const base = {
-    area: 'performance' as const,
-    weight: AREA_WEIGHT.performance,
-    incidentIds,
-    deductions: [],
-    reviewIds: [],
-  };
-  if (!covered(result)) return { ...base, score: null, reason: uncoveredReason('performance', result) };
-  if (scores.length === 0) return { ...base, score: null, reason: 'no Lighthouse score was measured' };
-  const score = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-  return { ...base, score, reason: `the mean of ${String(scores.length)} Lighthouse preset scores` };
-}
-
-export function scoreAreas(agents: readonly AgentResult[], judged: readonly JudgedIncident[]): Area[] {
-  return SPECIALIST_IDS.map((area): Area => {
-    const result = agents.find((a) => a.agentId === area);
-    const own = judged.filter((j) => j.area === area);
-    const incidentIds = own.map((j) => j.incident.id);
-    if (area === 'performance') return performanceArea(result, incidentIds);
-    const deductions = deductionsOf(own);
-    const base = { area, weight: AREA_WEIGHT[area], incidentIds, deductions, reviewIds: toReview(own) };
-    if (!covered(result))
-      return { ...base, deductions: [], score: null, reason: uncoveredReason(area, result) };
-    const lost = Math.round(deductions.reduce((sum, d) => sum + d.points, 0) * 10) / 10;
+/** The score a run's incidents leave, and what each check took from it, largest first. */
+export function lossesOf(judged: readonly JudgedIncident[]): { score: number; losses: Loss[] } {
+  const checks = [...Map.groupBy(judged, (j) => j.checkId)]
+    .map(([checkId, own]) => ({ checkId, own, kept: keptBy(own) }))
+    .filter(({ kept }) => kept < 1);
+  const kept = checks.reduce((all, c) => all * c.kept, 1);
+  // Rounded down: a score never rounds up to a better grade than the evidence gives.
+  const score = Math.floor(kept * 100);
+  const losses = checks.map(({ checkId, own, kept: left }): Loss => {
+    const [worst] = [...own].sort((a, b) => shareOf(b) - shareOf(a));
     return {
-      ...base,
-      score: Math.max(0, Math.round(100 - lost)),
-      reason:
-        deductions.length === 0
-          ? 'no failed check'
-          : `${String(deductions.length)} failed ${deductions.length === 1 ? 'check subtracts' : 'checks subtract'} ${String(lost)}`,
+      checkId,
+      severity: worst?.incident.severity ?? 'info',
+      confidence: worst?.confidence ?? 'possible',
+      ...(worst?.review ? { review: true as const } : {}),
+      points: pointsOf(left, kept),
+      scoreIfFixed: Math.floor((kept / left) * 100),
+      incidentIds: own.map((j) => j.incident.id),
+      occurrences: own.reduce((sum, j) => sum + j.incident.findingIds.length, 0),
     };
   });
+  return {
+    score,
+    losses: losses.sort((a, b) => b.points - a.points || a.checkId.localeCompare(b.checkId)),
+  };
 }
 
-export const bandOf = (score: number): NonNullable<JudgeVerdict['grade']> =>
-  (BANDS.find(([min]) => score >= min) ?? BANDS[BANDS.length - 1])?.[1] ?? 'F';
-
-type Grading = Pick<JudgeVerdict, 'score' | 'grade' | 'gradeNote'>;
-interface Cap {
-  at: NonNullable<JudgeVerdict['grade']>;
-  why: string;
+/** The specialists without a result to grade: not run, stopped, or with nothing concluded. */
+export function missingAgents(agents: readonly AgentResult[]): SpecialistId[] {
+  const measured = new Set(
+    agents.filter((a) => a.status === 'passed' || a.status === 'issues').map((a) => a.agentId),
+  );
+  return SPECIALIST_IDS.filter((id) => !measured.has(id));
 }
 
-/** "38 of 110 check results are inconclusive". */
-export const inconclusiveOf = ({ numerator, denominator }: Ratio): string =>
-  `${String(denominator - numerator)} of ${String(denominator)} check results are inconclusive`;
-
-/** Whether fewer results concluded than `min` asks; never when no check applied. */
-export const isBelow = (coverage: Ratio | undefined, min: number): coverage is Ratio =>
-  coverage !== undefined && coverage.value !== null && coverage.value < min;
-
-/** Why there can be no grade: too little weight scored, or too few results concluded. */
-function withheld(areas: readonly Area[], coverage: Ratio | undefined): string | undefined {
-  const missing = areas.filter((a) => a.score === null);
-  const missingWeight = missing.reduce((sum, a) => sum + a.weight, 0);
-  const total = areas.reduce((sum, a) => sum + a.weight, 0);
-  if (missing.length === areas.length || missingWeight * 2 > total) {
-    const names = missing.map((a) => a.area).join(', ');
-    return `the areas without a score (${names}) hold ${String(missingWeight)} of ${String(total)} of the weight`;
-  }
-  return isBelow(coverage, MIN_GRADED_COVERAGE) ? inconclusiveOf(coverage) : undefined;
+/** The technical grade; `agents` are the run's results, and `incidents` what they found. */
+export function technicalGrade(
+  agents: readonly AgentResult[],
+  incidents: readonly Incident[],
+): TechnicalGrade {
+  const findings = agents.flatMap((a) => a.findings);
+  const { score, losses } = lossesOf(judgeIncidents(incidents, findings, reviewedChecks(agents)));
+  const coverage = resultCoverage(agents);
+  const missing = missingAgents(agents);
+  const share = coverage.value ?? 1;
+  const base = { losses, coverage, missing };
+  if (missing.length >= MISSING_AGENTS_WITHOUT_GRADE)
+    return { ...base, score: null, grade: null, held: 'agents' };
+  if (share < MIN_GRADED_COVERAGE) return { ...base, score: null, grade: null, held: 'coverage' };
+  const ceiling = missing.length > 0 || share < MIN_COVERAGE ? ceilingOf(LIMITED_GRADE) : 100;
+  if (score <= ceiling) return { ...base, score, grade: bandOf(score) };
+  return {
+    ...base,
+    score: ceiling,
+    grade: bandOf(ceiling),
+    losses: losses.map((l) => ({ ...l, scoreIfFixed: Math.min(l.scoreIfFixed, ceiling) })),
+    held: missing.length > 0 ? 'agents' : 'coverage',
+  };
 }
 
-/** The lowest grade cap that applies: confirmed critical incidents, then low coverage. */
-function capOf(judged: readonly JudgedIncident[], coverage: Ratio | undefined): Cap | undefined {
-  const critical = judged.filter(
-    (j) => j.deducts && j.incident.severity === 'critical' && j.confidence === 'confirmed',
-  ).length;
-  // A critical incident's cap, C or D, is always below the one for coverage.
-  if (critical > 0)
-    return { at: critical >= 2 ? 'D' : 'C', why: `by ${String(critical)} confirmed critical incidents` };
-  if (isBelow(coverage, MIN_COVERAGE))
-    return { at: LOW_COVERAGE_CAP, why: `because ${inconclusiveOf(coverage)}` };
-  return undefined;
+type Criterion = FacetScore['criteria'][number];
+
+/** One design criterion's points on each device that measured it, and what it leaves of the score. */
+function measuredBy(check: DesignCheck, results: readonly CheckResult[]) {
+  const devices = results.flatMap(({ checkId, device, measurements }) => {
+    const score = measurements.find((m) => m.name === DESIGN_SCORE)?.value;
+    return checkId === check.id && device !== undefined && score !== undefined ? [{ device, score }] : [];
+  });
+  if (devices.length === 0) return undefined;
+  const score = Math.round(mean(devices.map((d) => d.score)));
+  return { check, devices, score, kept: 1 - DESIGN_SHARE[check.severity] * (1 - score / 100) };
 }
 
-/** The overall score and grade, or why there is none. */
-export function gradeOf(
-  areas: readonly Area[],
-  judged: readonly JudgedIncident[],
-  coverage?: Ratio,
-): Grading {
-  const reason = withheld(areas, coverage);
-  if (reason !== undefined)
-    return { score: null, grade: null, gradeNote: `no grade: coverage was insufficient, ${reason}` };
-  const scored = areas.filter((a) => a.score !== null);
-  const weight = scored.reduce((sum, a) => sum + a.weight, 0);
-  const score = Math.round(scored.reduce((sum, a) => sum + (a.score ?? 0) * a.weight, 0) / weight);
-  const band = bandOf(score);
-  const cap = capOf(judged, coverage);
-  if (!cap || rank(GRADE_ORDER, band) >= rank(GRADE_ORDER, cap.at))
-    return { score, grade: band, gradeNote: '' };
-  return { score, grade: cap.at, gradeNote: `capped at ${cap.at} ${cap.why}` };
+/** The design grade: null when the page let too few criteria be measured and Claude did not review it. */
+export function designGrade(agents: readonly AgentResult[], review?: DesignReview): DesignGrade {
+  const results = agents.flatMap((a) => a.checks);
+  const criteria = DESIGN_CHECKS.flatMap((check) => measuredBy(check, results) ?? []);
+  const kept = criteria.reduce((all, c) => all * c.kept, 1);
+  const enough = criteria.length >= DESIGN_CHECKS.length * MIN_DESIGN_CRITERIA;
+  const measured = enough ? Math.floor(kept * 100) : null;
+  const reviewed = review ? Math.round(mean(review.facets.map((f) => f.score))) : undefined;
+  const score =
+    measured !== null && reviewed !== undefined
+      ? Math.floor(measured * (1 - DESIGN_REVIEW_SHARE) + reviewed * DESIGN_REVIEW_SHARE)
+      : (reviewed ?? measured);
+  const facets = FACETS.map((facet): FacetScore => {
+    const own = criteria
+      .filter((c) => c.check.design.facet === facet)
+      .map((c): Criterion => ({
+        checkId: c.check.id,
+        score: c.score,
+        points: pointsOf(c.kept, kept),
+        devices: c.devices,
+      }));
+    const rated = review?.facets.find((f) => f.facet === facet)?.score;
+    return {
+      facet,
+      points: tenth(own.reduce((sum, c) => sum + c.points, 0)),
+      ...(rated === undefined ? {} : { reviewed: rated }),
+      criteria: own.sort((a, b) => b.points - a.points || a.checkId.localeCompare(b.checkId)),
+    };
+  });
+  return {
+    score,
+    grade: score === null ? null : bandOf(score),
+    measured,
+    ...(reviewed === undefined ? {} : { reviewed }),
+    facets,
+    ...(review ? { review } : {}),
+  };
 }
 
-/** The five incidents to fix first: failed checks before those for review, then severity, confidence and reach. */
-export function topFixes(judged: readonly JudgedIncident[]): JudgeVerdict['topFixes'] {
-  return [...judged]
-    .filter((j) => j.incident.severity !== 'info')
-    .sort(
-      (a, b) =>
-        Number(b.deducts) - Number(a.deducts) ||
-        rank(Severity.options, a.incident.severity) - rank(Severity.options, b.incident.severity) ||
-        rank(Confidence.options, a.confidence) - rank(Confidence.options, b.confidence) ||
-        b.incident.findingIds.length - a.incident.findingIds.length ||
-        b.incident.agents.length - a.incident.agents.length,
-    )
-    .slice(0, 5)
-    .map((j) => ({
-      incidentId: j.incident.id,
-      severity: j.incident.severity,
-      confidence: j.confidence,
-      title: j.title,
-      findingIds: j.incident.findingIds,
-      ...(j.deducts ? {} : { review: true as const }),
-    }));
-}
+/** Whether a check builds the design grade instead of the technical one. */
+export const isDesign = (checkId: string): boolean => checkById(checkId)?.design !== undefined;

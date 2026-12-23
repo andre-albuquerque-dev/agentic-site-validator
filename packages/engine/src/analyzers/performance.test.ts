@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { requireCheck } from '../checks/catalog.ts';
 import { summarize, type Report } from '../capture/lighthouse.ts';
-import type { LabRun } from '../schemas/lab.ts';
+import { LAB_LOAD_TIMEOUT_MS, type LabRun } from '../schemas/lab.ts';
 import type { Analysis } from './confirm.ts';
 import {
   analyzeLab,
@@ -101,6 +101,12 @@ describe('needsAnother', () => {
     expect(needsAnother(split)).toBe(false);
   });
 
+  it('does not repeat a run the page kept waiting until the limit', () => {
+    const waited = { durationMs: LAB_LOAD_TIMEOUT_MS + 5000 };
+    expect(needsAnother([run(waited)])).toBe(false);
+    expect(needsAnother([run(waited, failed)])).toBe(false);
+  });
+
   it('retries a run Lighthouse could not finish once', () => {
     expect(needsAnother([failed])).toBe(true);
     expect(needsAnother([failed, failed])).toBe(false);
@@ -141,6 +147,17 @@ describe('analyzeLab', () => {
     for (const f of findings) {
       expect(f.confidence).toBe('confirmed');
       expect(f.description).toContain('Every one of the 2 runs showed it.');
+    }
+  });
+
+  it('keeps every slow metric when Lighthouse names no element, task or request behind it', () => {
+    const bare = run({ chain: [], shifts: [], longTasks: [], savings: [] });
+    delete bare.lcp;
+    const checks = byCheck([bare, bare]);
+    for (const id of ['lcp', 'cls', 'tbt', 'fcp']) {
+      const { report, findings } = checks[`performance.${id}`] ?? { findings: [] };
+      expect(report?.findingIds, id).toHaveLength(1);
+      expect(findings.flatMap((f) => f.evidence).length, id).toBeGreaterThan(0);
     }
   });
 
