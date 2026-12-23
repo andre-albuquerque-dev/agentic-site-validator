@@ -3,7 +3,7 @@ id: console
 name: Console agent
 role: specialist
 area: console
-version: 4
+version: 5
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -55,7 +55,7 @@ Surface every error and warning the page produces in the browser, separate real 
 ## What you receive
 
 - Your brief, the site profile and the board, including `network.request.failed`.
-- Console entries with level, message, source URL, line and column; uncaught exceptions with the top stack frames; unhandled promise rejections; Content Security Policy violations; and Chrome DevTools issues such as mixed content, cookie and CORS problems.
+- Console entries with level, message, source URL, line and column; uncaught exceptions with the top stack frames; unhandled promise rejections; and what the browser itself writes to the console, such as Content Security Policy and CORS errors.
 - Everything arrives redacted, and stack traces are cut to their top frames.
 
 ## What you know

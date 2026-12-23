@@ -3,7 +3,7 @@ id: performance
 name: Performance agent
 role: specialist
 area: performance
-version: 7
+version: 8
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -53,13 +53,13 @@ Measure how fast the page loads and responds, find what slows it down, and recom
 ## What you receive
 
 - Your brief, the site profile and the board, including `network.request.failed`.
-- Lighthouse results for the mobile and desktop presets, one to three runs each ([ADR-0025](../docs/adr/0025-adaptive-lab-runs.md)); the slowest of the safe interactions on a phone with its CPU slowed 4 times, with its phases and the script behind it ([ADR-0026](../docs/adr/0026-performance-live-measurements.md)); long tasks; the resource breakdown; DOM size; and, when the user provides a key, Chrome UX Report field data for the origin.
+- Lighthouse results for the mobile and desktop presets, one to three runs each ([ADR-0025](../docs/adr/0025-adaptive-lab-runs.md)); the slowest of the safe interactions on a phone with its CPU slowed 4 times, with its phases and the script behind it ([ADR-0026](../docs/adr/0026-performance-live-measurements.md)); long tasks; the resource breakdown; and DOM size.
 - For a load test: the run's cleared load test. The lead verified the target and the user confirmed the summary before the plan ([ADR-0027](../docs/adr/0027-load-generator-and-gate.md)); it checks ownership again right before the ramp and runs once per run.
 
 ## What you know
 
 - **Thresholds**, at the 75th percentile of real visits: LCP good up to 2.5 s and poor above 4 s; INP good up to 200 ms and poor above 500 ms; CLS good up to 0.1 and poor above 0.25. TTFB is not a Core Web Vital: good up to 0.8 s, poor above 1.8 s.
-- **Lab is not field.** Lighthouse measures one simulated visit; the Chrome UX Report summarizes real visits. Report both when available and never mix them. Total Blocking Time is a lab proxy for INP, not INP.
+- **Lab is not field.** Lighthouse measures one simulated visit; the Chrome UX Report summarizes real visits. The run has no field data, so never present a lab number as what visitors live. Total Blocking Time is a lab proxy for INP, not INP.
 - **Variance.** A preset gets a second run when a metric is not passing or sits within 10% of a threshold's limit, and a third only when the first two disagree on a metric's band. Use the median of the runs and report the spread. A finding is confirmed only when every run shows it, and a wide spread lowers confidence.
 - **Method,** in `lab-measurement-method`: how the Lighthouse score is weighted, what the mobile and desktop presets simulate, why the machine's `benchmarkIndex` belongs in every result, why every run is a first visit, and what lab data can never claim, such as a Core Web Vitals verdict or the page's INP. Runs go through the egress proxy, so DNS time is never reported.
 - **Diagnosis by parts.** LCP splits into time to first byte, resource load delay, resource load duration and element render delay. INP splits into input delay, processing duration and presentation delay. `performance-diagnosis` explains how to find the part that dominates and what fixes it.
@@ -77,7 +77,7 @@ Measure how fast the page loads and responds, find what slows it down, and recom
 
 | Result | Default severity |
 |---|---|
-| A Core Web Vital in the poor range in field data, or in the lab median on both presets | `major` |
+| A Core Web Vital in the poor range in the lab median on both presets | `major` |
 | A metric that needs improvement; a heavy resource on the critical path; an LCP image that is lazy-loaded | `minor` |
 | An opportunity with a small or unmeasured saving | `info` |
 
@@ -90,7 +90,7 @@ Recommend only fixes with an estimated saving, the largest first, and say what e
 | Measure | Function | Judged by (web.dev; field data at the 75th percentile) |
 |---|---|---|
 | Largest Contentful Paint | Milliseconds (`performance.lcp`) | Good up to 2,500 ms, poor above 4,000 ms |
-| Interaction to Next Paint | Milliseconds, field only; Total Blocking Time is the lab proxy | Good up to 200 ms, poor above 500 ms |
+| Interaction to Next Paint | Milliseconds of the slowest safe interaction (`performance.inp`); Total Blocking Time is the proxy during the load | Good up to 200 ms, poor above 500 ms |
 | Cumulative Layout Shift | Unitless score | Good up to 0.1, poor above 0.25 |
 | First Contentful Paint | Milliseconds | Good up to 1,800 ms, poor above 3,000 ms |
 | Time to First Byte | Milliseconds | Good up to 800 ms, poor above 1,800 ms |

@@ -31,4 +31,4 @@ YAML frontmatter, then the prompt in Markdown.
 
 ## Changing a definition
 
-Open a pull request that bumps `version`, and update [docs/AGENTS.md](../docs/AGENTS.md) when the agent's behavior changes. Once the engine exists, CI validates every definition (known scenarios, known skills, `privacy-guard` always loaded) and runs the agent's golden tests ([roadmap](../docs/ROADMAP.md), stage 9).
+Open a pull request that bumps `version`, and update [docs/AGENTS.md](../docs/AGENTS.md) when the agent's behavior changes. CI validates every definition (known scenarios, known skills, `privacy-guard` always loaded) and runs the agent's golden tests.

@@ -22,7 +22,6 @@ flowchart LR
   engine --> browser[Chromium / WebKit<br/>via Playwright]
   browser --> site[(Target website)]
   engine -. optional, redacted findings only .-> claude[Claude API]
-  engine -. optional .-> crux[Chrome UX Report API]
   engine --> store[(Local reports)]
 ```
 
@@ -45,7 +44,7 @@ flowchart LR
 | `engine/scenarios` | The scenario catalog, the risk-based planner, the click and search field classifiers, and the executor of the safe action vocabulary, the only path by which an agent acts on a page. |
 | `engine/browser` | Playwright session pool, device profiles, readiness ladder, consent banners, masked screenshots, obstacle handling and in-page probes. The shared page load uses the `desktop-24` profile, the most used desktop resolution. |
 | `engine/claude` | Optional Claude client: roles from agent definitions, the attempt policy, structured outputs, token accounting and cost, and the skills loader ([ADR-0028](adr/0028-claude-client-attempt-policy.md)). Specialists explain their findings in one batched call after their code decides; only the description and recommendation change ([ADR-0029](adr/0029-specialists-explain-findings.md)). |
-| `engine/skills` | Skill assignment by the rules in `agents/`, and validation of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md), [ADR-0030](adr/0030-lead-reviews-plan-with-claude.md)). Local skills and the drafts folder arrive with the server. |
+| `engine/skills` | Skill assignment by the rules in `agents/`, and validation of skills drafted by the lead ([ADR-0012](adr/0012-lead-managed-skills.md), [ADR-0030](adr/0030-lead-reviews-plan-with-claude.md)). |
 | `engine/safety` | URL intake and public address check, the address-pinning egress proxy ([ADR-0016](adr/0016-address-pinning-egress-proxy.md)), network and navigation guards, ownership verification for load tests, redaction, resource guard, and the admission gates for memory, CPU and the event loop ([ADR-0020](adr/0020-resource-aware-admission.md)); CPU-heavy analyzers run in worker threads (`engine/core`). |
 | `agents/` | Agent definitions: shared rules and one prompt per agent, with frontmatter for context, safety classes, scenarios, skills and budget. |
 | `engine/report` | Report schema, scoring and exporters (JSON, JUnit, and PDF from the UI's HTML). |
@@ -198,7 +197,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 | Concern | Guarantee |
 |---|---|
 | Private network | Only public addresses, checked at intake, on every redirect and on every connection the browser opens: the browser reaches the network only through an egress proxy that connects to the address it checked, so DNS rebinding cannot reach the user's network. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md), [ADR-0016](adr/0016-address-pinning-egress-proxy.md)). |
-| Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. At most two loads of the page at once, each until its page settles, and a `429` or `503` slows the run down ([ADR-0018](adr/0018-capture-once-analyze-many.md)). Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
+| Target safety | One page per run, no crawling, a `User-Agent` that names the tool, and no request for `robots.txt`. At most two loads of the page at once, each until its page settles, and a `429` or `503` slows the run down ([ADR-0018](adr/0018-capture-once-analyze-many.md)). Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
 | Interactions | Only the safe action vocabulary: no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
 | Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard stops any page change and keeps the current document ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
 | Skills | Skills add knowledge, never permissions. Drafted skills are validated for format, forbidden instructions, personal data and copied page text before use ([ADR-0012](adr/0012-lead-managed-skills.md)). |

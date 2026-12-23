@@ -75,7 +75,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Mission:** profile the page, plan the run, brief each specialist, supervise, and consolidate the results.
 
-**Reconnaissance** (one navigation): HTTP status, redirect chain, TLS, consent banner, bot challenge, authentication wall, `robots.txt` (informational). It builds the [site profile](SCENARIOS.md#site-profile) (page type, technology and features, each with its evidence) and the element inventory, and publishes both on the board.
+**Reconnaissance** (one navigation): HTTP status, redirect chain, consent banner, bot challenge, authentication wall. It builds the [site profile](SCENARIOS.md#site-profile) (page type, technology and features, each with its evidence) and the element inventory, and publishes both on the board.
 
 **Planning:**
 - Selects the scenarios whose rules match the profile from the [catalog](SCENARIOS.md), and ranks them by risk: the impact of a defect on that type of page times the likelihood suggested by the profile. The plan records why each scenario was chosen or skipped.
@@ -106,7 +106,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Visible error text: multi-language patterns such as "error", "erro", "404", "500", "something went wrong", "algo deu errado", plus rendering bugs such as `undefined`, `NaN`, `[object Object]`, `null`, unresolved template syntax and leftover placeholder text.
 - Layout: overlapping text or interactive elements, clipped text (overflow hidden without an ellipsis), elements pushed outside the viewport, zero-size interactive elements, empty sections, broken embeds.
 - Prices: values that did not render, amounts missing, floating-point tails, sales whose old price is not the higher, and the format against the page's language.
-- Accessibility signals that show as visual defects (axe-core, from stage 7): low contrast, images without text alternatives.
+- Accessibility signals that show as visual defects (axe-core): low contrast, images without text alternatives.
 
 **Design:** 22 criteria in the four facets people judge a site by, simplicity, variety, color and craft, read on a desktop and on a phone. Each turns one fact, such as the share of small text or how many hues are in use, into 0 to 100 points on a published scale. They build the design grade, never fail and never touch the technical grade ([CHECKS.md](CHECKS.md#design), [ADR-0043](adr/0043-design-grade-and-review.md)).
 
@@ -116,7 +116,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Skills:** `visual-defect-detection`, `interface-guidelines`, `ui-design-review`, `ux-heuristics`, `css-rendering-failures` and the shared QA skills (project), `accessibility` (addyosmani); `search-testing`, `ecommerce-quality` and `i18n-quality` when the profile calls for them, and `conversion-blockers` on store and landing pages.
 
-**Design and frontend knowledge:** beyond what is broken, the agent measures what a designer would notice (hierarchy, line length and height, type scale, control boundaries under WCAG 2.2 SC 1.4.11, focus indicators, alignment, image proportions), names the usability heuristic behind a concern, and explains a layout defect by its CSS cause, such as a flex item kept wide by `min-width: auto` or a fixed overlay trapped by a transformed ancestor. Heuristic results are `review`, never `failed`.
+**Design and frontend knowledge:** beyond what is broken, the agent measures what a designer would notice (hierarchy, line length and height, type scale, alignment, image proportions), names the usability heuristic behind a concern, and explains a layout defect by its CSS cause, such as a flex item kept wide by `min-width: auto` or a fixed overlay trapped by a transformed ancestor. Heuristic results are `review`, never `failed`.
 
 **References:** WCAG 2.2 SC 1.1.1, 1.4.3 and 1.4.10; MDN `HTMLImageElement.naturalWidth`.
 
@@ -172,7 +172,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Mission:** surface every console error and warning, explained clearly.
 
-**Collects:** console errors and warnings, uncaught exceptions, unhandled promise rejections, Content Security Policy violations, and Chrome DevTools issues (mixed content, cookies, CORS, deprecated features) through the DevTools Protocol.
+**Collects:** console errors and warnings, uncaught exceptions, unhandled promise rejections, and what the browser itself writes to the console, such as Content Security Policy and CORS errors.
 
 **Analysis:**
 - Deduplicate by normalized message and source location, and group by origin (first party or third party).
@@ -187,7 +187,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Framework knowledge:** production builds shorten errors to codes and bare links, so the agent decodes them at their official pages: React's minified codes, Vue's single hydration message, Angular's `NG` codes and Svelte's links. It tells a development build in production by the warnings only development builds print, and a deploy that removed chunks a cached page still loads by the failed chunk request.
 
-**References:** MDN JavaScript error reference; Chrome DevTools Issues panel.
+**References:** MDN JavaScript error reference.
 
 ## `network`: network and APIs
 
@@ -224,8 +224,6 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Load test (off by default):** only for a loopback target with local targets allowed, or an origin with verified ownership, after the user confirms its summary ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). The lead verifies and asks before the plan; the agent checks ownership again right before the ramp, which runs once per run ([ADR-0027](adr/0027-load-generator-and-gate.md)). Concurrency ramps up in steps with a hard cap on connections and duration, records p50, p95 and p99 latency, throughput and error rate, and stops at the first step whose errors exceed 5% or whose p95 exceeds five times the baseline's: the knee, sent to review.
 
-**Field data (optional):** Chrome UX Report p75 values for the origin, when the user provides an API key.
-
 **Scenarios:** `performance.core` on every page; `performance.interaction`, `performance.media-weight` and `performance.infinite-scroll` when the profile calls for them; `performance.load-test` only on verified targets, with the user's confirmation ([catalog](SCENARIOS.md#performance)).
 
 **Troubleshooting:** when Largest Contentful Paint is poor, identifies the LCP element and the chain of resources it waits for, using the requests on the board.
@@ -234,7 +232,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 
 **Measurement knowledge:** the agent states how far each number can be trusted: the preset and its throttling, the median and spread of the runs, and the machine's `benchmarkIndex`, since the 4× CPU slowdown is relative to the machine. It reports every run as a first visit, and never turns a lab score into a Core Web Vitals verdict.
 
-**References:** web.dev Core Web Vitals thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75); Lighthouse scoring documentation; Chrome UX Report documentation.
+**References:** web.dev Core Web Vitals thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at p75); Lighthouse scoring documentation.
 
 ## `designer`: opinion of the design
 

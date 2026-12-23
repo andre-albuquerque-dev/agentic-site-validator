@@ -1,8 +1,8 @@
 name: Start
 
 # Proves the one-command start on fresh clones (ADR-0041): npm start, then a validation of a small
-# local page in Chromium and WebKit. Windows and macOS minutes cost more in a private repository,
-# so it runs only when something the start depends on changes, or by hand.
+# local page in Chromium and WebKit. It takes three machines, so it
+# runs only when something the start depends on changes, or by hand.
 on:
   pull_request:
     paths:

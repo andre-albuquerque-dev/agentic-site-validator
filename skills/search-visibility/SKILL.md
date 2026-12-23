@@ -1,6 +1,6 @@
 ---
 name: search-visibility
-description: What one page shows to search engines, AI assistants and link previews, judged by Google Search Central, RFC 9309 and each AI crawler's own documentation - title, description, canonical, robots directives, hreflang and structured data; the robots.txt groups for training, search and user-requested AI fetchers; main content that exists only after scripts run; and Open Graph share previews. A blocked AI crawler is the owner's choice, reported as info, never as a defect. Use when running dom.seo, or when explaining why a page may be missing from search results, AI answers or shared links.
+description: What one page shows to search engines, AI assistants and link previews, judged by Google Search Central, RFC 9309 and each AI crawler's own documentation - title, description, canonical, robots directives, hreflang and structured data; main content that exists only after scripts run; and Open Graph share previews. Use when running dom.seo, or when explaining why a page may be missing from search results, AI answers or shared links.
 license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
@@ -9,7 +9,7 @@ metadata:
 
 # Search visibility
 
-One page, observed passively. The run reads `robots.txt` once, during reconnaissance, as information, and requests nothing else for this skill: no sitemap, no other page, and no `llms.txt`, which is a community proposal, not a standard. Rankings, traffic and index status cannot be seen from one page, so they are never reported.
+One page, observed passively. The run requests nothing for this skill: no `robots.txt`, no sitemap, no other page, and no `llms.txt`, which is a community proposal, not a standard. Rankings, traffic and index status cannot be seen from one page, so they are never reported.
 
 Results follow the oracle: an HTML, HTTP or JSON standard can fail a check; Google's guidance asks for `review`; a choice the owner may make on purpose, such as blocking a crawler, is `info`.
 
@@ -52,10 +52,7 @@ Read the file as RFC 9309 defines it: a crawler obeys the groups that name its t
 | Perplexity | `PerplexityBot` | Perplexity search results | Yes |
 | Perplexity | `Perplexity-User` | Pages a user asks for | Perplexity says it generally does not |
 
-- The page disallowed for a search crawler (`Googlebot`, `OAI-SearchBot`, `Claude-SearchBot` or `PerplexityBot`): `review`, naming the products whose answers will not cite it.
-- The page disallowed for a training token (`GPTBot`, `ClaudeBot` or `Google-Extended`): `info`. It is a legitimate choice; never recommend allowing training.
-- A `robots.txt` that answers 5xx: `review`, `major`, since every compliant crawler stops. It may be momentary, so say that it was seen once.
-- Rules for user-requested fetchers are information only: a person asked for the page, and two vendors say these fetchers may not follow the file.
+The run does not have this file, so report nothing about it. When a page is missing from search or AI answers, recommend that the owner check it. Blocking a training token (`GPTBot`, `ClaudeBot` or `Google-Extended`) is a legitimate choice: never recommend allowing training.
 
 ## Content that machines can read
 

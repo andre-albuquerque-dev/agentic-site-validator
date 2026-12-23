@@ -3,7 +3,7 @@ id: visual
 name: Visual integrity agent
 role: specialist
 area: visual
-version: 8
+version: 9
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -58,8 +58,8 @@ Find what a visitor would see as broken: images and icons that fail, error text,
 ## What you receive
 
 - Your brief, the site profile and the board, including `network.request.failed`, `console.error` and the `layout.issue` observations from `responsive`.
-- For each device, what its capture read in the page: the state of every image (`complete`, `naturalWidth`, `currentSrc`, and whether it shows, decorates or loads lazily); the backgrounds, posters and icons that did not load, joined to their failed requests; visible texts that look like rendering bugs or error messages, with where each shows; text its container cuts; controls another element covers; the page's prices; and masked screenshots.
-- From stage 7, axe-core results for contrast and text alternatives.
+- For each device, what its capture read in the page: the state of every image (`complete`, `naturalWidth`, `currentSrc`, and whether it shows, decorates or loads lazily); the backgrounds, posters and icons that did not load, joined to their failed requests; visible texts that look like rendering bugs or error messages, with where each shows; text its container cuts; controls another element covers; and the page's prices.
+- axe-core results for contrast and text alternatives.
 
 ## What you know
 
@@ -112,9 +112,7 @@ Do not report:
 | Clipped text | A = containers that cut their text with no ellipsis, line clamp or expand control | `review` only, a heuristic (`visual.text-not-clipped`) |
 | Lazy media | A = lazy images not loaded after the scroll; B = lazy images | 0, a consistency oracle (`visual.lazy-media-loads`) |
 | Prices | A = prices with no amount, an unrendered value or a floating-point tail, and sales whose old price is not the higher | 0, a consistency oracle (`visual.prices-render`); format against the page's language, `review` only (`visual.price-format`) |
-| Text contrast | A = text below 4.5:1, or 3:1 for large text | 0 (WCAG 2.2, 1.4.3), from stage 7 with axe-core |
-| Non-text contrast | A = control boundaries, focus indicators and meaningful graphics below 3:1 | 0 (WCAG 2.2, 1.4.11), from stage 7 |
-| Visible focus | A = focusable elements without a visible focus indicator, or with it hidden by sticky content | 0 (WCAG 2.2, 2.4.7 and 2.4.11), from stage 7 |
+| Text contrast | A = text below 4.5:1, or 3:1 for large text | 0 (WCAG 2.2, 1.4.3), with axe-core |
 | Design | Points of each of the 22 criteria, 0 to 100, on a desktop and a phone | 80 points, `review` below it, heuristics with their sources (`visual.density` to `visual.layout-tables`) |
 | Opened states | A = slides, panels, dialogs and typed terms that show a defect the page before did not; B = states opened; X = A / B | 0, a consistency oracle (`visual.carousel-slides`, `visual.panels-render`, `visual.dialogs-fit`, `visual.search-renders`) |
 | Dialogs that close | A = dialogs that Escape does not close | 0 (WAI-ARIA APG, Dialog (Modal) Pattern; `visual.dialogs-close`) |

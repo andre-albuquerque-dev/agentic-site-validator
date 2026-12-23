@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23
-- **Amends:** [ADR-0006](0006-agent-skills-format-and-vendoring-policy.md) (which licenses a vendored skill may have)
+- **Amends:** [ADR-0006](0006-agent-skills-format-and-vendoring-policy.md) (which licenses a vendored skill may have), [ADR-0007](0007-protected-main-and-review-flow.md) (who contributes, and the rules of `main`)
 
 ## Context
 
@@ -15,6 +15,16 @@ The maintainer wants the repository public and to remain the only owner of the t
 3. **One author.** Issues are open to everyone. Pull requests from others are not accepted, because their authors would own part of the code.
 4. **The whole history is published,** the maintainer's choice over a new repository with a single commit. Before that, every commit, pull request and CI artifact was searched for credentials and personal data. Only invented examples turned up, besides the author's own name and commit address.
 5. **The repository protects itself:** changes reach `main` only by pull request with CI passing, nobody can force-push or delete it, secrets are blocked before a push, and workflows from strangers wait for approval.
+
+### The rules of `main`
+
+| Ruleset | What it requires | Who can bypass |
+|---|---|---|
+| `protect-main` | A pull request with the code owner's approval, given again after new commits; resolved conversations; the current CI checks; no deletion or force push | The admin role, only in a pull request |
+| `Owner reviews every change` | A pull request with the code owner's approval | The admin role, only in a pull request |
+| `Protect main` | A pull request, the current CI checks, no deletion or force push | Nobody |
+
+The last one keeps the maintainer from merging past a failed CI. When a CI job changes its name, both rulesets that name checks need the new one, or the old check waits forever.
 
 ## Alternatives considered
 
