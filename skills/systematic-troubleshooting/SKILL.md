@@ -1,7 +1,7 @@
 ---
 name: systematic-troubleshooting
 description: A disciplined loop for steps that fail or results that surprise - classify the failure, rank falsifiable hypotheses, change one thing per attempt, trace the root cause backwards and know when to stop. Use when a probe fails, a page does not behave as expected, a retry is considered, or an agent asks the lead for help.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

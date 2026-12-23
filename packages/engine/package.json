@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "description": "Validation engine: orchestrator, agents, browser layer, optional Claude layer, safety and report.",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
+  "author": "André Albuquerque",
   "type": "module",
   "exports": {
     ".": {

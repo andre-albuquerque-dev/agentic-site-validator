@@ -1,7 +1,7 @@
 ---
 name: brazilian-conformance
 description: The Brazilian standards and laws a public website is checked against when it serves Brazil - ABNT NBR 17225:2025 for web accessibility and its two conformance levels over WCAG 2.2, the Brazilian Inclusion Law's article 63 and its accessibility symbol, eMAG on federal government sites, and where the LGPD and consumer-law checks live - each with the signal a run can observe and how to cite it. Use when the page is in Portuguese and serves Brazil, such as a .br domain, a gov.br site or prices in reais.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

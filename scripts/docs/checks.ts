@@ -39,6 +39,8 @@ const AGENT_KEYS = [
   'budget',
   'outputs',
 ];
+/** The project's own skills are the author's (ADR-0049); vendored ones keep theirs. */
+const OWN_LICENSE = 'Proprietary (see LICENSE)';
 const SKILL_KEYS = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
 
 type Data = Record<string, unknown>;
@@ -128,7 +130,7 @@ function skillDescription(file: string, description: unknown): Problem[] {
 
 function skillFields(file: string, { license, compatibility, metadata }: Data): Problem[] {
   return errorsWhere(file, [
-    [license !== 'Apache-2.0', `license is "${String(license)}", expected Apache-2.0`],
+    [license !== OWN_LICENSE, `license is "${String(license)}", expected ${OWN_LICENSE}`],
     [
       compatibility !== undefined && (typeof compatibility !== 'string' || compatibility.length > 500),
       'compatibility must be a string of at most 500 characters',

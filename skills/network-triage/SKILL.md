@@ -1,7 +1,7 @@
 ---
 name: network-triage
 description: Classifies failed, slow and heavy requests - DNS, connection, TLS, CORS, HTTP 4xx and 5xx, GraphQL errors inside 200 responses, invalid JSON and redirect chains - groups API calls by endpoint, and separates real failures from cancellations and policy blocks. Use when analyzing the network log of a page.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

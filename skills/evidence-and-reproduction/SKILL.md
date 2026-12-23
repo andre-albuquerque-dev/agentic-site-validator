@@ -1,7 +1,7 @@
 ---
 name: evidence-and-reproduction
 description: Defines the evidence each finding needs and how to reproduce, minimize and isolate a defect before assigning confidence. Use when an anomaly appears, before marking a finding confirmed, and when a result could be intermittent, environmental or caused by the tool itself.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

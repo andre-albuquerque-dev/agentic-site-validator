@@ -1,7 +1,7 @@
 ---
 name: semantic-html-aria
 description: Semantic HTML and ARIA as browsers and assistive technology read them - how an accessible name is computed, the visible label inside the name, the rules of ARIA use and its common misuses, the ARIA Authoring Practices patterns (disclosure, site navigation, tabs, dialog, carousel) with the roles, states and behavior a run can verify, and landmarks, headings, lists and tables. Use when auditing markup, explaining an accessibility-tree finding, or writing a markup fix.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

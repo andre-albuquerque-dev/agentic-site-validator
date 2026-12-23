@@ -1,7 +1,7 @@
 ---
 name: responsive-audit
 description: Checks a page across phone, tablet and desktop profiles - horizontal overflow and its cause, zoom, reflow, touch targets, legibility, sticky coverage, navigation parity, image scaling and orientation - and scopes device-specific defects to the width where they start. Use when validating responsiveness or comparing devices.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

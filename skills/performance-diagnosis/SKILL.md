@@ -1,7 +1,7 @@
 ---
 name: performance-diagnosis
 description: Interprets lab and field performance data and finds what dominates - Core Web Vitals thresholds, lab versus field, variance across runs, LCP subparts, INP phases, layout shift sources and resource weight - then recommends the fixes with the largest measured savings first. Use when a metric needs improvement or is poor, or when writing performance recommendations.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

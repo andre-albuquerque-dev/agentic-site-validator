@@ -1,7 +1,7 @@
 ---
 name: interface-guidelines
 description: Observable interface rules for a rendered page - accessible names, focus and sticky elements, forms seen without filling them, motion, long content and empty states, layout stability, touch, locale and interactive states. Adapted from the Vercel Web Interface Guidelines for pages whose source code is not available. Use when judging interface quality on any device.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

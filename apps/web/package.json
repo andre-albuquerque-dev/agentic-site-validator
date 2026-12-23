@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "description": "React UI: start a validation, follow each agent live and read the report.",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
+  "author": "André Albuquerque",
   "type": "module",
   "scripts": {
     "dev": "vite",

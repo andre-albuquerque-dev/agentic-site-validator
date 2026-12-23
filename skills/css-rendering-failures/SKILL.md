@@ -1,7 +1,7 @@
 ---
 name: css-rendering-failures
 description: Frontend causes behind visual and layout defects, each with the signal that reveals it in computed styles and the usual fix - flex and grid items that refuse to shrink, unbreakable strings, 100vw and the scrollbar, stacking contexts and z-index, fixed and sticky positioning traps, truncation that does not truncate, font loading and fallback metrics, oversized srcset candidates, mobile viewport units, content-visibility, dark mode and forced colors. Use when a visual or layout defect needs a root cause and a precise fix.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

@@ -1,7 +1,7 @@
 ---
 name: i18n-quality
 description: Checks pages that are not in English - the declared language, character encoding, untranslated keys and strings, locale formats for dates, numbers and currency, text expansion, right-to-left layout and the language switcher. Use when the site profile reports a language other than English or several languages.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

@@ -1,7 +1,7 @@
 ---
 name: load-testing-safety
 description: The preconditions, limits, safety stops and interpretation of a load test on a local or ownership-verified target. Use only when the brief includes the load-test scenario, before and during the test.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

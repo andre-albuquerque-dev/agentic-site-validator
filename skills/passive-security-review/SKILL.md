@@ -1,7 +1,7 @@
 ---
 name: passive-security-review
 description: Maps what a passive look at a page's responses, certificate, cookies, scripts and visible errors can reveal onto the OWASP Top 10:2025 categories, with the signal, the evidence, the severity and the limit of each, and names the categories a passive run cannot assess. Never sends a payload. Use when reviewing a page's security signals beyond its response headers.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

@@ -1,7 +1,7 @@
 ---
 name: defect-reporting
 description: Turns verified observations into findings a site's team can act on, with a clear title, expected and actual results, an oracle, impact, evidence, steps to reproduce and a calibrated severity. Use when writing, merging or reviewing findings, incidents or the verdict.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

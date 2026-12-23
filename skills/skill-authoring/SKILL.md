@@ -1,7 +1,7 @@
 ---
 name: skill-authoring
 description: Guides the lead agent in deciding when a run needs a new skill and in drafting one for another agent that passes the project's validation - general knowledge only, no page content, no new permissions. Use when a feature that matters on the page has no skill, or when the same help request repeats and no skill addresses it.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"
@@ -35,7 +35,7 @@ Drafts add knowledge, never permissions ([ADR-0012](../../docs/adr/0012-lead-man
 ---
 name: draft-video-player
 description: Helps the visual agent check embedded video players - poster, controls, sizing and captions controls. Use when the site profile reports video.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: lead-agent
   target-agent: visual

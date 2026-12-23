@@ -1,7 +1,7 @@
 ---
 name: privacy-guard
 description: Applies the project's LGPD rules while an agent inspects a third-party web page. Use on every run, before collecting evidence, quoting page text, handling a consent banner, typing in a search field, writing a finding or sending anything to Claude.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

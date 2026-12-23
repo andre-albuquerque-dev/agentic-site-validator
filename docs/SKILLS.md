@@ -150,7 +150,7 @@ The docs check refuses a condition outside this vocabulary, since no profile cou
 
 A third-party skill or tool is accepted only if it:
 
-1. Is published with an **OSI-approved license compatible with Apache-2.0**, for the repository or the specific skill folder.
+1. Is published with an **permissive license**, such as MIT or Apache-2.0, for the repository or the specific skill folder.
 2. Shows **real adoption**: an official vendor source or a widely used repository.
 3. Is **maintained**: recent activity, not archived.
 4. **Fits a specific agent's job.** Nothing is added "just in case".

@@ -1,7 +1,7 @@
 ---
 name: wordpress-signals
 description: WordPress specifics observed passively in the page and its requests - version disclosure in the generator tag and ver= query strings, the weight of each plugin and theme by its wp-content path, jQuery Migrate, REST API discovery, admin-ajax calls, and the LiteSpeed page cache header. Use when reconnaissance detects WordPress and the page's weight, requests or disclosures need explaining.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

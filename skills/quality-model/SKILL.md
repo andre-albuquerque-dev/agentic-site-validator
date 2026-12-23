@@ -1,7 +1,7 @@
 ---
 name: quality-model
 description: The ISO/IEC 25010:2023 product quality model as a website tester applies it - the nine characteristics and their sub-characteristics with the signals a run can measure and the agent that measures each, what changed from the 2011 edition, what a run cannot assess, the quality-in-use model of ISO/IEC 25019 and how the SQuaRE family fits together. Use when classifying a check or finding by quality characteristic, or when explaining which part of the quality model a run covered.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

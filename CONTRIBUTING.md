@@ -1,16 +1,21 @@
 # Contributing to Agentic Site Validator
 
-Thanks for your interest. This project accepts issues and pull requests from everyone. Please read this guide and the [Code of Conduct](CODE_OF_CONDUCT.md) first.
+Thanks for your interest. The project belongs to its author, and all rights are reserved ([LICENSE](LICENSE)).
+
+- **Ideas and bug reports are welcome as issues,** from everyone, under the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Pull requests from others are not accepted** and are closed without review, so the code keeps a single author.
+
+The rest of this guide is how the maintainer works.
 
 ## How changes reach `main`
 
 `main` is protected, and the rules apply to everyone, including the maintainer:
 
-1. Create a branch (maintainer) or fork the repository (everyone else).
+1. Create a branch.
 2. Name the branch `type/short-description`, for example `feat/network-agent` or `fix/retry-timeout`.
 3. Commit using [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `ci:`.
 4. Open a pull request to `main` and fill in the template.
-5. CI must pass, and the code owner (@andre-albuquerque-dev) must review and approve it.
+5. CI must pass.
 6. The maintainer merges with a merge commit or a rebase. Squash merging is disabled so that the commit history of each change is kept.
 
 Direct pushes, force pushes and deleting `main` are blocked.
@@ -88,7 +93,7 @@ CI runs on every pull request, on Node.js 24 and 26: the `checks` job runs `npm 
 
 Skills follow the [Agent Skills specification](https://agentskills.io/specification). Every vendored skill must:
 
-- come from a public repository with an OSI-approved license compatible with Apache-2.0;
+- come from a public repository with a permissive license, such as MIT or Apache-2.0;
 - show real adoption (for example, a widely used repository or an official vendor source);
 - be pinned to a commit SHA and recorded in [docs/SKILLS.md](docs/SKILLS.md) with its source, license and purpose;
 - keep its upstream `LICENSE` and `NOTICE` files next to it.

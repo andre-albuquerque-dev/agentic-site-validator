@@ -112,7 +112,7 @@ export function checkDraft(draft: DraftInput, pageTexts: readonly string[]): str
 /** The SKILL.md of a draft. The frontmatter is built here, never by the model. */
 export function skillText({ name, description, body }: DraftInput): string {
   const quoted = JSON.stringify(description);
-  return `---\nname: ${name}\ndescription: ${quoted}\nlicense: Apache-2.0\nmetadata:\n  source: drafted by the lead for one run\n---\n\n${body.trim()}\n`;
+  return `---\nname: ${name}\ndescription: ${quoted}\nlicense: Proprietary (see LICENSE)\nmetadata:\n  source: drafted by the lead for one run\n---\n\n${body.trim()}\n`;
 }
 
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];

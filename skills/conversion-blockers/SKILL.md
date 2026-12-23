@@ -1,7 +1,7 @@
 ---
 name: conversion-blockers
 description: What keeps a visitor of a store or landing page from acting, as signals one run measures on each device - the primary action outside the first screen, overlays that cover the content at load, several actions styled as primary, action labels that do not say what happens, and messages with no next step. Every result is review, never failed, and names its source - Nielsen Norman Group research, Google Search Central, WCAG 2.2 or the laws of UX. Use on store and landing pages, when explaining why a page may lose visitors before they act.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

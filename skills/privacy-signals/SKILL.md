@@ -1,7 +1,7 @@
 ---
 name: privacy-signals
 description: Records the privacy signals visible on the network before and after a consent choice - cookies by name and flags, third-party domains contacted, and whether the consent banner offers a clear way to reject - and compares them with the ANPD cookie guide's good practices, as signals for review and never as a legal verdict. Use on every run, in the network agent's privacy scenario.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

@@ -30,7 +30,7 @@ The lead cannot remove a scenario, a skill or a guard. The review's note, its to
 
 ### Drafts
 
-Code builds the draft's frontmatter (name, description, `license: Apache-2.0`); the model writes only the name, the description and the body. A draft is rejected when:
+Code builds the draft's frontmatter (name, description, `license`); the model writes only the name, the description and the body. A draft is rejected when:
 
 - its name is not `draft-<topic>`, or is taken by a catalog skill or another draft;
 - its description is empty, over 1,024 characters or contains a tag, or its body brings its own frontmatter;

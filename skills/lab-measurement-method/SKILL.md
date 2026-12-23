@@ -1,7 +1,7 @@
 ---
 name: lab-measurement-method
 description: How the tool's lab performance numbers are produced and how far they can be trusted - the Lighthouse score and its weights, the mobile and desktop throttling presets, CPU calibration by benchmarkIndex, cold loads, variance and medians, web-vitals in a scripted page, the egress proxy's effect on timings, and what lab data cannot claim against field data. Use when running or reporting lab measurements, or when a lab number seems to contradict field data or another tool.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.2"

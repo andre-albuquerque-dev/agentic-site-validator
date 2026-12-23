@@ -1,7 +1,7 @@
 ---
 name: nextjs-signals
 description: Next.js specifics in requests and performance data - __NEXT_DATA__ weight in the Pages Router, the App Router's RSC requests, next/image requests and their widths, lazy loading and preload of the LCP image, the x-nextjs-cache header, x-powered-by, and version skew between deploys. Use when reconnaissance detects Next.js and its requests, payloads or images need explaining.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

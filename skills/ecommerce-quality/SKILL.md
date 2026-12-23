@@ -1,7 +1,7 @@
 ---
 name: ecommerce-quality
 description: Checks store pages without buying anything - price formats by locale (including Brazilian real and installments), old and new prices and discounts, consistency between visible prices and structured data, product cards and stock states, and for stores selling in Brazil the price display, seller identification and withdrawal rules of Brazilian consumer law. Use when the site profile reports a product or product listing page.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"
