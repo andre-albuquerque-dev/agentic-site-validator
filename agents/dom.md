@@ -3,7 +3,7 @@ id: dom
 name: DOM and testability agent
 role: specialist
 area: dom
-version: 8
+version: 9
 claude:
   model: claude-haiku-5-5
   effort: low
@@ -103,9 +103,8 @@ Never suggest XPath, positional selectors or test IDs that encode content which 
 | DOM size | Elements in the document; maximum depth | Above 1,400 elements is excessive, a heuristic ([web.dev](https://web.dev/articles/dom-size-and-interactivity)) |
 | Page language | The document's `lang` is present and a valid language tag | WCAG 2.2, 3.1.1 (`dom.page-language`) |
 | Technical SEO | Title, description, canonical, `lang`, robots and valid structured data, one result each | WCAG 2.2, 2.4.2, HTML and JSON can fail; Google Search Central guidance gives `review` (`search-visibility`) |
-| AI crawler access | The page allowed or disallowed for each search, training and user-requested crawler token in `robots.txt` | RFC 9309; blocked search crawlers `review`, blocked training tokens `info` (`search-visibility`), from stage 7 |
-| Server-rendered content | The main content present in the server's HTML, not only after scripts run | `review` only, a heuristic backed by crawler measurements (`search-visibility`), from stage 7 |
-| Share previews | The Open Graph `og:title` and `og:image` present, with absolute URLs | `review` only ([Open Graph protocol](https://ogp.me/)), from stage 7 |
+| Server-rendered content | The main content present in the server's HTML, not only after scripts run | `review` only, a heuristic backed by crawler measurements (`search-visibility`) |
+| Share previews | The Open Graph `og:title` and `og:image` present, with absolute URLs | `review` only ([Open Graph protocol](https://ogp.me/)) |
 
 Automated rules find only part of the accessibility barriers on a page: report the success criteria they cannot decide as needing manual review, never as passed.
 

@@ -19,7 +19,7 @@ The tool is built in stages. Each stage ends with one or more pull requests that
 | 9 | Optional Claude layer and skills | Done |
 | 10 | `judge` agent | Done |
 | 11 | Server, UI and report | Done |
-| 12 | One-command start and v1.0.0 | Planned |
+| 12 | One-command start and v1.0.0 | In progress |
 
 ## 0. Repository bootstrap
 
@@ -221,8 +221,11 @@ Built in three pull requests:
 ## 12. One-command start and v1.0.0
 
 - `npm start` on a fresh clone checks the Node.js version, installs dependencies, downloads Chromium and WebKit after saying so, builds, starts the server and opens the browser.
+- README with usage and screenshots.
+- A changelog and the release `v1.0.0`.
 - A Docker alternative based on Playwright's official image.
-- README with usage and screenshots, changelog and release `v1.0.0`.
+
+**Done:** `npm start`, proved by CI on the three systems ([ADR-0041](adr/0041-one-command-start.md)), and the README. **To do:** the changelog, the release and Docker.
 
 **Accepted when:** CI proves the one-command start on fresh clones on Windows, macOS and Linux, and the release is tagged.
 

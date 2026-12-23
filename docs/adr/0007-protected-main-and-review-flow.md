@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
+- **Amended by:** [ADR-0049](0049-proprietary-license-and-public-repository.md): pull requests from others are not accepted, and two more rulesets protect `main`
 
 ## Context
 

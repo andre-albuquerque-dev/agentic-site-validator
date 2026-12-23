@@ -64,7 +64,7 @@ What a professional tester and a quality engineer bring to every evaluation: the
 | [`testability-selectors`](../skills/testability-selectors/SKILL.md) | `dom` | Locator ranking, resilience tests and attribute suggestions |
 | [`semantic-html-aria`](../skills/semantic-html-aria/SKILL.md) | `dom` | How accessible names are computed, label in name, ARIA misuses, the ARIA Authoring Practices patterns a run can verify, landmarks, headings, lists and tables |
 | [`forms-audit`](../skills/forms-audit/SKILL.md) | `dom`, when the page has forms | Labels, types, `autocomplete`, required fields and secure actions, without typing |
-| [`search-visibility`](../skills/search-visibility/SKILL.md) | `dom` | What search engines, AI assistants and link previews read from one page: title, canonical, robots directives, `hreflang`, structured data, the AI crawler tokens of `robots.txt` by purpose, content that exists only after scripts run, and Open Graph previews |
+| [`search-visibility`](../skills/search-visibility/SKILL.md) | `dom` | What search engines, AI assistants and link previews read from one page: title, canonical, robots directives, `hreflang`, structured data, content that exists only after scripts run, and Open Graph previews |
 | [`search-testing`](../skills/search-testing/SKILL.md) | `visual`, `dom`, `network`, when the page has search | Suggestions, empty states, the combobox pattern and requests per keystroke |
 | [`console-triage`](../skills/console-triage/SKILL.md) | `console` | What console entries mean, how to confirm and explain them |
 | [`framework-runtime-errors`](../skills/framework-runtime-errors/SKILL.md) | `console`, when the profile names a framework or jQuery | Minified React codes, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks lost in a deploy, development builds in production, jQuery load order and Migrate |
@@ -222,7 +222,7 @@ These are adapted rather than loaded because they are written for a different se
 
 | Skill | Source | License | Purpose |
 |---|---|---|---|
-| `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator) @ `c82f95bc9d46`; ★208k | Apache-2.0 | Authoring and evaluating the project's skills, with its evaluation loop in stage 9 |
+| `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator) @ `c82f95bc9d46`; ★208k | Apache-2.0 | Authoring and evaluating the project's skills |
 | `mcp-builder` | [same repository](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/mcp-builder) | Apache-2.0 | The proposed MCP server after v1.0.0 |
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) @ `18e8440f8e9e`; ★35.9k; 978k installs | MIT, per its README | Reviewing the report UI's source code |
 | `hallmark` | [Nutlope/hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3df) @ `04977e15f3df`; ★70.7k | MIT | Building the report UI in stage 11 as app screens, inside a `DESIGN.md` locked from the results-model mockup, so that it looks designed, not generated |

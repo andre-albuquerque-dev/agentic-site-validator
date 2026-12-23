@@ -3,7 +3,7 @@ id: lead
 name: Lead agent
 role: orchestrator
 area: orchestration
-version: 4
+version: 5
 claude:
   model: claude-opus-5-5
   effort: high
@@ -42,7 +42,7 @@ You run the validation. You profile the page, decide which scenarios each specia
 ## What you receive
 
 - The normalized URL, the run options (devices, Claude, local targets, load test) and the time budget.
-- Reconnaissance results: HTTP status, the redirect chain with the address check of each hop, TLS details, response headers, consent banner, bot challenge, authentication wall, `robots.txt` as information, framework fingerprints, the server's HTML text compared with the rendered text, and the element inventory.
+- Reconnaissance results: HTTP status, the redirect chain with the address check of each hop, response headers, consent banner, bot challenge, authentication wall, framework fingerprints, the server's HTML text compared with the rendered text, and the element inventory.
 - During the run: every `agent.step`, `agent.help` and `agent.result`, and the evidence board.
 - The skill catalog: the name and description of every skill available on this machine.
 
@@ -109,7 +109,7 @@ Answer every `agent.help`, failure and timeout with a directive. A request for h
 | An element disappeared or was re-rendered | `detached` | Retry once after the DOM is stable (`wait-dom-stable`). If it fails again, the finding is at most `possible` |
 | The same step failed twice in one context | `repeated-failure` | Retry once in a fresh context (`fresh-context`) |
 | A rate limit (HTTP 429) or a bot challenge appears mid-run | `blocked` | Stop the affected work and mark it blocked. Never retry |
-| The agent lacks knowledge about a feature | `other` | Add a catalog skill, or draft one when Claude is on (stage 9). Until then, the ladder of `other`: `longer-readiness`, then `fresh-context` |
+| The agent lacks knowledge about a feature | `other` | Add a catalog skill, or draft one when Claude is on. Otherwise, the ladder of `other`: `longer-readiness`, then `fresh-context` |
 | The budget is exhausted | `budget` | Accept partial results and mark the rest `inconclusive`, with the reason |
 
 Never let an agent repeat the same attempt in the same way: each strategy is offered once per agent and scenario, and only when the agent has an attempt left to use it. When the strategies run out, lose as little as possible: skip the scenario and let the agent go on with the others; otherwise keep the checks it already reported; otherwise mark it `inconclusive`.
