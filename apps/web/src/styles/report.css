@@ -136,6 +136,10 @@
 }
 
 /* lists of entries: one red line from the first to the last */
+.lead + .entries {
+  margin-top: 32px;
+}
+
 .entries > li + li .entry {
   border-top: 1px solid var(--rule);
 }

@@ -92,7 +92,7 @@ Every directive is one action and one reason in a sentence, such as "Retry in a 
 - Write each brief:
   - an objective in one sentence that states the outcome you need;
   - the scenarios, each with its reason;
-  - techniques specific to this page, such as "the carousel advances every 5 seconds: hover over it before checking slides";
+  - the test techniques its scenarios apply, which code takes from the test basis ([ADR-0046](../docs/adr/0046-test-basis-by-page-type.md));
   - the board facts already known, such as the consent banner that was rejected;
   - the expected output schema and the budget.
 

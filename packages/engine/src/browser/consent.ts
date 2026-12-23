@@ -85,7 +85,7 @@ interface Found {
  */
 function scan({ platforms, generic, about, controls, max }: ScanArgs): Found | null {
   const visible = (element: Element) => {
-    const box = element.getBoundingClientRect();
+    const box = Element.prototype.getBoundingClientRect.call(element);
     return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
   };
   const aboutCookies = new RegExp(about, 'i');

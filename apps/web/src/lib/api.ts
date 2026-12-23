@@ -28,6 +28,8 @@ export interface ReportSummary {
   status: Report['status'];
   technical: GradeSummary;
   design: GradeSummary;
+  /** The design was measured on earlier scales, so its score does not compare with a new one (ADR-0048). */
+  earlierScales?: true;
   startedAt: string;
   finishedAt: string;
   deletesAt: string;

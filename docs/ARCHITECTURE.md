@@ -119,7 +119,7 @@ interface AgentBrief {
   agentId: AgentId;
   objective: string;
   scenarios: ScenarioRef[];      // chosen by the lead, with the reason
-  techniques: string[];          // e.g. "re-check broken images after lazy load"
+  techniques: string[];          // of its planned scenarios, e.g. "boundary value analysis: first and last slide" (ADR-0046)
   skills: SkillRef[];            // assigned skills, each with its source and reason
   expectedOutput: SchemaId;      // schema the result must satisfy
   budget: { timeMs: number; maxAttempts: number; maxFollowUps: number };
@@ -174,7 +174,7 @@ Agents treat their first observation as a hypothesis, not a verdict:
 - **Verification.** A finding is `confirmed` only when it reproduces: a broken image is re-checked after lazy loading, a console error is re-observed on a second load, otherwise it is marked intermittent with lower confidence.
 - **Follow-ups.** An agent scopes a finding with bounded follow-up scenarios, such as finding the exact width where a layout breaks.
 - **Asking for help.** A blocked agent sends `agent.help`, and the lead answers with a directive instead of letting the agent guess.
-- **Retries.** Exponential backoff with jitter, within the agent's retry budget. The time budget is per attempt: an attempt that runs out of time is recorded, and the next one gets 30% more time, with the browser waits scaled the same way ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)). An output that breaks the agent contract is a bug and is not retried. When the budgets run out, the agent returns `inconclusive` with the reason.
+- **Retries.** Exponential backoff with jitter, within the agent's retry budget. The time budget is per attempt: an attempt that runs out of time is recorded, and the next one gets 30% more time, with the browser waits scaled the same way ([ADR-0017](adr/0017-capacity-escalation-after-limit-failures.md)). An output that breaks the agent contract is a bug and is not retried. When the budgets run out, the agent returns `inconclusive` with the reason. It keeps the lab runs and live sessions already finished ([ADR-0047](adr/0047-faster-runs-on-the-same-measurements.md)).
 - **With Claude enabled,** a failed step is diagnosed by the model through typed, gated tools such as `dismiss_overlay`, `scroll_page`, `wait_for_selector` and `reload_with_strategy`. There is no shell tool, and navigation cannot leave the target page.
 
 ## Optional LLM layer
@@ -198,7 +198,7 @@ See [ADR-0002](adr/0002-deterministic-checks-with-optional-llm.md).
 | Concern | Guarantee |
 |---|---|
 | Private network | Only public addresses, checked at intake, on every redirect and on every connection the browser opens: the browser reaches the network only through an egress proxy that connects to the address it checked, so DNS rebinding cannot reach the user's network. Local targets need an explicit opt-in ([ADR-0010](adr/0010-accept-any-public-website.md), [ADR-0016](adr/0016-address-pinning-egress-proxy.md)). |
-| Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. At most two loads of the page at once, and a `429` or `503` slows the run down ([ADR-0018](adr/0018-capture-once-analyze-many.md)). Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
+| Target safety | One page per run, no crawling, a `User-Agent` that names the tool, `robots.txt` shown as information. At most two loads of the page at once, each until its page settles, and a `429` or `503` slows the run down ([ADR-0018](adr/0018-capture-once-analyze-many.md)). Bot protections are reported, never evaded. Load testing is off by default and gated by ownership verification ([ADR-0004](adr/0004-load-testing-only-on-verified-targets.md)). |
 | Interactions | Only the safe action vocabulary: no form submission, no navigation away, no clicks on purchase, account or delete controls. After the page load, requests that could change data are aborted ([ADR-0009](adr/0009-adaptive-scenario-planning.md)). |
 | Search typing | Only in fields classified as search, only two neutral terms, never Enter or a suggestion click. A navigation guard stops any page change and keeps the current document ([ADR-0011](adr/0011-typing-in-search-fields.md)). |
 | Skills | Skills add knowledge, never permissions. Drafted skills are validated for format, forbidden instructions, personal data and copied page text before use ([ADR-0012](adr/0012-lead-managed-skills.md)). |

@@ -51,11 +51,11 @@ A characteristic says what kind of quality a check touches. A grade says how muc
 | Grade | Built from | What it takes from what is left of 100 |
 |---|---|---|
 | Technical | The 76 checks that judge a fact | Each failed check: 35% when critical, 11% when major, 4% when minor. Uncertain evidence takes 0.6 or 0.3 of that, a check for review 0.3, and each further defect of the same check a quarter |
-| Design | The 21 criteria of `visual.design`, and the design critic's opinion when the user asks for it | Each criterion, by the points it misses on its own scale: up to 34% for one that weighs more, up to 15% for the others |
+| Design | The 22 criteria of `visual.design`, and the design critic's opinion when the user asks for it | Each criterion, by the points it misses on its own scale: up to 25% for one that weighs more, up to 15% for the others |
 
 A from 90, B from 80, C from 70, D from 60, F below 60. What was not checked takes no points and holds the technical grade back instead ([ADR-0042](adr/0042-every-failure-lowers-the-grade.md)). The shares are the tool's choice, not a standard's: no standard says how much a missing label should cost. The report prints them, so a reader can disagree with the numbers and keep the evidence.
 
-**How far to trust the design grade.** Its scales were calibrated on 73 sites against one AI model's opinion of their images, not against people. On 21 sites kept apart it was 11 points away on average, usually above. It tells a dated page from a current one well, and is generous with plain pages in the middle ([ADR-0043](adr/0043-design-grade-and-review.md)).
+**How far to trust the design grade.** Its scales were set on 273 sites, 200 of them among the most accessed in Brazil, against an AI model's ratings of their images, corrected with the ratings people gave to other pages. On 67 popular sites kept apart it was 12 points away on average. It tells a dated page from a current one well, and orders today's popular sites only roughly ([ADR-0048](adr/0048-design-scales-from-popular-sites.md)).
 
 ## The measures the report holds
 

@@ -427,6 +427,44 @@
   }
 }
 
+/* what the grade covers: one address of three */
+.scope {
+  display: grid;
+  gap: 14px;
+}
+.scope ul {
+  display: grid;
+  gap: 10px;
+}
+.scope li {
+  display: grid;
+  gap: 2px 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--ink-2);
+}
+.scope li > :first-child {
+  font-size: var(--t-3);
+  overflow-wrap: anywhere;
+}
+.scope .scope-graded {
+  border: 2px solid var(--link);
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 700;
+}
+.scope-close {
+  max-width: 62ch;
+  margin-top: 28px;
+}
+@media (min-width: 768px) {
+  .scope li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+}
+
 /* how it works */
 .steps {
   display: grid;

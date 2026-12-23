@@ -3,7 +3,7 @@
  * no runtime import, so the report page shows the same numbers the judge applies.
  */
 import type { Confidence, Severity } from '../schemas/contract.ts';
-import type { Grade } from '../schemas/report.ts';
+import type { Grade, Report } from '../schemas/report.ts';
 
 /**
  * The share of the technical score one failed check takes, by severity. Shares
@@ -58,9 +58,23 @@ export const ceilingOf = (grade: Grade): number => {
 /**
  * The share of the design score a criterion takes when it earns no points, by
  * its weight; one that earns half of them takes half of that. Shares multiply,
- * as in the technical score. Calibrated on 73 sites rated by eye (ADR-0043).
+ * as in the technical score. Calibrated on 273 sites (ADR-0048).
  */
-export const DESIGN_SHARE: Readonly<Record<'major' | 'minor', number>> = { major: 0.34, minor: 0.15 };
+export const DESIGN_SHARE: Readonly<Record<'major' | 'minor', number>> = { major: 0.25, minor: 0.15 };
+/**
+ * The measured design scores of 200 of the most accessed sites in Brazil, in December 2026: the
+ * score that each tenth of them stays under, the last tenth left out (ADR-0048).
+ */
+export const POPULAR_SITES = { count: 200, deciles: [51, 56, 59, 63, 69, 72, 75, 81, 89] } as const;
+/** How many in ten of those sites a measured design score is ahead of, from 0 to 9. */
+export const aheadOfPopular = (measured: number): number =>
+  POPULAR_SITES.deciles.filter((score) => measured >= score).length;
+/**
+ * Whether a report's design was measured on today's scales. One without the ads criterion comes
+ * from before ADR-0048, and its design score does not compare with a new one.
+ */
+export const onCurrentScales = ({ agents }: Pick<Report, 'agents'>): boolean =>
+  agents.some((agent) => agent.checks.some((check) => check.checkId === 'visual.ads'));
 /** The share of the design criteria the page must let us measure for a design grade. */
 export const MIN_DESIGN_CRITERIA = 0.5;
 /** Claude's share of the design score, when the user asked for its review; the measured score keeps the rest. */

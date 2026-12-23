@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Amends:** [ADR-0015](0015-agent-scheduling-by-concurrency-mode.md) (what `shared-load` and `own-context` mean)
+- **Amended by:** [ADR-0047](0047-faster-runs-on-the-same-measurements.md): a load's turn ends when its page has settled
 
 ## Context
 
@@ -49,7 +50,7 @@ The `shared-load` mode now means "analyzes capture A", and `own-context` means "
 
 ### 3. Politeness toward the target
 
-- **At most two loads of the target page at once** across the run, and at least 250 ms between the start of two loads.
+- **At most two loads of the target page at once** across the run, and at least 250 ms between the start of two loads. A load ends when its page has settled ([ADR-0047](0047-faster-runs-on-the-same-measurements.md)).
 - **The site can slow the run down.** A `429` or `503` response to a page load makes the run wait before the next load: the time in `Retry-After`, or 5 s without it, and never more than 30 s. A second one stops new loads: the captures and scenarios not yet run become `inconclusive`, with the reason "the site asked us to slow down".
 - **Captures per run:** at most 1 (A) + 1 (B) + 8 (devices) = 10. Live sessions for interactive scenarios add their own loads, under the same limits.
 

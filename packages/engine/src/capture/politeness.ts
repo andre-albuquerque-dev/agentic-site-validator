@@ -5,6 +5,11 @@
  * next load wait for its Retry-After, or 5 s without one, never more than
  * 30 s; a second one stops new loads. Two blocked loads in a row stop them
  * too, and the run keeps what it has.
+ *
+ * A load lasts until the page has settled, scroll included. Reading a settled
+ * page asks the site for nothing new, so the load gives its turn to the next
+ * one then, and the reading goes on beside it (ADR-0047). How many pages stay
+ * open is the browser pool's limit.
  */
 import { abortableSleep } from '../core/abortable.ts';
 import { Semaphore } from '../core/semaphore.ts';
@@ -22,6 +27,9 @@ export interface LoadOutcome {
   retryAfter?: string | undefined;
   blocked?: { kind: string; reason: string } | undefined;
 }
+
+/** Ends a load's turn: its page settled, with this answer. */
+export type Settled = (outcome: LoadOutcome) => void;
 
 /** New loads stopped: the reason says why, for the checks that become inconclusive. */
 export class LoadsStoppedError extends Error {}
@@ -63,9 +71,13 @@ export class TargetLoads {
     return this.#loads;
   }
 
-  /** Runs one load when politeness allows it; throws LoadsStoppedError once new loads stopped. */
-  run<T extends LoadOutcome>(load: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-    return this.#slots.run(async () => {
+  /**
+   * Runs one load when politeness allows it; throws LoadsStoppedError once new
+   * loads stopped. A load that calls `settled` with its answer ends its turn
+   * there; one that never does holds it to the end.
+   */
+  async run<T extends LoadOutcome>(load: (settled: Settled) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const { finished } = await this.#slots.run(async () => {
       this.#throwIfStopped();
       const startAt = Math.max(this.#now(), this.#nextStartAt);
       this.#nextStartAt = startAt + LOAD_SPACING_MS;
@@ -73,8 +85,31 @@ export class TargetLoads {
       if (wait > 0) await this.#sleep(wait, signal);
       this.#throwIfStopped();
       this.#loads++;
-      return this.#record(await load());
+      return this.#turn(load);
     }, signal);
+    return finished;
+  }
+
+  /** Starts the load and resolves once its turn is over, with the promise of its own end. */
+  #turn<T extends LoadOutcome>(load: (settled: Settled) => Promise<T>): Promise<{ finished: Promise<T> }> {
+    return new Promise((resolve) => {
+      let recorded = false;
+      const settled: Settled = (outcome) => {
+        if (recorded) return;
+        recorded = true;
+        this.#record(outcome);
+        resolve({ finished });
+      };
+      const finished = Promise.resolve()
+        .then(() => load(settled))
+        .then((outcome) => {
+          settled(outcome);
+          return outcome;
+        });
+      finished.catch(() => {
+        resolve({ finished });
+      });
+    });
   }
 
   /** Records a load made outside the gate, such as reconnaissance's, so its answer counts. */

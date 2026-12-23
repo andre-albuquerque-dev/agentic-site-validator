@@ -40,6 +40,7 @@ import {
 } from '../schemas/contract.ts';
 import { briefFor, budgetFor } from './plan.ts';
 import type { RunPlan } from '../schemas/messages.ts';
+import { KeptCaptures } from './kept-captures.ts';
 import type { Supervisor } from './supervisor.ts';
 
 /** What an agent can use while it works. */
@@ -182,6 +183,8 @@ class AgentRun {
   readonly #run: RunContext;
   readonly #budget: Budget;
   readonly #steps: StepRecorder;
+  /** What the agent measured itself, kept for its next attempt. */
+  readonly #captures: KeptCaptures;
   readonly #startedAt: number;
   #attempts = 0;
   /** Attempts that ran out of time so far; each one raises the next budget by 30%. */
@@ -202,6 +205,7 @@ class AgentRun {
     this.#run = run;
     this.#budget = budgetFor(agent.id, run.budgets);
     this.#startedAt = run.clock.now();
+    this.#captures = new KeptCaptures(run.captures ?? NO_CAPTURES);
     this.#steps = new StepRecorder(
       (step) => run.bus.publish('agent.step', agent.id, { agentId: agent.id, step }),
       run.clock,
@@ -291,7 +295,7 @@ class AgentRun {
     const context: AgentContext = {
       brief,
       board: this.#run.board,
-      captures: this.#run.captures ?? NO_CAPTURES,
+      captures: this.#captures.attempt(),
       steps: this.#steps,
       signal,
       attempt,

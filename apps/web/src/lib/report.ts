@@ -502,11 +502,11 @@ export function previousOf(report: Report, list: readonly ReportSummary[]): Repo
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 }
 
-/** Each grade then and now. */
+/** Each grade then and now, when both were given by the same rules. */
 export function movedSince(previous: ReportSummary, verdict: Verdict | null) {
   return (['design', 'technical'] as const).flatMap((grade) => {
     const now = verdict?.[grade].score ?? null;
-    const then = previous[grade].score;
+    const then = grade === 'design' && previous.earlierScales ? null : previous[grade].score;
     return now === null || then === null ? [] : [{ grade, then, now }];
   });
 }

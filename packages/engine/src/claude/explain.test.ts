@@ -62,6 +62,14 @@ const sent = (send: ReturnType<typeof vi.fn<SendMessage>>): MessageParams => {
 };
 
 describe('createExplainer', () => {
+  it('tells Claude what the page is for, before the findings', async () => {
+    const { send, explain } = setup([answer(['f1'])], { context: (agentId) => `${agentId}: a store` });
+    await explain('dom', [finding('f1')]);
+    const prompt = JSON.stringify(sent(send).messages);
+    expect(prompt).toContain('<page>\\ndom: a store\\n</page>');
+    expect(prompt.indexOf('<page>\\n')).toBeLessThan(prompt.indexOf('<findings>'));
+  });
+
   it('costs nothing on a clean page', async () => {
     const { send, explain } = setup([]);
     expect(await explain('dom', [])).toEqual({ findings: [], note: 'no findings to explain' });

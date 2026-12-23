@@ -13,7 +13,7 @@
  * and reads its layout as a capture would. It is a load of its own, under the
  * same politeness, and what it returns is redacted too.
  */
-import type { Locator, Page } from 'playwright';
+import type { Locator, Page, Response } from 'playwright';
 import type { BrowserPool, ContextHolder } from '../browser/browser-pool.ts';
 import { handleConsent } from '../browser/consent.ts';
 import { DESKTOP, DEVICES, SHOWCASE, type DeviceId, type DeviceProfile } from '../browser/devices.ts';
@@ -35,7 +35,7 @@ import { OpenedReader } from './opened.ts';
 import type { RunLab } from './lab.ts';
 import type { LabPreset, LabRun } from '../schemas/lab.ts';
 import { measureLayout } from './layout.ts';
-import { LoadsStoppedError, type LoadOutcome, type TargetLoads } from './politeness.ts';
+import { LoadsStoppedError, type LoadOutcome, type Settled, type TargetLoads } from './politeness.ts';
 import { recordPage } from './record.ts';
 import { measureVisual } from './visual.ts';
 
@@ -94,6 +94,11 @@ export interface LiveOptions {
   signal?: AbortSignal | undefined;
   /** The agent whose share of browser contexts the session counts against (ADR-0020). */
   holder?: ContextHolder | undefined;
+  /**
+   * A name for the session within the agent and device: once it finished, the
+   * agent's next attempt gets its value back (orchestrator/kept-captures.ts).
+   */
+  keep?: string | undefined;
 }
 
 /** What agents read. */
@@ -123,6 +128,8 @@ export interface TakeRequest {
   terms?: TermCounter | undefined;
   /** Whether to take images of the page, for the designer's review (ADR-0043). */
   pictures?: boolean | undefined;
+  /** Called once the page settled without an obstacle, so the next load may start (politeness.ts). */
+  settled?: Settled | undefined;
 }
 
 /** Takes one capture with a browser: injected, so a run without a browser has none. */
@@ -213,7 +220,7 @@ export class Captures implements CaptureReader {
     if (!drive) return { unavailable: 'this run has no browser for live sessions' };
     try {
       const request = { device: DEVICES[id], url, signal, holder, terms: this.#terms };
-      const driven = await loads.run(() => drive(request, use), signal);
+      const driven = await loads.run((settled) => drive({ ...request, settled }, use), signal);
       if (driven.blocked) {
         return {
           unavailable: `the live session met an obstacle (${driven.blocked.kind}: ${driven.blocked.reason})`,
@@ -263,7 +270,7 @@ export class Captures implements CaptureReader {
     if (!take) return { unavailable: 'this run has no browser to take captures' };
     try {
       const request = { id, device, url, signal, terms: this.#terms, pictures };
-      return { capture: this.#redact(await loads.run(() => take(request), signal)) };
+      return { capture: this.#redact(await loads.run((settled) => take({ ...request, settled }), signal)) };
     } catch (error) {
       if (error instanceof LoadsStoppedError) return { unavailable: `no new loads: ${error.message}` };
       return { unavailable: `capture ${id} failed: ${errorMessage(error).split('\n')[0] ?? ''}` };
@@ -283,7 +290,7 @@ export class Captures implements CaptureReader {
  */
 export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): TakeCapture {
   const readiness = escalateReadiness(escalation);
-  return ({ id, device, url, signal, terms, pictures }) =>
+  return ({ id, device, url, signal, terms, pictures, settled }) =>
     pool.withSession(
       device,
       async (session) => {
@@ -298,6 +305,7 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
           },
         });
         await recorder.chooseConsent().catch(() => undefined);
+        await settle(session.page, response, settled);
         const refusals = pool.refusals;
         if (id !== 'I' && id !== 'R')
           return recorder.finish(session, { id, url, response, refusals, pictures });
@@ -332,7 +340,7 @@ export function createCapturer(pool: BrowserPool, { escalation = 0 } = {}): Take
  */
 export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive {
   const readiness = escalateReadiness(escalation);
-  return ({ device, url, signal, holder, terms }, use) =>
+  return ({ device, url, signal, holder, terms, settled }, use) =>
     pool.withSession(
       device,
       async (session) => {
@@ -344,9 +352,7 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
         });
         await waitForReady(session, new StepRecorder(), readiness);
         await handleConsent(session.page).catch(() => undefined);
-        const status = response?.status();
-        const retryAfter = (await response?.allHeaders())?.['retry-after'];
-        const blocked = obstacleOf({ status, redirects: [], signals: await readSignals(session.page) });
+        const { status, retryAfter, blocked } = await settle(session.page, response, settled);
         if (blocked) return { status, retryAfter, blocked };
         const loadTerms: TermCounter = { used: 0 };
         const executor = () =>
@@ -378,6 +384,17 @@ export function createDriver(pool: BrowserPool, { escalation = 0 } = {}): Drive 
       signal,
       holder,
     );
+}
+
+/** What the load answered; without an obstacle, its turn ends here and only reading is left. */
+async function settle(page: Page, response: Response | null, settled?: Settled): Promise<LoadOutcome> {
+  const status = response?.status();
+  const retryAfter = (await response?.allHeaders())?.['retry-after'];
+  const outcome = { status, retryAfter };
+  const blocked = obstacleOf({ status, redirects: [], signals: await readSignals(page) });
+  if (blocked) return { ...outcome, blocked };
+  settled?.(outcome);
+  return outcome;
 }
 
 /** The DevTools protocol on a Chromium session, opened on first use. */

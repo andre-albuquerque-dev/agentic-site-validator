@@ -253,7 +253,7 @@ async function recheckOn(
       const followed = sweep.follow ? await sweep.follow(view, device, again) : undefined;
       return { seen, followed };
     },
-    { signal: ctx.signal, holder: contextShare(ctx.brief.agentId) },
+    { signal: ctx.signal, holder: contextShare(ctx.brief.agentId), keep: 'recheck' },
   );
   if ('unavailable' in live) return undefined;
   const { seen, followed } = live.value;

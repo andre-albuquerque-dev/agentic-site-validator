@@ -24,6 +24,7 @@ export const SOURCE_KINDS: Readonly<Record<string, SourceKind>> = {
   'Moshagen and Thielsch, 2010': 'research',
   'Reinecke et al., CHI 2013': 'research',
   'Aalto Interface Metrics': 'research',
+  'Better Ads Standards': 'market',
   'OWASP ASVS 5.0': 'market',
   'OWASP Secure Headers Project': 'market',
   'Core Web Vitals': 'market',

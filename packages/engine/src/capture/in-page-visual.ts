@@ -118,7 +118,7 @@ export function pathOf(element: Element): string {
 
 /** The element's box in page coordinates. */
 export function boxOf(element: Element): Box {
-  const r = element.getBoundingClientRect();
+  const r = Element.prototype.getBoundingClientRect.call(element);
   return { x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height };
 }
 
@@ -280,7 +280,7 @@ export function clipCut(
   const range = document.createRange();
   range.selectNodeContents(element);
   const t = range.getBoundingClientRect();
-  const c = clipper.getBoundingClientRect();
+  const c = Element.prototype.getBoundingClientRect.call(clipper);
   const left = c.left + clipper.clientLeft;
   const top = c.top + clipper.clientTop;
   const [right, bottom] = [left + clipper.clientWidth, top + clipper.clientHeight];
@@ -309,7 +309,7 @@ export function ellipsized(element: Element, clipper: Element): boolean {
  * expands.
  */
 export function collapsible(clipper: Element): boolean {
-  const box = clipper.getBoundingClientRect();
+  const box = Element.prototype.getBoundingClientRect.call(clipper);
   if (box.width <= 2 || box.height <= 2) return true;
   const slider =
     '[class*="carousel" i], [class*="slider" i], [class*="swiper" i], [class*="slick" i], [class*="splide" i], ' +
@@ -386,7 +386,7 @@ export function coveredBy(
   // of none of its lines takes the click.
   const lines = [...target.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
   let hit: Element | undefined;
-  for (const r of lines.length > 0 ? lines : [target.getBoundingClientRect()]) {
+  for (const r of lines.length > 0 ? lines : [Element.prototype.getBoundingClientRect.call(target)]) {
     const top = unrelatedTop(r);
     if (!top) return undefined;
     hit ??= top;
@@ -440,7 +440,7 @@ export function coveredOnScreen(pending: Set<Element>, textMax: number, h: Visua
   const cache = new Map<Element, Element | null>();
   const covered: CoveredControl[] = [];
   for (const target of pending) {
-    const r = target.getBoundingClientRect();
+    const r = Element.prototype.getBoundingClientRect.call(target);
     const middle = r.top + r.height / 2;
     if (middle < 0 || middle >= window.innerHeight) continue;
     pending.delete(target);

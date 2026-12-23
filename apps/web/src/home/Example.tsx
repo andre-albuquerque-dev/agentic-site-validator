@@ -7,7 +7,7 @@ import { GradeMark, Loop } from '../components/pen.tsx';
 import { useCopy } from '../i18n/copy.tsx';
 
 /** What the rules give a page with these three faults (judge/score.ts). */
-const DESIGN = { grade: 'D', score: 63 };
+const DESIGN = { grade: 'C', score: 72 };
 const TECHNICAL = { grade: 'B', score: 85 };
 
 function Loaf() {

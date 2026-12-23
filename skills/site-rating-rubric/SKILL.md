@@ -36,7 +36,7 @@ It starts at 100, and every failed check takes a share of what is left ([ADR-004
 
 ## The design score
 
-It starts at 100 too. Each criterion earns 0 to 100 points on its own scale ([CHECKS.md](../../docs/CHECKS.md#design)) and takes a share of what is left in proportion to the points it misses: up to 34% for a criterion that weighs more, up to 15% for the others. With fewer than half of the criteria measured, there is no design grade.
+It starts at 100 too. Each criterion earns 0 to 100 points on its own scale ([CHECKS.md](../../docs/CHECKS.md#design)) and takes a share of what is left in proportion to the points it misses: up to 25% for a criterion that weighs more, up to 15% for the others. With fewer than half of the criteria measured, there is no design grade.
 
 The design critic's rating, when the user asked for it, is the mean of its four facets and makes half of the grade. It is an opinion, and the report says so.
 

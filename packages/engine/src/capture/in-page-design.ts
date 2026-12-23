@@ -72,7 +72,8 @@ export interface DesignHelpers extends Helpers {
   standsOut(control: Element, h: DesignHelpers): boolean;
   textDesign(blocks: readonly TextBlock[], h: DesignHelpers): TextDesign;
   crowdedPairs(seen: readonly TextBlock[], h: DesignHelpers): [TextBlock, TextBlock][];
-  orderDesign(seen: readonly TextBlock[], h: DesignHelpers): OrderDesign;
+  adSpace(screens: number, h: DesignHelpers): number;
+  orderDesign(seen: readonly TextBlock[], screens: number, h: DesignHelpers): OrderDesign;
   colorDesign(
     blocks: readonly TextBlock[],
     seen: readonly TextBlock[],
@@ -98,7 +99,7 @@ type TextDesign = Pick<
   | 'longLines'
   | 'lineHeight'
 >;
-type OrderDesign = Pick<DesignFacts, 'textBlocks' | 'crowdedText'>;
+type OrderDesign = Pick<DesignFacts, 'textBlocks' | 'crowdedText' | 'adSpace'>;
 type ColorDesign = Pick<DesignFacts, 'hues' | 'defaultLinks' | 'faintText'>;
 type PictureDesign = Pick<DesignFacts, 'imagery' | 'blurredImages' | 'stretchedImages'>;
 type ControlDesign = Pick<DesignFacts, 'controlHeight' | 'plainControls' | 'mainActions'>;
@@ -206,7 +207,7 @@ export function part(some: readonly unknown[], all: readonly unknown[]): number 
 
 /** The part of a screen an element takes within the first ones: 1 is a whole screen. */
 export function areaOnScreen(element: Element, screens: number): number {
-  const box = element.getBoundingClientRect();
+  const box = Element.prototype.getBoundingClientRect.call(element);
   const top = box.top + window.scrollY;
   const width = Math.min(box.right, window.innerWidth) - Math.max(box.left, 0);
   const height = Math.min(top + box.height, window.innerHeight * screens) - Math.max(top, 0);
@@ -254,7 +255,7 @@ export function hueOf([r, g, b, a]: Rgba): number | undefined {
 
 /** An element and what its center shows behind it, nearest first; its ancestors where the screen does not reach. */
 export function behind(element: Element): Element[] {
-  const { left, top, width, height } = element.getBoundingClientRect();
+  const { left, top, width, height } = Element.prototype.getBoundingClientRect.call(element);
   const root = element.getRootNode() as Document | ShadowRoot;
   const layers = root.elementsFromPoint(left + width / 2, top + height / 2);
   if (layers.includes(element)) return layers.slice(layers.indexOf(element));
@@ -326,7 +327,7 @@ export function controls(h: DesignHelpers): Element[] {
   const fields =
     'button, select, textarea, input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="image"])';
   return h.every(fields, h).filter((c) => {
-    const { width, height } = c.getBoundingClientRect();
+    const { width, height } = Element.prototype.getBoundingClientRect.call(c);
     return h.isShown(c) && width > 24 && height > 12;
   });
 }
@@ -338,7 +339,7 @@ export function isPlainControl(element: Element): boolean {
 
 /** A button with a fill that its surroundings do not have: by lightness, or by color. */
 export function standsOut(control: Element, h: DesignHelpers): boolean {
-  const box = control.getBoundingClientRect();
+  const box = Element.prototype.getBoundingClientRect.call(control);
   if (box.height * h.zoom() < 28 || box.width * h.zoom() < 60 || h.isPlainControl(control)) return false;
   const fill = h.rgba(getComputedStyle(control).backgroundColor);
   if (fill[3] < 0.5) return false;
@@ -388,9 +389,28 @@ export function crowdedPairs(seen: readonly TextBlock[], h: DesignHelpers): [Tex
   });
 }
 
-/** How many texts a first look meets, and how many another one crowds. */
-export function orderDesign(seen: readonly TextBlock[], h: DesignHelpers): OrderDesign {
-  return { textBlocks: seen.length, crowdedText: h.part(h.crowdedPairs(seen, h), seen) };
+/**
+ * The part of the first screens that ad networks fill or hold, from the marks their own code leaves:
+ * a class such as `ad-box` is the site's word, and may name anything.
+ */
+export function adSpace(screens: number, h: DesignHelpers): number {
+  const slots = [
+    'ins.adsbygoogle, [data-google-query-id], [id^="div-gpt-ad"], iframe[id^="google_ads_iframe"]',
+    'iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"], iframe[src*="criteo"]',
+    '[id^="taboola-"], .OUTBRAIN',
+  ].join(', ');
+  const all = h.every(slots, h).filter((el) => h.isShown(el));
+  const outer = all.filter((el) => !all.some((other) => other !== el && other.contains(el)));
+  return Math.min(1, outer.reduce((sum, el) => sum + h.areaOnScreen(el, screens), 0) / screens);
+}
+
+/** How many texts a first look meets, how many another one crowds, and how much of it is ads. */
+export function orderDesign(seen: readonly TextBlock[], screens: number, h: DesignHelpers): OrderDesign {
+  return {
+    textBlocks: seen.length,
+    crowdedText: h.part(h.crowdedPairs(seen, h), seen),
+    adSpace: h.adSpace(screens, h),
+  };
 }
 
 /** The hues of text and surfaces, links left in the browser's own blue or purple, and text hard to tell from its background. */
@@ -436,7 +456,9 @@ export function pictureDesign(shown: readonly Element[], h: DesignHelpers): Pict
 /** How tall and how finished the controls are, and how many buttons stand out in the first look. */
 export function controlDesign(screens: number, h: DesignHelpers): ControlDesign {
   const fields = h.controls(h);
-  const heights = fields.map((c) => c.getBoundingClientRect().height * h.zoom()).sort((a, b) => a - b);
+  const heights = fields
+    .map((c) => Element.prototype.getBoundingClientRect.call(c).height * h.zoom())
+    .sort((a, b) => a - b);
   const actions = h
     .every('a[href], button, [role="button"], input[type="submit"], input[type="button"]', h)
     .filter((a) => h.isShown(a) && h.areaOnScreen(a, screens) > 0);
@@ -508,14 +530,14 @@ export function example(
 /** Elements that show what the facts count, for the report to name: the clearest of each. */
 export function examples(blocks: readonly TextBlock[], h: DesignHelpers): DesignExample[] {
   const size = (el: Element) => {
-    const { width, height } = el.getBoundingClientRect();
+    const { width, height } = Element.prototype.getBoundingClientRect.call(el);
     return width * height;
   };
   const largest = (elements: readonly Element[]) => elements.toSorted((a, b) => size(b) - size(a));
   const longest = blocks.toSorted((a, b) => b.chars - a.chars);
   const texts = (of: (b: TextBlock) => boolean) => longest.filter(of).map((b) => b.element);
   const fields = h.controls(h);
-  const height = (el: Element) => el.getBoundingClientRect().height;
+  const height = (el: Element) => Element.prototype.getBoundingClientRect.call(el).height;
   return [
     ...h.example(
       'crowdedText',
@@ -559,7 +581,7 @@ export function readDesign(limits: DesignLimits, h: DesignHelpers): Omit<DesignF
     .filter((el) => h.areaOnScreen(el, limits.screens) > 0 && h.isShown(el));
   return {
     ...h.textDesign(blocks, h),
-    ...h.orderDesign(seen, h),
+    ...h.orderDesign(seen, limits.screens, h),
     ...h.colorDesign(blocks, seen, shown, h),
     ...h.pictureDesign(shown, h),
     ...h.controlDesign(limits.screens, h),
@@ -598,6 +620,7 @@ export const DESIGN_HELPERS: DesignHelpers = {
   standsOut,
   textDesign,
   crowdedPairs,
+  adSpace,
   orderDesign,
   colorDesign,
   pictureDesign,

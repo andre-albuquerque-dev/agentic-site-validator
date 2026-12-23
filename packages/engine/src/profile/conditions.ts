@@ -71,7 +71,7 @@ export function meetsCondition(condition: string, { profile, targetVerified }: C
 }
 
 /** The page's languages as primary subtags, such as `pt`: the declared one and the one its text reads as. */
-export function pageLanguages({ language }: SiteProfile): string[] {
+export function pageLanguages({ language }: Pick<SiteProfile, 'language'>): string[] {
   const declared = language.declared ? primaryLanguage(language.declared) : undefined;
   return [...new Set([declared, language.text].filter((l) => l !== undefined))];
 }

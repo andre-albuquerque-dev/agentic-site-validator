@@ -39,7 +39,14 @@ const reply = (text: unknown, extra: Partial<ClaudeReply> = {}): ClaudeReply => 
 });
 const reviewer = (send: SendMessage) =>
   createDesignReviewer({ send, role, system: ['shared', 'designer'], redactor: new Redactor() });
-const input = { captures, profile: { pageType: 'form' as const }, language: 'pt' as const };
+const profile = {
+  pageType: 'form' as const,
+  rendering: 'server' as const,
+  language: { alternates: [] },
+  technologies: [],
+  features: [],
+};
+const input = { captures, profile, language: 'pt' as const };
 
 describe("the designer's review (ADR-0043)", () => {
   it('shows Claude each first screen and the whole page, labeled, before the question', async () => {

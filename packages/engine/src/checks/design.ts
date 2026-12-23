@@ -6,8 +6,8 @@
  * points: 100 up to `good`, 0 from `poor` on, in a straight line between them.
  *
  * Taste has no standard, so every criterion is a heuristic: it never fails a
- * check and never touches the technical grade. The scales were set on 24
- * varied sites and checked on others (ADR-0043).
+ * check and never touches the technical grade. The scales were set on 273
+ * sites, 200 of them among the most accessed in Brazil (ADR-0048).
  */
 import type { DesignFacts } from '../schemas/capture.ts';
 import type { Reference } from '../schemas/contract.ts';
@@ -79,6 +79,11 @@ const SOURCES = {
     source: 'Moshagen and Thielsch, 2010',
     clause: 'VisAWI',
     url: 'https://www.uni-muenster.de/OWMS/uploads/drafts_thielsch/pdf/moshagen_2010.pdf',
+  },
+  ads: {
+    source: 'Better Ads Standards',
+    clause: 'Ad density higher than 30%',
+    url: 'https://www.betterads.org/mobile-ad-density-higher-than-30/',
   },
   proximity: {
     source: 'Laws of UX',
@@ -170,8 +175,8 @@ export const DESIGN_CHECKS: readonly DesignCheck[] = [
       metric: 'textBlocks',
       label: 'texts in the first two screens',
       unit: 'count',
-      scale: { good: 110, poor: 350 },
-      phone: { good: 70, poor: 220 },
+      scale: { good: 30, poor: 120 },
+      phone: { good: 20, poor: 80 },
     },
   ),
   criterion(
@@ -188,7 +193,23 @@ export const DESIGN_CHECKS: readonly DesignCheck[] = [
       label: 'contours in the first screen',
       unit: '%',
       scale: { good: 0.09, poor: 0.25 },
-      phone: { good: 0.16, poor: 0.4 },
+      phone: { good: 0.14, poor: 0.35 },
+    },
+  ),
+  criterion(
+    {
+      id: 'ads',
+      verifies: 'Ads leave the first two screens to the content',
+      rule: 'people reject pages where ads take over 30% of the content; less of them already compete with it',
+      reference: SOURCES.ads,
+      severity: 'major',
+    },
+    {
+      facet: 'simplicity',
+      metric: 'adSpace',
+      label: 'ads in the first two screens',
+      unit: '%',
+      scale: { good: 0.02, poor: 0.3 },
     },
   ),
   criterion(
@@ -204,7 +225,7 @@ export const DESIGN_CHECKS: readonly DesignCheck[] = [
       metric: 'crowdedText',
       label: 'texts too close to another',
       unit: '%',
-      scale: { good: 0.25, poor: 0.8 },
+      scale: { good: 0.15, poor: 0.7 },
       phone: { good: 0.35, poor: 0.8 },
     },
   ),
@@ -246,15 +267,15 @@ export const DESIGN_CHECKS: readonly DesignCheck[] = [
       verifies: 'A title clearly larger than the text says where to look first',
       rule: 'size shows what matters most; without contrast in scale, nothing stands out',
       reference: SOURCES.hierarchy,
-      severity: 'major',
+      severity: 'minor',
     },
     {
       facet: 'variety',
       metric: 'typeScale',
       label: 'largest text over the body text',
       unit: 'x',
-      scale: { good: 2.2, poor: 1 },
-      phone: { good: 1.8, poor: 1 },
+      scale: { good: 3, poor: 1.5 },
+      phone: { good: 2, poor: 1 },
     },
   ),
   criterion(
@@ -270,7 +291,8 @@ export const DESIGN_CHECKS: readonly DesignCheck[] = [
       metric: 'imagery',
       label: 'largest picture of the first screen',
       unit: '%',
-      scale: { good: 0.12, poor: 0 },
+      scale: { good: 0.2, poor: 0.05 },
+      phone: { good: 0.2, poor: 0 },
     },
   ),
   criterion(
@@ -302,7 +324,7 @@ export const DESIGN_CHECKS: readonly DesignCheck[] = [
       metric: 'hues',
       label: 'hues in use',
       unit: 'count',
-      scale: { good: 3, poor: 7 },
+      scale: { good: 2, poor: 7 },
     },
   ),
   criterion(

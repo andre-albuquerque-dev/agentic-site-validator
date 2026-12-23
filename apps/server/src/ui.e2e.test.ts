@@ -85,7 +85,7 @@ const focused = () => page.evaluate(() => document.activeElement?.textContent);
 
 async function start(url = TARGET): Promise<string> {
   await page.getByLabel('Page address').fill(url);
-  await page.getByRole('button', { name: 'Grade my site' }).click();
+  await page.getByRole('button', { name: 'Grade this page' }).click();
   await page.waitForURL(/#\/runs\//);
   return page.url().split('#/runs/')[1] ?? '';
 }
@@ -108,7 +108,7 @@ describe('an evaluation through the UI', () => {
   it('starts, follows live, opens the report card and hands it over three ways', async () => {
     await open();
     const help = () => page.locator('#url-help').textContent();
-    await page.getByRole('button', { name: 'Grade my site' }).click();
+    await page.getByRole('button', { name: 'Grade this page' }).click();
     await expect.poll(help).toBe('Type the address of the page you want graded.');
     await page.getByLabel('Page address').fill('mysite');
     await page.keyboard.press('Enter');
@@ -200,12 +200,12 @@ describe('reach', () => {
 
   it('speaks the browser’s language, changes it on request and remembers the choice', async () => {
     await open('#/', 'pt-BR');
-    await expect.poll(title).toBe('Que nota o seu site tiraria?');
+    await expect.poll(title).toBe('Que nota a sua página tiraria?');
     expect(await page.locator('html').getAttribute('lang')).toBe('pt-BR');
     await page.getByRole('button', { name: 'Switch to English' }).click();
-    await expect.poll(title).toBe('What grade would your site get?');
+    await expect.poll(title).toBe('What grade would your page get?');
     await page.reload();
-    await expect.poll(title).toBe('What grade would your site get?');
+    await expect.poll(title).toBe('What grade would your page get?');
     expect(await page.locator('html').getAttribute('lang')).toBe('en');
   });
 });
@@ -263,7 +263,8 @@ describe('the stored report card', () => {
         .poll(() => page.locator('footer.footer').textContent())
         .toContain(`${by} Andre Albuquerque`);
     }
-    // the last screen asked for a report that does not exist
+    // the last screen asked for a report that does not exist, and says so once the answer is in
+    await page.waitForLoadState('networkidle');
     errors = errors.filter((error) => !error.includes('404'));
   });
 

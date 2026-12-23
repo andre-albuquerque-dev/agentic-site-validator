@@ -114,6 +114,7 @@ export async function interaction(ctx: AgentContext): Promise<ScenarioResult> {
   const live = await ctx.captures.live(PHONE, measureInteractions, {
     signal: ctx.signal,
     holder: contextShare(ctx.brief.agentId),
+    keep: 'interaction',
   });
   const run = 'unavailable' in live ? live.unavailable : live.value;
   if (typeof run === 'string') {
@@ -153,6 +154,7 @@ export async function infiniteScroll(ctx: AgentContext): Promise<ScenarioResult>
   const live = await ctx.captures.live(DESKTOP_ID, scrollSteps, {
     signal: ctx.signal,
     holder: contextShare(ctx.brief.agentId),
+    keep: 'scroll',
   });
   const steps = 'unavailable' in live ? live.unavailable : live.value;
   if (typeof steps === 'string') {

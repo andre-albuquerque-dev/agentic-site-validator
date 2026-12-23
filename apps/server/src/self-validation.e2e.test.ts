@@ -61,6 +61,7 @@ it('validates its own report page with no failed check', { retry: 1, timeout: 30
     ),
   ).toEqual([]);
   expect(['A', 'B']).toContain(report.verdict?.technical.grade);
-  // The page that judges how others look keeps its own looks up (ADR-0043).
-  expect(['A', 'B']).toContain(report.verdict?.design.grade);
+  // The page that judges how others look keeps its own looks up (ADR-0043). It is words only by
+  // choice (ADR-0044), which the scales of ADR-0048 hold at a C.
+  expect(['A', 'B', 'C']).toContain(report.verdict?.design.grade);
 });

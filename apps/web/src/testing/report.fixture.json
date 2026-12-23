@@ -3,9 +3,9 @@
   "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
   "url": "http://127.0.0.1:4173/network-defects.html",
   "status": "completed",
-  "startedAt": "2026-12-22T20:36:27.683Z",
-  "finishedAt": "2026-12-22T20:36:54.330Z",
-  "durationMs": 26647,
+  "startedAt": "2026-12-23T02:43:23.808Z",
+  "finishedAt": "2026-12-23T02:43:41.644Z",
+  "durationMs": 17836,
   "environment": {
     "engine": "0.0.0",
     "node": "24.22.3",
@@ -287,8 +287,8 @@
         "scenariosSkipped": [],
         "capsReached": []
       },
-      "startedAt": "2026-12-22T20:36:29.809Z",
-      "durationMs": 19,
+      "startedAt": "2026-12-23T02:43:25.367Z",
+      "durationMs": 13,
       "attempts": 1,
       "steps": [],
       "checks": [
@@ -661,15 +661,15 @@
         "scenariosSkipped": [],
         "capsReached": []
       },
-      "startedAt": "2026-12-22T20:36:29.812Z",
-      "durationMs": 1817,
+      "startedAt": "2026-12-23T02:43:25.368Z",
+      "durationMs": 1374,
       "attempts": 1,
       "steps": [
         {
           "name": "follow-up",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:29.816Z",
+          "startedAt": "2026-12-23T02:43:25.372Z",
           "durationMs": 0,
           "note": "reload the page to confirm network.no-failed-requests (capture B) (follow-up 1 of 3)"
         }
@@ -881,7 +881,7 @@
           "measurements": [
             {
               "name": "TTFB",
-              "value": 49,
+              "value": 32,
               "unit": "ms",
               "device": "desktop-24",
               "capture": "A"
@@ -1178,15 +1178,15 @@
         "scenariosSkipped": [],
         "capsReached": []
       },
-      "startedAt": "2026-12-22T20:36:29.812Z",
-      "durationMs": 1796,
+      "startedAt": "2026-12-23T02:43:25.369Z",
+      "durationMs": 1365,
       "attempts": 1,
       "steps": [
         {
           "name": "follow-up",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:29.831Z",
+          "startedAt": "2026-12-23T02:43:25.382Z",
           "durationMs": 0,
           "note": "reload the page to confirm dom.search-metadata (capture B) (follow-up 1 of 3)"
         }
@@ -1394,8 +1394,8 @@
         "scenariosSkipped": [],
         "capsReached": []
       },
-      "startedAt": "2026-12-22T20:36:29.831Z",
-      "durationMs": 8878,
+      "startedAt": "2026-12-23T02:43:25.382Z",
+      "durationMs": 5039,
       "attempts": 1,
       "steps": [],
       "checks": [
@@ -1973,15 +1973,15 @@
         "scenariosSkipped": [],
         "capsReached": []
       },
-      "startedAt": "2026-12-22T20:36:31.611Z",
-      "durationMs": 8174,
+      "startedAt": "2026-12-23T02:43:26.737Z",
+      "durationMs": 4632,
       "attempts": 1,
       "steps": [
         {
           "name": "follow-up",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:38.697Z",
+          "startedAt": "2026-12-23T02:43:30.414Z",
           "durationMs": 0,
           "note": "re-check desktop-32 in a fresh session (capture live:desktop-32) (follow-up 1 of 3)"
         }
@@ -2972,6 +2972,54 @@
           "fingerprint": "58add5a6ae0e96e4"
         },
         {
+          "checkId": "visual.ads",
+          "agentId": "visual",
+          "status": "passed",
+          "device": "desktop-24",
+          "measurements": [
+            {
+              "name": "ads in the first two screens",
+              "value": 0,
+              "unit": "%",
+              "device": "desktop-24",
+              "capture": "A"
+            },
+            {
+              "name": "design score",
+              "value": 100,
+              "unit": "points",
+              "device": "desktop-24",
+              "capture": "A"
+            }
+          ],
+          "findingIds": [],
+          "fingerprint": "f07bcf910b647187"
+        },
+        {
+          "checkId": "visual.ads",
+          "agentId": "visual",
+          "status": "passed",
+          "device": "galaxy-s25",
+          "measurements": [
+            {
+              "name": "ads in the first two screens",
+              "value": 0,
+              "unit": "%",
+              "device": "galaxy-s25",
+              "capture": "device:galaxy-s25"
+            },
+            {
+              "name": "design score",
+              "value": 100,
+              "unit": "points",
+              "device": "galaxy-s25",
+              "capture": "device:galaxy-s25"
+            }
+          ],
+          "findingIds": [],
+          "fingerprint": "86c7e030e57c3078"
+        },
+        {
           "checkId": "visual.spacing",
           "agentId": "visual",
           "status": "passed",
@@ -3090,7 +3138,8 @@
         {
           "checkId": "visual.hierarchy",
           "agentId": "visual",
-          "status": "passed",
+          "status": "review",
+          "reason": "largest text over the body text: 2 x",
           "device": "desktop-24",
           "measurements": [
             {
@@ -3102,7 +3151,7 @@
             },
             {
               "name": "design score",
-              "value": 83,
+              "value": 33,
               "unit": "points",
               "device": "desktop-24",
               "capture": "A"
@@ -3151,7 +3200,7 @@
             },
             {
               "name": "design score",
-              "value": 1,
+              "value": 0,
               "unit": "points",
               "device": "desktop-24",
               "capture": "A"
@@ -3176,7 +3225,7 @@
             },
             {
               "name": "design score",
-              "value": 6,
+              "value": 4,
               "unit": "points",
               "device": "galaxy-s25",
               "capture": "device:galaxy-s25"
@@ -3759,7 +3808,7 @@
           "evidence": [
             {
               "kind": "note",
-              "text": "Est savings of 310 ms"
+              "text": "Est savings of 290 ms"
             }
           ],
           "recommendation": "Follow Lighthouse's \"Render-blocking requests\" insight: it lists each resource and what fixing it saves.",
@@ -3784,7 +3833,7 @@
           "evidence": [
             {
               "kind": "note",
-              "text": "Est savings of 90 ms"
+              "text": "Est savings of 80 ms"
             }
           ],
           "recommendation": "Follow Lighthouse's \"Render-blocking requests\" insight: it lists each resource and what fixing it saves.",
@@ -3801,37 +3850,37 @@
         }
       ],
       "metrics": {
-        "performance.mobile.lcp-ms": 988,
+        "performance.mobile.lcp-ms": 986,
         "performance.mobile.cls": 0,
         "performance.mobile.tbt-ms": 0,
-        "performance.mobile.fcp-ms": 988,
-        "performance.mobile.speed-index-ms": 988,
-        "performance.mobile.ttfb-ms": 13,
+        "performance.mobile.fcp-ms": 986,
+        "performance.mobile.speed-index-ms": 986,
+        "performance.mobile.ttfb-ms": 19,
         "performance.mobile.score": 100,
         "performance.mobile.transferred-bytes": 3256,
         "performance.mobile.dom-nodes": 9,
-        "performance.mobile.long-tasks": 2,
+        "performance.mobile.long-tasks": 1,
         "performance.mobile.runs": 1,
-        "performance.desktop.lcp-ms": 296,
+        "performance.desktop.lcp-ms": 253,
         "performance.desktop.cls": 0,
         "performance.desktop.tbt-ms": 0,
-        "performance.desktop.fcp-ms": 296,
-        "performance.desktop.speed-index-ms": 296,
-        "performance.desktop.ttfb-ms": 17,
+        "performance.desktop.fcp-ms": 253,
+        "performance.desktop.speed-index-ms": 253,
+        "performance.desktop.ttfb-ms": 18,
         "performance.desktop.score": 100,
         "performance.desktop.transferred-bytes": 3256,
         "performance.desktop.dom-nodes": 9,
         "performance.desktop.long-tasks": 0,
         "performance.desktop.runs": 1,
-        "performance.benchmark-index": 1416
+        "performance.benchmark-index": 2179
       },
       "coverage": {
         "scenariosRun": ["performance.core"],
         "scenariosSkipped": [],
         "capsReached": []
       },
-      "startedAt": "2026-12-22T20:36:39.796Z",
-      "durationMs": 14531,
+      "startedAt": "2026-12-23T02:43:31.374Z",
+      "durationMs": 10268,
       "attempts": 1,
       "steps": [],
       "checks": [
@@ -3843,7 +3892,7 @@
           "measurements": [
             {
               "name": "LCP",
-              "value": 988,
+              "value": 986,
               "unit": "ms",
               "device": "lighthouse:mobile",
               "capture": "lab:mobile"
@@ -3939,7 +3988,7 @@
           "measurements": [
             {
               "name": "FCP",
-              "value": 988,
+              "value": 986,
               "unit": "ms",
               "device": "lighthouse:mobile",
               "capture": "lab:mobile"
@@ -3999,7 +4048,7 @@
           "measurements": [
             {
               "name": "LCP",
-              "value": 296,
+              "value": 253,
               "unit": "ms",
               "device": "lighthouse:desktop",
               "capture": "lab:desktop"
@@ -4095,7 +4144,7 @@
           "measurements": [
             {
               "name": "FCP",
-              "value": 296,
+              "value": 253,
               "unit": "ms",
               "device": "lighthouse:desktop",
               "capture": "lab:desktop"
@@ -4496,49 +4545,49 @@
   "timeline": [
     {
       "agentId": "console",
-      "startedAt": "2026-12-22T20:36:29.811Z",
-      "endedAt": "2026-12-22T20:36:29.830Z",
-      "durationMs": 19,
+      "startedAt": "2026-12-23T02:43:25.368Z",
+      "endedAt": "2026-12-23T02:43:25.381Z",
+      "durationMs": 13,
       "attempts": 1,
       "status": "passed"
     },
     {
       "agentId": "dom",
-      "startedAt": "2026-12-22T20:36:29.813Z",
-      "endedAt": "2026-12-22T20:36:31.610Z",
-      "durationMs": 1796,
+      "startedAt": "2026-12-23T02:43:25.369Z",
+      "endedAt": "2026-12-23T02:43:26.736Z",
+      "durationMs": 1365,
       "attempts": 1,
       "status": "issues"
     },
     {
       "agentId": "network",
-      "startedAt": "2026-12-22T20:36:29.812Z",
-      "endedAt": "2026-12-22T20:36:31.637Z",
-      "durationMs": 1817,
+      "startedAt": "2026-12-23T02:43:25.369Z",
+      "endedAt": "2026-12-23T02:43:26.746Z",
+      "durationMs": 1374,
       "attempts": 1,
       "status": "issues"
     },
     {
       "agentId": "responsive",
-      "startedAt": "2026-12-22T20:36:29.831Z",
-      "endedAt": "2026-12-22T20:36:38.713Z",
-      "durationMs": 8878,
+      "startedAt": "2026-12-23T02:43:25.382Z",
+      "endedAt": "2026-12-23T02:43:30.422Z",
+      "durationMs": 5039,
       "attempts": 1,
       "status": "passed"
     },
     {
       "agentId": "visual",
-      "startedAt": "2026-12-22T20:36:31.612Z",
-      "endedAt": "2026-12-22T20:36:39.796Z",
-      "durationMs": 8174,
+      "startedAt": "2026-12-23T02:43:26.737Z",
+      "endedAt": "2026-12-23T02:43:31.374Z",
+      "durationMs": 4632,
       "attempts": 1,
       "status": "issues"
     },
     {
       "agentId": "performance",
-      "startedAt": "2026-12-22T20:36:39.797Z",
-      "endedAt": "2026-12-22T20:36:54.329Z",
-      "durationMs": 14531,
+      "startedAt": "2026-12-23T02:43:31.374Z",
+      "endedAt": "2026-12-23T02:43:41.643Z",
+      "durationMs": 10268,
       "attempts": 1,
       "status": "issues"
     }
@@ -4640,14 +4689,29 @@
       "missing": []
     },
     "design": {
-      "score": 54,
-      "grade": "F",
-      "measured": 54,
+      "score": 60,
+      "grade": "D",
+      "measured": 60,
       "facets": [
         {
           "facet": "simplicity",
           "points": 0,
           "criteria": [
+            {
+              "checkId": "visual.ads",
+              "score": 100,
+              "points": 0,
+              "devices": [
+                {
+                  "device": "desktop-24",
+                  "score": 100
+                },
+                {
+                  "device": "galaxy-s25",
+                  "score": 100
+                }
+              ]
+            },
             {
               "checkId": "visual.alignment",
               "score": 100,
@@ -4712,31 +4776,31 @@
         },
         {
           "facet": "variety",
-          "points": 13.8,
+          "points": 16.5,
           "criteria": [
             {
               "checkId": "visual.imagery",
-              "score": 4,
-              "points": 11.7,
+              "score": 2,
+              "points": 12.5,
               "devices": [
                 {
                   "device": "desktop-24",
-                  "score": 1
+                  "score": 0
                 },
                 {
                   "device": "galaxy-s25",
-                  "score": 6
+                  "score": 4
                 }
               ]
             },
             {
               "checkId": "visual.hierarchy",
-              "score": 92,
-              "points": 2.1,
+              "score": 67,
+              "points": 4,
               "devices": [
                 {
                   "device": "desktop-24",
-                  "score": 83
+                  "score": 33
                 },
                 {
                   "device": "galaxy-s25",
@@ -4784,12 +4848,12 @@
         },
         {
           "facet": "craft",
-          "points": 31.3,
+          "points": 22.7,
           "criteria": [
             {
               "checkId": "visual.typeface",
               "score": 0,
-              "points": 31.3,
+              "points": 22.7,
               "devices": [
                 {
                   "device": "desktop-24",
@@ -4870,7 +4934,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 0,
-      "at": "2026-12-22T20:36:27.687Z",
+      "at": "2026-12-23T02:43:23.810Z",
       "sender": "lead",
       "type": "run.started",
       "payload": {
@@ -4885,7 +4949,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 1,
-      "at": "2026-12-22T20:36:28.132Z",
+      "at": "2026-12-23T02:43:24.092Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4894,15 +4958,15 @@
           "name": "recon.navigation",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:28.064Z",
-          "durationMs": 66
+          "startedAt": "2026-12-23T02:43:24.052Z",
+          "durationMs": 39
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 2,
-      "at": "2026-12-22T20:36:28.217Z",
+      "at": "2026-12-23T02:43:24.171Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4911,15 +4975,15 @@
           "name": "readiness.load",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:28.132Z",
-          "durationMs": 85
+          "startedAt": "2026-12-23T02:43:24.092Z",
+          "durationMs": 79
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 3,
-      "at": "2026-12-22T20:36:28.650Z",
+      "at": "2026-12-23T02:43:24.597Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4928,15 +4992,15 @@
           "name": "readiness.network-quiet",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:28.217Z",
-          "durationMs": 433
+          "startedAt": "2026-12-23T02:43:24.171Z",
+          "durationMs": 426
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 4,
-      "at": "2026-12-22T20:36:28.965Z",
+      "at": "2026-12-23T02:43:24.913Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4945,15 +5009,15 @@
           "name": "readiness.dom-stable",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:28.650Z",
-          "durationMs": 315
+          "startedAt": "2026-12-23T02:43:24.597Z",
+          "durationMs": 316
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 5,
-      "at": "2026-12-22T20:36:28.986Z",
+      "at": "2026-12-23T02:43:24.925Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4962,15 +5026,15 @@
           "name": "readiness.lazy-content",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:28.978Z",
-          "durationMs": 7
+          "startedAt": "2026-12-23T02:43:24.921Z",
+          "durationMs": 4
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 6,
-      "at": "2026-12-22T20:36:28.997Z",
+      "at": "2026-12-23T02:43:24.933Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4979,15 +5043,15 @@
           "name": "recon.consent",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:28.986Z",
-          "durationMs": 10
+          "startedAt": "2026-12-23T02:43:24.925Z",
+          "durationMs": 8
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 7,
-      "at": "2026-12-22T20:36:29.784Z",
+      "at": "2026-12-23T02:43:25.349Z",
       "sender": "lead",
       "type": "agent.step",
       "payload": {
@@ -4996,15 +5060,15 @@
           "name": "recon.capture",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:29.005Z",
-          "durationMs": 778
+          "startedAt": "2026-12-23T02:43:24.939Z",
+          "durationMs": 410
         }
       }
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 8,
-      "at": "2026-12-22T20:36:29.798Z",
+      "at": "2026-12-23T02:43:25.360Z",
       "sender": "lead",
       "type": "recon.completed",
       "payload": {
@@ -5061,7 +5125,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 9,
-      "at": "2026-12-22T20:36:29.806Z",
+      "at": "2026-12-23T02:43:25.365Z",
       "sender": "lead",
       "type": "plan.created",
       "payload": {
@@ -5277,7 +5341,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 10,
-      "at": "2026-12-22T20:36:29.811Z",
+      "at": "2026-12-23T02:43:25.368Z",
       "sender": "lead",
       "type": "agent.brief",
       "payload": {
@@ -5294,7 +5358,11 @@
               "reason": "the page has third-party-requests"
             }
           ],
-          "techniques": [],
+          "techniques": [
+            "error guessing: errors while the page loads",
+            "confirmation testing: a second load",
+            "equivalence partitioning: the page's own scripts and other sites'"
+          ],
           "skills": [],
           "expectedOutput": "agent-result@1",
           "budget": {
@@ -5356,7 +5424,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 11,
-      "at": "2026-12-22T20:36:29.812Z",
+      "at": "2026-12-23T02:43:25.369Z",
       "sender": "lead",
       "type": "agent.brief",
       "payload": {
@@ -5385,7 +5453,14 @@
               "reason": "API calls show on the network during the run; the agent confirms it applies"
             }
           ],
-          "techniques": [],
+          "techniques": [
+            "equivalence partitioning: requests by party and by type",
+            "confirmation testing: a second load",
+            "decision table testing: banner, choice offered and trackers before the choice",
+            "checklist-based testing: the OWASP list of security headers",
+            "boundary value analysis: weight and time taken by other sites",
+            "error guessing: failures behind a success status"
+          ],
           "skills": [],
           "expectedOutput": "agent-result@1",
           "budget": {
@@ -5447,7 +5522,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 12,
-      "at": "2026-12-22T20:36:29.813Z",
+      "at": "2026-12-23T02:43:25.369Z",
       "sender": "lead",
       "type": "agent.brief",
       "payload": {
@@ -5472,7 +5547,13 @@
               "reason": "fragment links are checked against the DOM; the agent confirms it applies"
             }
           ],
-          "techniques": [],
+          "techniques": [
+            "checklist-based testing: WCAG 2.2 at levels A and AA",
+            "static testing: the delivered markup",
+            "checklist-based testing: what search engines need to read the page",
+            "equivalence partitioning: one item per template",
+            "static testing: every link to a part of the page has its target"
+          ],
           "skills": [],
           "expectedOutput": "agent-result@1",
           "budget": {
@@ -5534,7 +5615,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 13,
-      "at": "2026-12-22T20:36:29.817Z",
+      "at": "2026-12-23T02:43:25.372Z",
       "sender": "network",
       "type": "agent.step",
       "payload": {
@@ -5543,7 +5624,7 @@
           "name": "follow-up",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:29.816Z",
+          "startedAt": "2026-12-23T02:43:25.372Z",
           "durationMs": 0,
           "note": "reload the page to confirm network.no-failed-requests (capture B) (follow-up 1 of 3)"
         }
@@ -5552,7 +5633,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 14,
-      "at": "2026-12-22T20:36:29.822Z",
+      "at": "2026-12-23T02:43:25.375Z",
       "sender": "console",
       "type": "check.result",
       "payload": {
@@ -5579,7 +5660,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 15,
-      "at": "2026-12-22T20:36:29.823Z",
+      "at": "2026-12-23T02:43:25.375Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5613,7 +5694,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 16,
-      "at": "2026-12-22T20:36:29.823Z",
+      "at": "2026-12-23T02:43:25.376Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5640,7 +5721,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 17,
-      "at": "2026-12-22T20:36:29.824Z",
+      "at": "2026-12-23T02:43:25.376Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5659,7 +5740,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 18,
-      "at": "2026-12-22T20:36:29.825Z",
+      "at": "2026-12-23T02:43:25.377Z",
       "sender": "console",
       "type": "check.result",
       "payload": {
@@ -5686,7 +5767,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 19,
-      "at": "2026-12-22T20:36:29.825Z",
+      "at": "2026-12-23T02:43:25.377Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5727,7 +5808,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 20,
-      "at": "2026-12-22T20:36:29.828Z",
+      "at": "2026-12-23T02:43:25.379Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5746,7 +5827,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 21,
-      "at": "2026-12-22T20:36:29.828Z",
+      "at": "2026-12-23T02:43:25.379Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5765,7 +5846,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 22,
-      "at": "2026-12-22T20:36:29.828Z",
+      "at": "2026-12-23T02:43:25.379Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5792,7 +5873,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 23,
-      "at": "2026-12-22T20:36:29.830Z",
+      "at": "2026-12-23T02:43:25.381Z",
       "sender": "console",
       "type": "agent.result",
       "payload": {
@@ -5811,8 +5892,8 @@
             "scenariosSkipped": [],
             "capsReached": []
           },
-          "startedAt": "2026-12-22T20:36:29.809Z",
-          "durationMs": 19,
+          "startedAt": "2026-12-23T02:43:25.367Z",
+          "durationMs": 13,
           "attempts": 1,
           "steps": [],
           "checks": [
@@ -5859,7 +5940,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 24,
-      "at": "2026-12-22T20:36:29.830Z",
+      "at": "2026-12-23T02:43:25.381Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -5878,7 +5959,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 25,
-      "at": "2026-12-22T20:36:29.831Z",
+      "at": "2026-12-23T02:43:25.382Z",
       "sender": "dom",
       "type": "agent.step",
       "payload": {
@@ -5887,7 +5968,7 @@
           "name": "follow-up",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:29.831Z",
+          "startedAt": "2026-12-23T02:43:25.382Z",
           "durationMs": 0,
           "note": "reload the page to confirm dom.search-metadata (capture B) (follow-up 1 of 3)"
         }
@@ -5896,7 +5977,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 26,
-      "at": "2026-12-22T20:36:29.831Z",
+      "at": "2026-12-23T02:43:25.382Z",
       "sender": "lead",
       "type": "agent.brief",
       "payload": {
@@ -5913,7 +5994,11 @@
               "reason": "fixed and sticky elements show only in computed styles; the agent confirms it applies"
             }
           ],
-          "techniques": [],
+          "techniques": [
+            "equivalence partitioning: phones, tablets and computers",
+            "boundary value analysis: the width where a failure starts, down to 320 CSS px",
+            "boundary value analysis: the share of the screen fixed elements may take"
+          ],
           "skills": [],
           "expectedOutput": "agent-result@1",
           "budget": {
@@ -5975,7 +6060,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 27,
-      "at": "2026-12-22T20:36:31.576Z",
+      "at": "2026-12-23T02:43:26.725Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6023,7 +6108,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 28,
-      "at": "2026-12-22T20:36:31.578Z",
+      "at": "2026-12-23T02:43:26.726Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -6042,7 +6127,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 29,
-      "at": "2026-12-22T20:36:31.587Z",
+      "at": "2026-12-23T02:43:26.727Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6108,7 +6193,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 30,
-      "at": "2026-12-22T20:36:31.594Z",
+      "at": "2026-12-23T02:43:26.727Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -6127,7 +6212,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 31,
-      "at": "2026-12-22T20:36:31.596Z",
+      "at": "2026-12-23T02:43:26.727Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6146,7 +6231,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 32,
-      "at": "2026-12-22T20:36:31.598Z",
+      "at": "2026-12-23T02:43:26.728Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -6165,7 +6250,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 33,
-      "at": "2026-12-22T20:36:31.598Z",
+      "at": "2026-12-23T02:43:26.728Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6213,7 +6298,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 34,
-      "at": "2026-12-22T20:36:31.599Z",
+      "at": "2026-12-23T02:43:26.729Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -6232,7 +6317,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 35,
-      "at": "2026-12-22T20:36:31.600Z",
+      "at": "2026-12-23T02:43:26.730Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6294,7 +6379,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 36,
-      "at": "2026-12-22T20:36:31.600Z",
+      "at": "2026-12-23T02:43:26.730Z",
       "sender": "dom",
       "type": "check.result",
       "payload": {
@@ -6313,7 +6398,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 37,
-      "at": "2026-12-22T20:36:31.601Z",
+      "at": "2026-12-23T02:43:26.730Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6325,7 +6410,7 @@
           "measurements": [
             {
               "name": "TTFB",
-              "value": 49,
+              "value": 32,
               "unit": "ms",
               "device": "desktop-24",
               "capture": "A"
@@ -6340,7 +6425,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 38,
-      "at": "2026-12-22T20:36:31.605Z",
+      "at": "2026-12-23T02:43:26.733Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6359,7 +6444,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 39,
-      "at": "2026-12-22T20:36:31.607Z",
+      "at": "2026-12-23T02:43:26.734Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6407,7 +6492,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 40,
-      "at": "2026-12-22T20:36:31.608Z",
+      "at": "2026-12-23T02:43:26.734Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6426,7 +6511,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 41,
-      "at": "2026-12-22T20:36:31.610Z",
+      "at": "2026-12-23T02:43:26.736Z",
       "sender": "dom",
       "type": "agent.result",
       "payload": {
@@ -6497,15 +6582,15 @@
             "scenariosSkipped": [],
             "capsReached": []
           },
-          "startedAt": "2026-12-22T20:36:29.812Z",
-          "durationMs": 1796,
+          "startedAt": "2026-12-23T02:43:25.369Z",
+          "durationMs": 1365,
           "attempts": 1,
           "steps": [
             {
               "name": "follow-up",
               "status": "passed",
               "attempt": 1,
-              "startedAt": "2026-12-22T20:36:29.831Z",
+              "startedAt": "2026-12-23T02:43:25.382Z",
               "durationMs": 0,
               "note": "reload the page to confirm dom.search-metadata (capture B) (follow-up 1 of 3)"
             }
@@ -6701,7 +6786,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 42,
-      "at": "2026-12-22T20:36:31.610Z",
+      "at": "2026-12-23T02:43:26.736Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6720,7 +6805,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 43,
-      "at": "2026-12-22T20:36:31.612Z",
+      "at": "2026-12-23T02:43:26.737Z",
       "sender": "lead",
       "type": "agent.brief",
       "payload": {
@@ -6741,7 +6826,11 @@
               "reason": "a long page shows only after scrolling; the agent confirms it applies"
             }
           ],
-          "techniques": [],
+          "techniques": [
+            "error guessing: the known ways a page renders wrong",
+            "checklist-based testing: the 22 design criteria, on a computer and on a phone",
+            "state transition testing: media before and after the scroll"
+          ],
           "skills": [],
           "expectedOutput": "agent-result@1",
           "budget": {
@@ -6803,7 +6892,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 44,
-      "at": "2026-12-22T20:36:31.622Z",
+      "at": "2026-12-23T02:43:26.738Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6856,7 +6945,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 45,
-      "at": "2026-12-22T20:36:31.625Z",
+      "at": "2026-12-23T02:43:26.738Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6904,7 +6993,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 46,
-      "at": "2026-12-22T20:36:31.626Z",
+      "at": "2026-12-23T02:43:26.739Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6959,7 +7048,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 47,
-      "at": "2026-12-22T20:36:31.626Z",
+      "at": "2026-12-23T02:43:26.739Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6978,7 +7067,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 48,
-      "at": "2026-12-22T20:36:31.627Z",
+      "at": "2026-12-23T02:43:26.740Z",
       "sender": "network",
       "type": "check.result",
       "payload": {
@@ -6997,7 +7086,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 49,
-      "at": "2026-12-22T20:36:31.637Z",
+      "at": "2026-12-23T02:43:26.746Z",
       "sender": "network",
       "type": "agent.result",
       "payload": {
@@ -7332,15 +7421,15 @@
             "scenariosSkipped": [],
             "capsReached": []
           },
-          "startedAt": "2026-12-22T20:36:29.812Z",
-          "durationMs": 1817,
+          "startedAt": "2026-12-23T02:43:25.368Z",
+          "durationMs": 1374,
           "attempts": 1,
           "steps": [
             {
               "name": "follow-up",
               "status": "passed",
               "attempt": 1,
-              "startedAt": "2026-12-22T20:36:29.816Z",
+              "startedAt": "2026-12-23T02:43:25.372Z",
               "durationMs": 0,
               "note": "reload the page to confirm network.no-failed-requests (capture B) (follow-up 1 of 3)"
             }
@@ -7552,7 +7641,7 @@
               "measurements": [
                 {
                   "name": "TTFB",
-                  "value": 49,
+                  "value": 32,
                   "unit": "ms",
                   "device": "desktop-24",
                   "capture": "A"
@@ -7787,7 +7876,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 50,
-      "at": "2026-12-22T20:36:38.697Z",
+      "at": "2026-12-23T02:43:30.415Z",
       "sender": "visual",
       "type": "agent.step",
       "payload": {
@@ -7796,7 +7885,7 @@
           "name": "follow-up",
           "status": "passed",
           "attempt": 1,
-          "startedAt": "2026-12-22T20:36:38.697Z",
+          "startedAt": "2026-12-23T02:43:30.414Z",
           "durationMs": 0,
           "note": "re-check desktop-32 in a fresh session (capture live:desktop-32) (follow-up 1 of 3)"
         }
@@ -7805,7 +7894,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 51,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7832,7 +7921,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 52,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7859,7 +7948,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 53,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7886,7 +7975,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 54,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7913,7 +8002,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 55,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7940,7 +8029,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 56,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7967,7 +8056,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 57,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -7994,7 +8083,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 58,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.416Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8021,7 +8110,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 59,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8040,7 +8129,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 60,
-      "at": "2026-12-22T20:36:38.698Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8059,7 +8148,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 61,
-      "at": "2026-12-22T20:36:38.699Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8078,7 +8167,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 62,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8097,7 +8186,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 63,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8116,7 +8205,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 64,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8135,7 +8224,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 65,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8154,7 +8243,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 66,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8173,7 +8262,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 67,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8192,7 +8281,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 68,
-      "at": "2026-12-22T20:36:38.700Z",
+      "at": "2026-12-23T02:43:30.417Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8211,7 +8300,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 69,
-      "at": "2026-12-22T20:36:38.701Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8238,7 +8327,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 70,
-      "at": "2026-12-22T20:36:38.701Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8265,7 +8354,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 71,
-      "at": "2026-12-22T20:36:38.701Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8292,7 +8381,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 72,
-      "at": "2026-12-22T20:36:38.701Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8319,7 +8408,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 73,
-      "at": "2026-12-22T20:36:38.701Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8346,7 +8435,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 74,
-      "at": "2026-12-22T20:36:38.702Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8373,7 +8462,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 75,
-      "at": "2026-12-22T20:36:38.702Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8400,7 +8489,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 76,
-      "at": "2026-12-22T20:36:38.702Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8427,7 +8516,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 77,
-      "at": "2026-12-22T20:36:38.702Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8454,7 +8543,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 78,
-      "at": "2026-12-22T20:36:38.702Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8481,7 +8570,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 79,
-      "at": "2026-12-22T20:36:38.702Z",
+      "at": "2026-12-23T02:43:30.418Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8508,7 +8597,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 80,
-      "at": "2026-12-22T20:36:38.703Z",
+      "at": "2026-12-23T02:43:30.419Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8535,7 +8624,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 81,
-      "at": "2026-12-22T20:36:38.703Z",
+      "at": "2026-12-23T02:43:30.419Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8562,7 +8651,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 82,
-      "at": "2026-12-22T20:36:38.703Z",
+      "at": "2026-12-23T02:43:30.419Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8589,7 +8678,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 83,
-      "at": "2026-12-22T20:36:38.703Z",
+      "at": "2026-12-23T02:43:30.419Z",
       "sender": "responsive",
       "type": "check.result",
       "payload": {
@@ -8616,7 +8705,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 84,
-      "at": "2026-12-22T20:36:38.713Z",
+      "at": "2026-12-23T02:43:30.422Z",
       "sender": "responsive",
       "type": "agent.result",
       "payload": {
@@ -8637,8 +8726,8 @@
             "scenariosSkipped": [],
             "capsReached": []
           },
-          "startedAt": "2026-12-22T20:36:29.831Z",
-          "durationMs": 8878,
+          "startedAt": "2026-12-23T02:43:25.382Z",
+          "durationMs": 5039,
           "attempts": 1,
           "steps": [],
           "checks": [
@@ -9163,7 +9252,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 85,
-      "at": "2026-12-22T20:36:39.763Z",
+      "at": "2026-12-23T02:43:31.360Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9204,7 +9293,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 86,
-      "at": "2026-12-22T20:36:39.763Z",
+      "at": "2026-12-23T02:43:31.360Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9245,7 +9334,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 87,
-      "at": "2026-12-22T20:36:39.763Z",
+      "at": "2026-12-23T02:43:31.361Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9286,7 +9375,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 88,
-      "at": "2026-12-22T20:36:39.764Z",
+      "at": "2026-12-23T02:43:31.361Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9327,7 +9416,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 89,
-      "at": "2026-12-22T20:36:39.764Z",
+      "at": "2026-12-23T02:43:31.361Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9368,7 +9457,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 90,
-      "at": "2026-12-22T20:36:39.764Z",
+      "at": "2026-12-23T02:43:31.361Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9409,7 +9498,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 91,
-      "at": "2026-12-22T20:36:39.764Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9450,7 +9539,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 92,
-      "at": "2026-12-22T20:36:39.764Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9491,7 +9580,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 93,
-      "at": "2026-12-22T20:36:39.764Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9518,7 +9607,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 94,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9545,7 +9634,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 95,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9572,7 +9661,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 96,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9599,7 +9688,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 97,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9626,7 +9715,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 98,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9653,7 +9742,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 99,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9680,7 +9769,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 100,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9707,7 +9796,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 101,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9734,7 +9823,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 102,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9761,7 +9850,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 103,
-      "at": "2026-12-22T20:36:39.765Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9788,7 +9877,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 104,
-      "at": "2026-12-22T20:36:39.766Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9815,7 +9904,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 105,
-      "at": "2026-12-22T20:36:39.769Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9842,7 +9931,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 106,
-      "at": "2026-12-22T20:36:39.772Z",
+      "at": "2026-12-23T02:43:31.362Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9869,7 +9958,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 107,
-      "at": "2026-12-22T20:36:39.775Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9896,7 +9985,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 108,
-      "at": "2026-12-22T20:36:39.775Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9923,7 +10012,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 109,
-      "at": "2026-12-22T20:36:39.775Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9950,7 +10039,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 110,
-      "at": "2026-12-22T20:36:39.775Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -9977,7 +10066,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 111,
-      "at": "2026-12-22T20:36:39.775Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10004,7 +10093,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 112,
-      "at": "2026-12-22T20:36:39.775Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10031,7 +10120,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 113,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10058,7 +10147,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 114,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10085,7 +10174,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 115,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10112,7 +10201,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 116,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10139,7 +10228,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 117,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10173,7 +10262,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 118,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10207,7 +10296,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 119,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10241,7 +10330,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 120,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10275,7 +10364,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 121,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10309,7 +10398,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 122,
-      "at": "2026-12-22T20:36:39.776Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10343,7 +10432,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 123,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.363Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10377,7 +10466,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 124,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10411,7 +10500,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 125,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10444,7 +10533,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 126,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10477,7 +10566,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 127,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10510,7 +10599,7 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 128,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10543,7 +10632,73 @@
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
       "seq": 129,
-      "at": "2026-12-22T20:36:39.777Z",
+      "at": "2026-12-23T02:43:31.364Z",
+      "sender": "visual",
+      "type": "check.result",
+      "payload": {
+        "result": {
+          "checkId": "visual.ads",
+          "agentId": "visual",
+          "status": "passed",
+          "device": "desktop-24",
+          "measurements": [
+            {
+              "name": "ads in the first two screens",
+              "value": 0,
+              "unit": "%",
+              "device": "desktop-24",
+              "capture": "A"
+            },
+            {
+              "name": "design score",
+              "value": 100,
+              "unit": "points",
+              "device": "desktop-24",
+              "capture": "A"
+            }
+          ],
+          "findingIds": [],
+          "fingerprint": "f07bcf910b647187"
+        }
+      }
+    },
+    {
+      "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
+      "seq": 130,
+      "at": "2026-12-23T02:43:31.364Z",
+      "sender": "visual",
+      "type": "check.result",
+      "payload": {
+        "result": {
+          "checkId": "visual.ads",
+          "agentId": "visual",
+          "status": "passed",
+          "device": "galaxy-s25",
+          "measurements": [
+            {
+              "name": "ads in the first two screens",
+              "value": 0,
+              "unit": "%",
+              "device": "galaxy-s25",
+              "capture": "device:galaxy-s25"
+            },
+            {
+              "name": "design score",
+              "value": 100,
+              "unit": "points",
+              "device": "galaxy-s25",
+              "capture": "device:galaxy-s25"
+            }
+          ],
+          "findingIds": [],
+          "fingerprint": "86c7e030e57c3078"
+        }
+      }
+    },
+    {
+      "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
+      "seq": 131,
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10575,8 +10730,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 130,
-      "at": "2026-12-22T20:36:39.777Z",
+      "seq": 132,
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10608,8 +10763,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 131,
-      "at": "2026-12-22T20:36:39.777Z",
+      "seq": 133,
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10641,8 +10796,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 132,
-      "at": "2026-12-22T20:36:39.778Z",
+      "seq": 134,
+      "at": "2026-12-23T02:43:31.364Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10674,8 +10829,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 133,
-      "at": "2026-12-22T20:36:39.778Z",
+      "seq": 135,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10693,8 +10848,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 134,
-      "at": "2026-12-22T20:36:39.778Z",
+      "seq": 136,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10712,15 +10867,16 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 135,
-      "at": "2026-12-22T20:36:39.778Z",
+      "seq": 137,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
         "result": {
           "checkId": "visual.hierarchy",
           "agentId": "visual",
-          "status": "passed",
+          "status": "review",
+          "reason": "largest text over the body text: 2 x",
           "device": "desktop-24",
           "measurements": [
             {
@@ -10732,7 +10888,7 @@
             },
             {
               "name": "design score",
-              "value": 83,
+              "value": 33,
               "unit": "points",
               "device": "desktop-24",
               "capture": "A"
@@ -10745,8 +10901,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 136,
-      "at": "2026-12-22T20:36:39.779Z",
+      "seq": 138,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10778,8 +10934,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 137,
-      "at": "2026-12-22T20:36:39.780Z",
+      "seq": 139,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10799,7 +10955,7 @@
             },
             {
               "name": "design score",
-              "value": 1,
+              "value": 0,
               "unit": "points",
               "device": "desktop-24",
               "capture": "A"
@@ -10812,8 +10968,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 138,
-      "at": "2026-12-22T20:36:39.780Z",
+      "seq": 140,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10833,7 +10989,7 @@
             },
             {
               "name": "design score",
-              "value": 6,
+              "value": 4,
               "unit": "points",
               "device": "galaxy-s25",
               "capture": "device:galaxy-s25"
@@ -10846,8 +11002,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 139,
-      "at": "2026-12-22T20:36:39.780Z",
+      "seq": 141,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10865,8 +11021,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 140,
-      "at": "2026-12-22T20:36:39.780Z",
+      "seq": 142,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10884,8 +11040,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 141,
-      "at": "2026-12-22T20:36:39.780Z",
+      "seq": 143,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10917,8 +11073,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 142,
-      "at": "2026-12-22T20:36:39.781Z",
+      "seq": 144,
+      "at": "2026-12-23T02:43:31.365Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10950,8 +11106,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 143,
-      "at": "2026-12-22T20:36:39.781Z",
+      "seq": 145,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10969,8 +11125,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 144,
-      "at": "2026-12-22T20:36:39.781Z",
+      "seq": 146,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -10988,8 +11144,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 145,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 147,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11021,8 +11177,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 146,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 148,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11054,8 +11210,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 147,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 149,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11087,8 +11243,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 148,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 150,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11120,8 +11276,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 149,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 151,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11139,8 +11295,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 150,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 152,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11158,8 +11314,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 151,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 153,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11192,8 +11348,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 152,
-      "at": "2026-12-22T20:36:39.782Z",
+      "seq": 154,
+      "at": "2026-12-23T02:43:31.366Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11226,8 +11382,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 153,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 155,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11259,8 +11415,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 154,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 156,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11292,8 +11448,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 155,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 157,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11311,8 +11467,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 156,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 158,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11330,8 +11486,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 157,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 159,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11349,8 +11505,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 158,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 160,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11368,8 +11524,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 159,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 161,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11387,8 +11543,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 160,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 162,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11406,8 +11562,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 161,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 163,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11425,8 +11581,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 162,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 164,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11444,8 +11600,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 163,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 165,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11477,8 +11633,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 164,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 166,
+      "at": "2026-12-23T02:43:31.367Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11510,8 +11666,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 165,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 167,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11543,8 +11699,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 166,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 168,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11576,8 +11732,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 167,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 169,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11595,8 +11751,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 168,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 170,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11614,8 +11770,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 169,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 171,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11633,8 +11789,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 170,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 172,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11652,8 +11808,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 171,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 173,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11671,8 +11827,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 172,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 174,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11690,8 +11846,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 173,
-      "at": "2026-12-22T20:36:39.783Z",
+      "seq": 175,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11709,8 +11865,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 174,
-      "at": "2026-12-22T20:36:39.784Z",
+      "seq": 176,
+      "at": "2026-12-23T02:43:31.368Z",
       "sender": "visual",
       "type": "check.result",
       "payload": {
@@ -11728,8 +11884,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 175,
-      "at": "2026-12-22T20:36:39.796Z",
+      "seq": 177,
+      "at": "2026-12-23T02:43:31.374Z",
       "sender": "visual",
       "type": "agent.result",
       "payload": {
@@ -11791,15 +11947,15 @@
             "scenariosSkipped": [],
             "capsReached": []
           },
-          "startedAt": "2026-12-22T20:36:31.611Z",
-          "durationMs": 8174,
+          "startedAt": "2026-12-23T02:43:26.737Z",
+          "durationMs": 4632,
           "attempts": 1,
           "steps": [
             {
               "name": "follow-up",
               "status": "passed",
               "attempt": 1,
-              "startedAt": "2026-12-22T20:36:38.697Z",
+              "startedAt": "2026-12-23T02:43:30.414Z",
               "durationMs": 0,
               "note": "re-check desktop-32 in a fresh session (capture live:desktop-32) (follow-up 1 of 3)"
             }
@@ -12790,6 +12946,54 @@
               "fingerprint": "58add5a6ae0e96e4"
             },
             {
+              "checkId": "visual.ads",
+              "agentId": "visual",
+              "status": "passed",
+              "device": "desktop-24",
+              "measurements": [
+                {
+                  "name": "ads in the first two screens",
+                  "value": 0,
+                  "unit": "%",
+                  "device": "desktop-24",
+                  "capture": "A"
+                },
+                {
+                  "name": "design score",
+                  "value": 100,
+                  "unit": "points",
+                  "device": "desktop-24",
+                  "capture": "A"
+                }
+              ],
+              "findingIds": [],
+              "fingerprint": "f07bcf910b647187"
+            },
+            {
+              "checkId": "visual.ads",
+              "agentId": "visual",
+              "status": "passed",
+              "device": "galaxy-s25",
+              "measurements": [
+                {
+                  "name": "ads in the first two screens",
+                  "value": 0,
+                  "unit": "%",
+                  "device": "galaxy-s25",
+                  "capture": "device:galaxy-s25"
+                },
+                {
+                  "name": "design score",
+                  "value": 100,
+                  "unit": "points",
+                  "device": "galaxy-s25",
+                  "capture": "device:galaxy-s25"
+                }
+              ],
+              "findingIds": [],
+              "fingerprint": "86c7e030e57c3078"
+            },
+            {
               "checkId": "visual.spacing",
               "agentId": "visual",
               "status": "passed",
@@ -12908,7 +13112,8 @@
             {
               "checkId": "visual.hierarchy",
               "agentId": "visual",
-              "status": "passed",
+              "status": "review",
+              "reason": "largest text over the body text: 2 x",
               "device": "desktop-24",
               "measurements": [
                 {
@@ -12920,7 +13125,7 @@
                 },
                 {
                   "name": "design score",
-                  "value": 83,
+                  "value": 33,
                   "unit": "points",
                   "device": "desktop-24",
                   "capture": "A"
@@ -12969,7 +13174,7 @@
                 },
                 {
                   "name": "design score",
-                  "value": 1,
+                  "value": 0,
                   "unit": "points",
                   "device": "desktop-24",
                   "capture": "A"
@@ -12994,7 +13199,7 @@
                 },
                 {
                   "name": "design score",
-                  "value": 6,
+                  "value": 4,
                   "unit": "points",
                   "device": "galaxy-s25",
                   "capture": "device:galaxy-s25"
@@ -13567,8 +13772,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 176,
-      "at": "2026-12-22T20:36:39.797Z",
+      "seq": 178,
+      "at": "2026-12-23T02:43:31.374Z",
       "sender": "lead",
       "type": "agent.brief",
       "payload": {
@@ -13581,7 +13786,10 @@
               "reason": "core scenario, runs on every site"
             }
           ],
-          "techniques": [],
+          "techniques": [
+            "boundary value analysis: the Core Web Vitals limits, per preset",
+            "repeated measurement: a result near a limit is measured again"
+          ],
           "skills": [],
           "expectedOutput": "agent-result@1",
           "budget": {
@@ -13642,8 +13850,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 177,
-      "at": "2026-12-22T20:36:49.255Z",
+      "seq": 179,
+      "at": "2026-12-23T02:43:37.767Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13655,7 +13863,7 @@
           "measurements": [
             {
               "name": "LCP",
-              "value": 988,
+              "value": 986,
               "unit": "ms",
               "device": "lighthouse:mobile",
               "capture": "lab:mobile"
@@ -13683,8 +13891,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 178,
-      "at": "2026-12-22T20:36:49.255Z",
+      "seq": 180,
+      "at": "2026-12-23T02:43:37.768Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13724,8 +13932,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 179,
-      "at": "2026-12-22T20:36:49.255Z",
+      "seq": 181,
+      "at": "2026-12-23T02:43:37.768Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13765,8 +13973,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 180,
-      "at": "2026-12-22T20:36:49.255Z",
+      "seq": 182,
+      "at": "2026-12-23T02:43:37.768Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13778,7 +13986,7 @@
           "measurements": [
             {
               "name": "FCP",
-              "value": 988,
+              "value": 986,
               "unit": "ms",
               "device": "lighthouse:mobile",
               "capture": "lab:mobile"
@@ -13806,8 +14014,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 181,
-      "at": "2026-12-22T20:36:49.255Z",
+      "seq": 183,
+      "at": "2026-12-23T02:43:37.768Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13825,8 +14033,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 182,
-      "at": "2026-12-22T20:36:49.256Z",
+      "seq": 184,
+      "at": "2026-12-23T02:43:37.768Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13852,8 +14060,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 183,
-      "at": "2026-12-22T20:36:54.324Z",
+      "seq": 185,
+      "at": "2026-12-23T02:43:41.640Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13865,7 +14073,7 @@
           "measurements": [
             {
               "name": "LCP",
-              "value": 296,
+              "value": 253,
               "unit": "ms",
               "device": "lighthouse:desktop",
               "capture": "lab:desktop"
@@ -13893,8 +14101,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 184,
-      "at": "2026-12-22T20:36:54.324Z",
+      "seq": 186,
+      "at": "2026-12-23T02:43:41.640Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13934,8 +14142,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 185,
-      "at": "2026-12-22T20:36:54.324Z",
+      "seq": 187,
+      "at": "2026-12-23T02:43:41.641Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13975,8 +14183,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 186,
-      "at": "2026-12-22T20:36:54.324Z",
+      "seq": 188,
+      "at": "2026-12-23T02:43:41.641Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -13988,7 +14196,7 @@
           "measurements": [
             {
               "name": "FCP",
-              "value": 296,
+              "value": 253,
               "unit": "ms",
               "device": "lighthouse:desktop",
               "capture": "lab:desktop"
@@ -14016,8 +14224,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 187,
-      "at": "2026-12-22T20:36:54.325Z",
+      "seq": 189,
+      "at": "2026-12-23T02:43:41.641Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -14035,8 +14243,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 188,
-      "at": "2026-12-22T20:36:54.325Z",
+      "seq": 190,
+      "at": "2026-12-23T02:43:41.641Z",
       "sender": "performance",
       "type": "check.result",
       "payload": {
@@ -14062,8 +14270,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 189,
-      "at": "2026-12-22T20:36:54.329Z",
+      "seq": 191,
+      "at": "2026-12-23T02:43:41.643Z",
       "sender": "performance",
       "type": "agent.result",
       "payload": {
@@ -14081,7 +14289,7 @@
               "evidence": [
                 {
                   "kind": "note",
-                  "text": "Est savings of 310 ms"
+                  "text": "Est savings of 290 ms"
                 }
               ],
               "recommendation": "Follow Lighthouse's \"Render-blocking requests\" insight: it lists each resource and what fixing it saves.",
@@ -14106,7 +14314,7 @@
               "evidence": [
                 {
                   "kind": "note",
-                  "text": "Est savings of 90 ms"
+                  "text": "Est savings of 80 ms"
                 }
               ],
               "recommendation": "Follow Lighthouse's \"Render-blocking requests\" insight: it lists each resource and what fixing it saves.",
@@ -14123,37 +14331,37 @@
             }
           ],
           "metrics": {
-            "performance.mobile.lcp-ms": 988,
+            "performance.mobile.lcp-ms": 986,
             "performance.mobile.cls": 0,
             "performance.mobile.tbt-ms": 0,
-            "performance.mobile.fcp-ms": 988,
-            "performance.mobile.speed-index-ms": 988,
-            "performance.mobile.ttfb-ms": 13,
+            "performance.mobile.fcp-ms": 986,
+            "performance.mobile.speed-index-ms": 986,
+            "performance.mobile.ttfb-ms": 19,
             "performance.mobile.score": 100,
             "performance.mobile.transferred-bytes": 3256,
             "performance.mobile.dom-nodes": 9,
-            "performance.mobile.long-tasks": 2,
+            "performance.mobile.long-tasks": 1,
             "performance.mobile.runs": 1,
-            "performance.desktop.lcp-ms": 296,
+            "performance.desktop.lcp-ms": 253,
             "performance.desktop.cls": 0,
             "performance.desktop.tbt-ms": 0,
-            "performance.desktop.fcp-ms": 296,
-            "performance.desktop.speed-index-ms": 296,
-            "performance.desktop.ttfb-ms": 17,
+            "performance.desktop.fcp-ms": 253,
+            "performance.desktop.speed-index-ms": 253,
+            "performance.desktop.ttfb-ms": 18,
             "performance.desktop.score": 100,
             "performance.desktop.transferred-bytes": 3256,
             "performance.desktop.dom-nodes": 9,
             "performance.desktop.long-tasks": 0,
             "performance.desktop.runs": 1,
-            "performance.benchmark-index": 1416
+            "performance.benchmark-index": 2179
           },
           "coverage": {
             "scenariosRun": ["performance.core"],
             "scenariosSkipped": [],
             "capsReached": []
           },
-          "startedAt": "2026-12-22T20:36:39.796Z",
-          "durationMs": 14531,
+          "startedAt": "2026-12-23T02:43:31.374Z",
+          "durationMs": 10268,
           "attempts": 1,
           "steps": [],
           "checks": [
@@ -14165,7 +14373,7 @@
               "measurements": [
                 {
                   "name": "LCP",
-                  "value": 988,
+                  "value": 986,
                   "unit": "ms",
                   "device": "lighthouse:mobile",
                   "capture": "lab:mobile"
@@ -14261,7 +14469,7 @@
               "measurements": [
                 {
                   "name": "FCP",
-                  "value": 988,
+                  "value": 986,
                   "unit": "ms",
                   "device": "lighthouse:mobile",
                   "capture": "lab:mobile"
@@ -14321,7 +14529,7 @@
               "measurements": [
                 {
                   "name": "LCP",
-                  "value": 296,
+                  "value": 253,
                   "unit": "ms",
                   "device": "lighthouse:desktop",
                   "capture": "lab:desktop"
@@ -14417,7 +14625,7 @@
               "measurements": [
                 {
                   "name": "FCP",
-                  "value": 296,
+                  "value": 253,
                   "unit": "ms",
                   "device": "lighthouse:desktop",
                   "capture": "lab:desktop"
@@ -14475,8 +14683,8 @@
     },
     {
       "runId": "0f3a7c2e-1b4d-4e8a-9c6f-2d5b8a1e7f30",
-      "seq": 190,
-      "at": "2026-12-22T20:36:54.330Z",
+      "seq": 192,
+      "at": "2026-12-23T02:43:41.643Z",
       "sender": "lead",
       "type": "run.completed",
       "payload": {

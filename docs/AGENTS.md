@@ -81,7 +81,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Selects the scenarios whose rules match the profile from the [catalog](SCENARIOS.md), and ranks them by risk: the impact of a defect on that type of page times the likelihood suggested by the profile. The plan records why each scenario was chosen or skipped.
 - Adapts readiness to the page: a client-rendered app gets a longer readiness ladder, a consent banner is dismissed before visual checks, and a bot challenge stops the run with a clear explanation.
 - Sets each agent's concurrency mode ([ADR-0015](adr/0015-agent-scheduling-by-concurrency-mode.md)). `console`, `network` and `dom` analyze capture A, the desktop load reconnaissance already made, and start first. `responsive` and `visual` analyze one capture per device, open their own contexts only for interactive scenarios, and start as soon as a slot frees, with no waiting between agents ([ADR-0018](adr/0018-capture-once-analyze-many.md)). `performance` runs alone at the end, because parallel load would distort its measurements.
-- Each brief states the objective, the scenarios, the techniques to apply, the expected output schema and the budget.
+- Each brief states the objective, the scenarios, the test techniques they apply, the expected output schema and the budget. The techniques, and what visitors come to do on each type of page, are the page's test basis ([ADR-0046](adr/0046-test-basis-by-page-type.md)).
 - With Claude enabled, it may compose extra scenarios from the safe actions. They must pass the same schema and safety validation as catalog scenarios.
 
 **Supervision:** answers `agent.help`, failures and timeouts with a directive: retry with an alternative strategy (a different readiness rung or a fresh context), skip a scenario, accept partial results, or mark the area `inconclusive` with the reason.
@@ -108,7 +108,7 @@ Reconnaissance puts the site profile and the element inventory on the board. Spe
 - Prices: values that did not render, amounts missing, floating-point tails, sales whose old price is not the higher, and the format against the page's language.
 - Accessibility signals that show as visual defects (axe-core, from stage 7): low contrast, images without text alternatives.
 
-**Design:** 21 criteria in the four facets people judge a site by, simplicity, variety, color and craft, read on a desktop and on a phone. Each turns one fact, such as the share of small text or how many hues are in use, into 0 to 100 points on a published scale. They build the design grade, never fail and never touch the technical grade ([CHECKS.md](CHECKS.md#design), [ADR-0043](adr/0043-design-grade-and-review.md)).
+**Design:** 22 criteria in the four facets people judge a site by, simplicity, variety, color and craft, read on a desktop and on a phone. Each turns one fact, such as the share of small text or how many hues are in use, into 0 to 100 points on a published scale. They build the design grade, never fail and never touch the technical grade ([CHECKS.md](CHECKS.md#design), [ADR-0043](adr/0043-design-grade-and-review.md)).
 
 **Scenarios:** `visual.core` and `visual.design` on every page; `visual.lazy-media`, `visual.carousel`, `visual.tabs-accordions`, `visual.dialogs`, `visual.price-rendering` and `visual.search` when the profile calls for them ([catalog](SCENARIOS.md#visual)).
 

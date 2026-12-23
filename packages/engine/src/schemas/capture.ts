@@ -465,6 +465,8 @@ export const DesignFacts = z.strictObject({
   textBlocks: Measured,
   /** Those closer to another than a space between two words. */
   crowdedText: Part.nullable(),
+  /** The first look's part that ad networks fill or hold. */
+  adSpace: Part,
   /** The first screen's pixels on a contour (capture/pixels.ts). */
   contours: Part.nullable(),
   /** Text centered or justified. */

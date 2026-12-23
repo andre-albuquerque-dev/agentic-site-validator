@@ -44,6 +44,45 @@ describe('TargetLoads', () => {
     expect(peak).toBe(2);
   });
 
+  it('gives the turn to the next load once a page settled, while its reading goes on', async () => {
+    const loads = new TargetLoads({ sleep: () => Promise.resolve() });
+    const order: string[] = [];
+    let read: () => void = () => undefined;
+    const reading = new Promise<void>((resolve) => (read = resolve));
+    const long = (name: string) =>
+      loads.run(async (settled) => {
+        order.push(`${name} loads`);
+        settled(ok);
+        await reading;
+        order.push(`${name} read`);
+        return ok;
+      });
+    const first = [long('a'), long('b')];
+    await loads.run(() => {
+      order.push('c loads');
+      return Promise.resolve(ok);
+    });
+    read();
+    await Promise.all(first);
+    expect(order).toEqual(['a loads', 'b loads', 'c loads', 'a read', 'b read']);
+    expect(loads.loads).toBe(3);
+  });
+
+  it('counts an answer once, and passes on an error that comes after the page settled', async () => {
+    const loads = new TargetLoads({ sleep: () => Promise.resolve() });
+    const slow = { status: 429 };
+    await loads.run((settled) => {
+      settled(slow);
+      return Promise.resolve(slow);
+    });
+    expect(loads.stopped).toBeUndefined();
+    const failed = loads.run((settled) => {
+      settled(ok);
+      return Promise.reject(new Error('the page closed'));
+    });
+    await expect(failed).rejects.toThrow('the page closed');
+  });
+
   it("waits for a 429's Retry-After before the next load, and stops new loads at the second", async () => {
     const time = fakeTime();
     const loads = new TargetLoads(time);

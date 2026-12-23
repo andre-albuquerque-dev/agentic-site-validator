@@ -15,6 +15,7 @@ import { EvidenceBoard } from '../messaging/evidence-board.ts';
 import { buildReport, type RunOutcome } from '../report/build-report.ts';
 import { consolidate } from '../report/incidents.ts';
 import { createVerdictWriter } from '../judge/claude-verdict.ts';
+import { pageContext, techniquesFor } from '../scenarios/test-basis.ts';
 import { createDesignReviewer, type DesignReviewOutcome } from '../judge/design-review.ts';
 import { judgeRun } from '../judge/verdict.ts';
 import { runEnvironment } from '../report/environment.ts';
@@ -400,7 +401,7 @@ function leadReviewFor(send: SendMessage, vendored: ReadonlySet<string>, redacto
 function explainerFor(
   send: SendMessage,
   redactor: Redactor,
-  plan: RunPlan,
+  { plan, profile }: { plan: RunPlan; profile: SiteProfile },
   language: Language | undefined,
 ): Explain {
   const drafts = new Map((plan.drafts ?? []).map((d) => [d.name, d]));
@@ -409,6 +410,10 @@ function explainerFor(
     roles: loadRoles(AGENTS_DIR),
     ...loadDefinitions(AGENTS_DIR),
     redactor,
+    context: (agentId) => {
+      const planned = plan.agents.find((a) => a.agentId === agentId);
+      return pageContext(profile, techniquesFor((planned?.scenarios ?? []).map((s) => s.id)));
+    },
     skills: { library: new SkillLibrary(SKILLS_DIR), drafts },
     ...compact({ language }),
   });
@@ -442,7 +447,7 @@ async function runAgents(
     random: deps.random,
     explain:
       run.options.claude && deps.claude
-        ? explainerFor(deps.claude, run.bus.redactor, plan, run.options.language)
+        ? explainerFor(deps.claude, run.bus.redactor, { plan, profile }, run.options.language)
         : undefined,
   });
   return dispatch(plan, guard, run.signal, (agentId) => {

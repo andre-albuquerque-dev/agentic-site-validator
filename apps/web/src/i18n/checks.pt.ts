@@ -96,6 +96,13 @@ export const CHECKS_PT: Readonly<Record<string, CheckCopy>> = {
     fix: 'Tire bordas e enfeites que não ajudam a entender. Aumente o espaço entre os blocos e deixe o principal sozinho.',
     measure: 'Contornos e detalhes na primeira tela',
   },
+  'visual.ads': {
+    name: 'Espaço dos anúncios',
+    problem: 'Os anúncios tomam o lugar do conteúdo',
+    why: 'Anúncios ocupam boa parte das duas primeiras telas. Quem chegou pelo conteúdo precisa procurar por ele, e a página parece menos confiável.',
+    fix: 'Deixe a primeira tela para o conteúdo e leve os anúncios para baixo. Use menos blocos, e menores: o padrão do mercado rejeita páginas com mais de 30% de anúncios.',
+    measure: 'Anúncios nas duas primeiras telas',
+  },
   'visual.spacing': {
     name: 'Espaço entre os textos',
     problem: 'Os textos estão colados uns nos outros',
