@@ -1,7 +1,7 @@
 ---
 name: results-communication
 description: How the verdict and the report summary reach people who did not run the tool - the answer first, plain language as ISO 24495-1 defines it, the visitor's experience before the technical cause, numbers with units, thresholds and denominators, five fixes ranked by the points they give back with who usually makes each one, and what the run could not check. Gives the same facts three readings, for the owner, for design and content, and for engineering, without adding claims. Use when writing the verdict, the summary or the top fixes.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

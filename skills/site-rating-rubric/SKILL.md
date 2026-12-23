@@ -1,7 +1,7 @@
 ---
 name: site-rating-rubric
 description: The judge's scoring rubric - a technical grade from which every failure takes a share by its severity and confidence, a design grade made from measured criteria and an optional review, grade bands, what holds a grade back when something was not checked, benchmarks and the structure of an evidence-cited verdict. Use when scoring a run or writing the verdict.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "2.0"

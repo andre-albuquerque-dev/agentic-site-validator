@@ -1,7 +1,7 @@
 ---
 name: http-delivery
 description: Judges how a page is delivered over HTTP - cache policies under RFC 9111 (Cache-Control, validators, Vary, Age and CDN cache status), compression, redirect status codes and hops, the protocol in use, CDN and WAF fingerprints, problem details and GraphQL over HTTP status rules. Use when explaining repeat downloads, cache headers, redirects, a CDN in front of the site, or a request an edge blocked.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

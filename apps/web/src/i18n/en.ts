@@ -19,8 +19,7 @@ export const en: Ui = {
   },
   footer: {
     by: 'Created by',
-    about:
-      'Agentic Site Validator, free software under the Apache 2.0 license. Everything runs on your computer.',
+    about: '© 2026. All rights reserved. Everything runs on your computer.',
   },
   agents: {
     visual: {
@@ -163,7 +162,7 @@ export const en: Ui = {
     refused: 'The evaluation did not start, because the server refused the request.',
     offline: 'The tool did not answer. See whether it is still open in the terminal where you ran npm start.',
     reassurance:
-      'The grade is for the exact page at this address, not for the whole site. It is free, runs on your computer and only looks: it submits no forms, signs in nowhere and buys nothing.',
+      'The grade is for the exact page at this address, not for the whole site. It costs nothing to run, stays on your computer and only looks: it submits no forms, signs in nowhere and buys nothing.',
     options: {
       title: 'More options',
       loadTest:
@@ -337,9 +336,9 @@ export const en: Ui = {
       title: 'Questions people ask before the first time',
       items: [
         {
-          question: 'Is it really free?',
+          question: 'Does grading a page cost anything?',
           answer:
-            'Yes. The tool is free software and runs on your computer. Only the options with Claude cost anything: they are off by default and use the Anthropic account of whoever installed it.',
+            'No. It runs on your computer. Only the options with Claude cost anything: they are off by default and use the Anthropic account of whoever installed it.',
         },
         {
           question: 'Does the grade cover the whole site?',

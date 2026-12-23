@@ -1,7 +1,7 @@
 ---
 name: ui-design-review
 description: Visual design review of a rendered page from measurable signals - hierarchy, typography (line length, line height, type scale), color and non-text contrast, links told apart only by color, focus indicators, alignment and spacing, image distortion and blur, dark mode and forced colors - and from the four facets people judge a site by. Use when judging whether a page looks intentional, readable and good, beyond elements that are broken.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.2"

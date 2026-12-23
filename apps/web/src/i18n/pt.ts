@@ -18,7 +18,7 @@ export const pt = {
   },
   footer: {
     by: 'Criado por',
-    about: 'Agentic Site Validator, software livre sob a licença Apache 2.0. Tudo roda no seu computador.',
+    about: '© 2026. Todos os direitos reservados. Tudo roda no seu computador.',
   },
   /** What each specialist is called, what it looks at, and what it is doing during a run. */
   agents: {
@@ -165,7 +165,7 @@ export const pt = {
     offline:
       'A ferramenta não respondeu. Veja se ela ainda está aberta no terminal em que você rodou npm start.',
     reassurance:
-      'A nota vale para a página exata deste endereço, e não para o site inteiro. É grátis, roda no seu computador e só olha: não envia formulários, não entra em contas e não compra nada.',
+      'A nota vale para a página exata deste endereço, e não para o site inteiro. Não tem custo, roda no seu computador e só olha: não envia formulários, não entra em contas e não compra nada.',
     options: {
       title: 'Mais opções',
       loadTest:
@@ -339,9 +339,9 @@ export const pt = {
       title: 'Perguntas de quem vai usar pela primeira vez',
       items: [
         {
-          question: 'É grátis mesmo?',
+          question: 'Avaliar uma página tem custo?',
           answer:
-            'Sim. A ferramenta é livre e roda no seu computador. Só as opções com o Claude têm custo: elas vêm desligadas e usam a conta da Anthropic de quem instalou.',
+            'Não. A avaliação roda no seu computador. Só as opções com o Claude têm custo: elas vêm desligadas e usam a conta da Anthropic de quem instalou.',
         },
         {
           question: 'A nota vale para o site inteiro?',

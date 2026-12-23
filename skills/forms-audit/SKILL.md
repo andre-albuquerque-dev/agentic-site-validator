@@ -1,7 +1,7 @@
 ---
 name: forms-audit
 description: Audits forms from their markup alone, without typing, submitting or reading values - labels, input types, autocomplete tokens, required fields, grouping, error associations, button types, secure actions and test IDs. Use when the page has forms.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

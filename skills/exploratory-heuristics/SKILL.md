@@ -1,7 +1,7 @@
 ---
 name: exploratory-heuristics
 description: Gives agents test heuristics to find problems that scripted scenarios miss, within their budget and the safety rules - product elements to cover, consistency oracles, usability heuristics, test design techniques and short charters. Use when planning, when a scenario ends with budget left, or when deciding whether an observation is a problem.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

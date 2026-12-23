@@ -1,7 +1,7 @@
 ---
 name: security-headers
 description: Compares the main document's response headers with the OWASP Secure Headers Project's recommendations and removal list, and checks the flags of first-party cookies, passively and without sending any payload. Use when reviewing the security headers of an HTML page.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

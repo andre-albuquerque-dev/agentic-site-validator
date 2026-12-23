@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "description": "Multi-agent website validator: design, responsiveness, DOM, console, network and performance, with an evidence-based report.",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
+  "author": "André Albuquerque",
   "author": "André Albuquerque",
   "repository": {
     "type": "git",

@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "description": "Local Fastify server, bound to 127.0.0.1, that runs validations and streams their progress.",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
+  "author": "André Albuquerque",
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

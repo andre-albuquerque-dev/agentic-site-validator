@@ -100,7 +100,7 @@ describe('draft validation (ADR-0012)', () => {
     expect(text.startsWith('---\nname: draft-booking-calendar\ndescription: "Judges date pickers')).toBe(
       true,
     );
-    expect(text).toContain('license: Apache-2.0');
+    expect(text).toContain('license: Proprietary (see LICENSE)');
   });
 
   it.each([

@@ -1,7 +1,7 @@
 ---
 name: search-testing
 description: Tests site search without ever submitting it - suggestions, instant results and empty states after the executor types two safe terms, the combobox pattern and keyboard support, and the requests made per keystroke. Use when the site profile reports a field classified as search.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

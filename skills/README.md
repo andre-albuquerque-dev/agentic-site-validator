@@ -1,6 +1,6 @@
 # Skills
 
-The agents' expertise, one folder per skill, in the open [Agent Skills format](https://agentskills.io/specification). These are the project's own skills, licensed Apache-2.0. Third-party skills are added here at pinned commits in roadmap stage 9.
+The agents' expertise, one folder per skill, in the open [Agent Skills format](https://agentskills.io/specification). These are the project's own skills, under the [LICENSE](../LICENSE) of the repository. Six are third-party, at pinned commits, and keep their own license, as do the parts adapted from others ([THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)).
 
 What each skill covers, which agent loads it and where its knowledge comes from is in [docs/SKILLS.md](../docs/SKILLS.md).
 

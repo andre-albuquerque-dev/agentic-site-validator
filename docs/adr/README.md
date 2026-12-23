@@ -52,3 +52,4 @@ Each file records one significant decision: the context, the decision and its co
 | [0046](0046-test-basis-by-page-type.md) | Every agent knows what the page is for and which test techniques it applies, without that ever changing a result | Accepted |
 | [0047](0047-faster-runs-on-the-same-measurements.md) | A second attempt keeps the measurements the first one finished, and a load gives its turn to the next once its page settled | Accepted |
 | [0048](0048-design-scales-from-popular-sites.md) | The design scales are set on 200 popular Brazilian sites, corrected with people's ratings, and count the room ads take | Accepted |
+| [0049](0049-proprietary-license-and-public-repository.md) | The source is public to read, every right stays with the author, and third-party parts keep their licenses | Accepted |

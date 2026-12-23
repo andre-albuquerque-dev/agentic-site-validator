@@ -12,10 +12,10 @@ Paste an address. A lead agent studies the page and plans the evaluation, six sp
 
 - **One address, a whole team.** Design, small screens, accessibility, code errors, network, security and speed, in a few minutes.
 - **An answer you can act on.** Each problem says what happens to your visitor, how to fix it and how much your grade goes up.
-- **Grades with a basis.** 97 criteria, each with its source: an international standard, published research or a recognized industry practice.
+- **Grades with a basis.** 98 criteria, each with its source: an international standard, published research or a recognized industry practice.
 - **Good looks count too.** Design has a grade of its own, separate from the technical one.
 - **Medals to win.** Bronze, silver and gold for the grades, one for each area without problems and one for progress, each saying what is missing.
-- **Private and free.** It runs on your computer, with no account and no telemetry.
+- **Private.** It runs on your computer, with no account and no telemetry.
 - **Ready to share.** Download the report as PDF or HTML.
 
 The tool grades itself too. This is the report card of its own home page:
@@ -23,6 +23,8 @@ The tool grades itself too. This is the report card of its own home page:
 ![The report card of the tool's own home page, with the design and technical grades side by side](docs/images/report.png)
 
 ## Get started
+
+The source is public to read. Running it needs the author's permission ([license](#author-and-license)).
 
 You need [Node.js](https://nodejs.org/) 24.2 or later. Clone the repository and, in its folder, run:
 
@@ -131,10 +133,10 @@ More in the [privacy notes](docs/PRIVACY.md), written with Brazil's data protect
 
 ## Contributing
 
-Ideas and fixes are welcome: see the [contributing guide](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, follow the [security policy](SECURITY.md).
+Ideas and bug reports are welcome as issues, under the [Code of Conduct](CODE_OF_CONDUCT.md). Code from others is not accepted, so the project keeps a single author ([contributing guide](CONTRIBUTING.md)). To report a vulnerability, follow the [security policy](SECURITY.md).
 
 ## Author and license
 
-Created by **Andre Albuquerque**.
+Created and owned by **Andre Albuquerque**. Copyright © 2026. **All rights reserved.**
 
-Licensed under the [Apache License 2.0](LICENSE). If you redistribute it or build on it, keep the copyright and the [NOTICE](NOTICE). Third-party components keep [their own licenses](docs/SKILLS.md).
+You may read the source here. To use, copy, modify, distribute or sell it, in whole or in part, you need the author's written permission: see the [LICENSE](LICENSE). Third-party components keep [their own licenses](THIRD-PARTY-NOTICES.md).

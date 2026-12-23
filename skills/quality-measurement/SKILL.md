@@ -1,7 +1,7 @@
 ---
 name: quality-measurement
 description: How a run turns check results into quality measures a reader can trust - ISO/IEC 25023 measure functions with their base measures, the ISO/IEC 25040:2024 evaluation process, Goal-Question-Metric, measurement scales and what each allows, lab variance and field percentiles, the measures and the release recommendation the report holds, and the popular metrics a run must not fake. Use when computing, reporting or judging a quality measure, a rating or a release recommendation.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

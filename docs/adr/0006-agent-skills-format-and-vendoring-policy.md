@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
+- **Amended by:** [ADR-0049](0049-proprietary-license-and-public-repository.md): the project is proprietary, so a vendored skill needs a permissive license
 
 ## Context
 

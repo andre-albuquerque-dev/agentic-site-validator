@@ -1,7 +1,7 @@
 ---
 name: qa-orchestration
 description: Guides the lead agent through risk-based planning of a validation run - profiling the page, choosing and ranking scenarios, writing briefs specialists can act on, scheduling within resource limits, consolidating findings into incidents and accounting for coverage. Use when planning a run, briefing agents or preparing the handover to the judge.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

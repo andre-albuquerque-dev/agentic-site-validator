@@ -1,7 +1,7 @@
 ---
 name: testability-selectors
 description: Ranks locators for every interactive element, tests whether they resolve to exactly one element and survive a reload, and suggests data-testid, id or class names where no resilient locator exists, each with a Playwright example. Use when auditing a page's testability or suggesting test attributes.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

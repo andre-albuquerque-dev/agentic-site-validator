@@ -1,9 +1,5 @@
 Agentic Site Validator
-Copyright 2026 André Albuquerque
+Copyright (c) 2026 André Albuquerque. All rights reserved.
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
-
-Third-party components (libraries and Agent Skills) keep their own licenses.
-Each vendored component is listed with its source, pinned version and license
-in docs/SKILLS.md, and its original license and notice files are kept
-alongside it.
+See LICENSE for the terms, and THIRD-PARTY-NOTICES.md for the components that
+belong to others and keep their own licenses.

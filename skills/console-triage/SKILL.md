@@ -1,7 +1,7 @@
 ---
 name: console-triage
 description: Normalizes, groups and explains browser console entries - uncaught exceptions, rejected promises, CORS, Content Security Policy, mixed content, hydration errors, development builds in production and third-party noise - and separates first-party problems from noise. Use when analyzing console output from a page load or after interactions.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

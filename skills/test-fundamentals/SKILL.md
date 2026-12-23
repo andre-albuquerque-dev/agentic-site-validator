@@ -1,7 +1,7 @@
 ---
 name: test-fundamentals
 description: The ISTQB Foundation Level fundamentals (CTFL v4.0.1) applied to validating a live website - the seven principles as working rules, error, defect and failure, the test types a run performs, the test techniques each agent applies, risk-based prioritization, coverage with its denominator, confirmation and regression testing, exit criteria and test reports. Use when planning, designing or reporting a check, or when a verdict depends on what testing can and cannot show.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

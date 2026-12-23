@@ -1,7 +1,7 @@
 ---
 name: framework-runtime-errors
 description: Decodes front-end framework messages in a production console - minified React errors, hydration mismatches in React, Next.js, Vue, Nuxt, Angular and Svelte, chunks that fail to load after a deploy, development builds shipped to production, and jQuery load-order and Migrate messages. Use when the site profile names a framework and the console shows its errors or warnings.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

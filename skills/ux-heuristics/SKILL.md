@@ -1,7 +1,7 @@
 ---
 name: ux-heuristics
 description: Usability review of a rendered page with named heuristics and the signals each one leaves on a page - Nielsen's ten heuristics mapped to observable evidence, response-time limits, conventions visitors expect, target size and distance, choice overload, loading, empty and error states, and deceptive patterns visible on one page. Results are review, never failed. Use when explaining why an interface is hard to use, or judging the states a scenario revealed.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

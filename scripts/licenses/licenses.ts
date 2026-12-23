@@ -1,4 +1,4 @@
-/** Permissive licenses compatible with distributing this project under Apache-2.0. */
+/** Permissive licenses that a proprietary project may include. */
 export const ALLOWED_LICENSES = new Set([
   '0BSD',
   'Apache-2.0',

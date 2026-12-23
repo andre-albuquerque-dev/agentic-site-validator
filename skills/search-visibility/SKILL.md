@@ -1,7 +1,7 @@
 ---
 name: search-visibility
 description: What one page shows to search engines, AI assistants and link previews, judged by Google Search Central, RFC 9309 and each AI crawler's own documentation - title, description, canonical, robots directives, hreflang and structured data; the robots.txt groups for training, search and user-requested AI fetchers; main content that exists only after scripts run; and Open Graph share previews. A blocked AI crawler is the owner's choice, reported as info, never as a defect. Use when running dom.seo, or when explaining why a page may be missing from search results, AI answers or shared links.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

@@ -1,7 +1,7 @@
 ---
 name: mobile-browser-quirks
 description: How mobile browsers differ from desktop and from Playwright's emulation, and what each difference breaks - input zoom on iOS, zoom blocking, viewport units and toolbars, safe areas, hover-only menus on touch screens, orientation locks, text spacing and text size adjustment, and the limits of emulation that must never become findings. Use when a responsive check depends on mobile behavior, or to tell an emulation limit from a site defect.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.0"

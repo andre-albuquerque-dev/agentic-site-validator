@@ -1,7 +1,7 @@
 ---
 name: visual-defect-detection
 description: Catalog of visible defects on rendered pages and how to tell each from normal content - broken images, icons and embeds, rendering bugs such as undefined or NaN, encoding errors (mojibake), visible error text in English, Portuguese and Spanish, overlap, clipping and contrast. Use when inspecting a page or screenshot for visual breakage.
-license: Apache-2.0
+license: Proprietary (see LICENSE)
 metadata:
   author: agentic-site-validator
   version: "1.1"

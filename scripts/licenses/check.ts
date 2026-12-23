@@ -1,6 +1,6 @@
 /**
  * Fails when an installed dependency has a license outside the allowlist, so
- * nothing with copyleft or unknown terms enters an Apache-2.0 project unnoticed.
+ * nothing with copyleft or unknown terms enters the project unnoticed.
  * Usage: node scripts/licenses/check.ts   (after npm ci)
  */
 import { execSync } from 'node:child_process';

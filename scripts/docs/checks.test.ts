@@ -4,7 +4,7 @@ import { anchors, checkAgents, checkSkill, linkTargets, scenarioIds, slug } from
 const skill = (fields: string, body = '# Title\n\nText.\n\n## References\n\n- x\n') =>
   `---\n${fields}\n---\n${body}`;
 const goodSkill = skill(
-  'name: privacy-guard\ndescription: Redacts personal data. Use when handling page evidence.\nlicense: Apache-2.0\nmetadata:\n  version: "1.0"',
+  'name: privacy-guard\ndescription: Redacts personal data. Use when handling page evidence.\nlicense: Proprietary (see LICENSE)\nmetadata:\n  version: "1.0"',
 );
 
 const agent = (overrides: Record<string, string> = {}) => {
@@ -47,7 +47,7 @@ describe('checkSkill', () => {
     const text = skill('name: x\ndescription: Does x. Use when y.\nlicense: MIT\nowner: me', '# T\n');
     expect(messages(checkSkill('x', text))).toEqual([
       'unknown frontmatter key "owner"',
-      'license is "MIT", expected Apache-2.0',
+      'license is "MIT", expected Proprietary (see LICENSE)',
       'no "## References" section',
     ]);
   });
@@ -58,7 +58,7 @@ describe('checkSkill', () => {
   });
 
   it('warns when the description does not say when to use the skill', () => {
-    const text = skill('name: x\ndescription: Does x.\nlicense: Apache-2.0');
+    const text = skill('name: x\ndescription: Does x.\nlicense: Proprietary (see LICENSE)');
     expect(checkSkill('x', text)).toEqual([
       {
         file: 'skills/x/SKILL.md',
