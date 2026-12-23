@@ -28,6 +28,21 @@ function Foundations() {
   );
 }
 
+/** What visitors come for on this type of page, which set the order of the tests (ADR-0046). */
+function Purpose({ report }: { report: Report }) {
+  const { ui } = useCopy();
+  const { method } = ui.report;
+  const type = report.profile?.pageType;
+  if (!type || type === 'unknown') return null;
+  const { goal, risks } = ui.purposes[type];
+  return (
+    <div className="block">
+      <h3>{method.purposeTitle}</h3>
+      <p>{method.purpose(ui.pageTypes[type], goal, risks)}</p>
+    </div>
+  );
+}
+
 function Rules() {
   const { ui, format } = useCopy();
   const { method } = ui.report;
@@ -109,6 +124,7 @@ export function Method({ report, deletesAt }: { report: Report; deletesAt?: stri
         <div className="method">
           <Foundations />
           <div className="block-column">
+            <Purpose report={report} />
             <Rules />
             <Limits />
           </div>

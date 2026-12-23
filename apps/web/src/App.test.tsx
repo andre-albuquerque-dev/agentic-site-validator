@@ -64,6 +64,7 @@ describe('the start page', () => {
     const parts = [
       home.title,
       home.field,
+      home.scope.title,
       home.receive.title,
       home.why.title,
       home.how.title,
@@ -87,12 +88,12 @@ describe('the start page', () => {
     expect(en.ui.home.example.notes.map((n) => n.cost)).toEqual([
       `−${String(Math.round(100 * major))} technical`,
       '−8 design',
-      `−29 design, −${String(Math.round(100 * minor))} technical`,
+      `−20 design, −${String(Math.round(100 * minor))} technical`,
     ]);
     // Each within what one criterion can take, and together what the grade shows.
-    expect(29).toBeLessThanOrEqual(100 * DESIGN_SHARE.major);
+    expect(20).toBeLessThanOrEqual(100 * DESIGN_SHARE.major);
     expect(8).toBeLessThanOrEqual(100 * DESIGN_SHARE.minor);
-    expect(text).toContain(`${bandOf(100 - 29 - 8)} Design ${String(100 - 29 - 8)} of 100`);
+    expect(text).toContain(`${bandOf(100 - 20 - 8)} Design ${String(100 - 20 - 8)} of 100`);
   });
 
   it('tells its sample failure with the points it would cost alone', () => {

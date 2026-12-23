@@ -3,7 +3,7 @@ const many = (n: number, one: string, more: string) => `${String(n)} ${n === 1 ?
 
 export const pt = {
   meta: {
-    title: 'Agentic Site Validator: que nota o seu site tiraria?',
+    title: 'Agentic Site Validator: que nota a sua página tiraria?',
     description:
       'Cole o endereço de uma página e receba duas notas, uma para o design e outra para a parte técnica, com o porquê de cada uma e o que corrigir primeiro.',
     live: (site: string) => `Avaliando ${site}`,
@@ -152,12 +152,12 @@ export const pt = {
   },
 
   home: {
-    title: 'Que nota o seu site tiraria?',
+    title: 'Que nota a sua página tiraria?',
     lead: (criteria: number) =>
-      `Cole o endereço da página. Seis especialistas abrem o site em oito telas, conferem ${String(criteria)} critérios e devolvem um boletim: uma nota para o design, outra para a parte técnica, o porquê de cada uma e o que corrigir primeiro.`,
+      `Cole o endereço. Seis especialistas abrem a página em oito telas, conferem ${String(criteria)} critérios e devolvem um boletim: uma nota para o design, outra para a parte técnica, o porquê de cada uma e o que corrigir primeiro.`,
     field: 'Endereço da página',
     placeholder: 'https://www.seusite.com.br',
-    submit: 'Avaliar meu site',
+    submit: 'Avaliar esta página',
     busy: 'Começando…',
     empty: 'Digite o endereço da página que você quer avaliar.',
     incomplete: 'Esse endereço não parece completo. Um exemplo: www.seusite.com.br.',
@@ -165,7 +165,7 @@ export const pt = {
     offline:
       'A ferramenta não respondeu. Veja se ela ainda está aberta no terminal em que você rodou npm start.',
     reassurance:
-      'É grátis e roda no seu computador. A avaliação só olha a página: não envia formulários, não entra em contas e não compra nada.',
+      'A nota vale para a página exata deste endereço, e não para o site inteiro. É grátis, roda no seu computador e só olha: não envia formulários, não entra em contas e não compra nada.',
     options: {
       title: 'Mais opções',
       loadTest:
@@ -204,7 +204,7 @@ export const pt = {
       notes: [
         { text: 'Imagem que não carrega', cost: '−11 na técnica' },
         { text: 'Texto claro demais para ler', cost: '−8 no design' },
-        { text: 'Botão pequeno para o dedo', cost: '−29 no design e −4 na técnica' },
+        { text: 'Botão pequeno para o dedo', cost: '−20 no design e −4 na técnica' },
       ],
       more: 'O boletim explica cada item em texto: o que acontece com quem visita e como corrigir.',
     },
@@ -232,6 +232,18 @@ export const pt = {
       keep: 'Manter',
       errorTitle: 'Seus boletins não carregaram',
       retry: 'Tentar de novo',
+    },
+    scope: {
+      title: 'Cada página merece a própria nota',
+      lead: 'O boletim é da página exata que você colar. Ele não percorre as outras páginas nem testa o sistema por trás delas.',
+      caption: 'Exemplo: você colou o endereço da página de compra',
+      pages: [
+        { address: 'seusite.com.br', note: 'Fica para outro boletim' },
+        { address: 'seusite.com.br/produtos', note: 'Fica para outro boletim' },
+        { address: 'seusite.com.br/comprar', note: 'É esta que recebe a nota' },
+      ],
+      close:
+        'Sua página inicial pode brilhar e a de compra, espantar cliente. Comece pela que mais importa hoje. Depois cole a próxima: cada endereço rende um boletim novo.',
     },
     receive: {
       title: 'Um boletim que você entende, com a prova de cada ponto',
@@ -332,6 +344,11 @@ export const pt = {
             'Sim. A ferramenta é livre e roda no seu computador. Só as opções com o Claude têm custo: elas vêm desligadas e usam a conta da Anthropic de quem instalou.',
         },
         {
+          question: 'A nota vale para o site inteiro?',
+          answer:
+            'Não. Ela vale para a página do endereço que você colou, como ela abre para quem não entrou em nenhuma conta. Para conhecer as outras, avalie uma de cada vez. Comece pela página inicial e por aquela em que o cliente decide.',
+        },
+        {
           question: 'Os dados do meu site vão para algum lugar?',
           answer:
             'Não, se você não marcar as opções do Claude. A página é aberta a partir do seu computador, e o boletim, só em texto, fica nele até a data em que é apagado.',
@@ -362,7 +379,7 @@ export const pt = {
         },
       ],
     },
-    last: { title: 'Descubra a nota do seu site', button: 'Colar o endereço' },
+    last: { title: 'Descubra a nota da sua página', button: 'Colar o endereço' },
   },
 
   live: {
@@ -595,6 +612,14 @@ export const pt = {
     designPart: {
       title: 'O design',
       lead: 'Pesquisas mostram que as pessoas julgam o visual de um site por quatro aspectos. Veja como a página se sai em cada um.',
+      compared: (tens: number, sites: number) =>
+        `${
+          tens === 0
+            ? 'Pelas medidas, a página fica entre as 10% com menor nota'
+            : tens === 9
+              ? 'Pelas medidas, a página fica entre as 10% com maior nota'
+              : `Pelas medidas, a página fica à frente de ${String(tens)} em cada 10`
+        }, na comparação com as páginas iniciais de ${String(sites)} sites muito acessados no Brasil.`,
       kept: 'Nenhum ponto perdido',
       good: (list: string) => `Já está bom: ${list}.`,
       small: 'Nada aqui pede correção: os pontos vêm de pequenas distâncias do ideal.',
@@ -682,6 +707,9 @@ export const pt = {
         },
       ],
       mps: 'Segue o MPT.Br ou o MPS.BR? Guarde este boletim como evidência do teste. Ele não certifica a empresa nem o site.',
+      purposeTitle: 'O que esta página precisa acertar',
+      purpose: (type: string, goal: string, risks: string) =>
+        `Tipo de página reconhecido: ${type}. Quem visita quer ${goal}. Por isso, os especialistas olharam primeiro para o que mais atrapalha aqui: ${risks}. O tipo decide a ordem dos testes, e não muda o peso de uma falha.`,
       gradesTitle: 'Como a nota é feita',
       technicalRule: (critical: string, major: string, minor: string) =>
         `Cada nota começa em 100, e todo problema tira uma parte do que resta. Na técnica, uma falha crítica tira ${critical}, uma grave ${major} e uma média ${minor}. O que só uma pessoa pode confirmar tira cerca de um terço disso.`,
@@ -690,10 +718,11 @@ export const pt = {
       scale: 'A vai de 90 para cima, B de 80, C de 70, D de 60, e F fica abaixo disso.',
       limitsTitle: 'O que este boletim não diz',
       limits: [
+        'Como são as outras páginas do site, ou o sistema por trás delas. Este boletim vale só para a página do endereço acima.',
         'O que pessoas reais sentem ao usar o site. Para isso, observe alguém usando a página.',
         'Como a página se comporta em um aparelho de verdade, em outro momento, em outro lugar ou para quem está dentro de uma conta. As telas daqui são simuladas: chegam perto, mas não são iguais.',
         'Se a página cumpre a lei. Acessibilidade e cookies pedem a conferência de especialistas.',
-        'Se o seu público acha o site bonito. A nota de design foi calibrada em 73 sites com o olhar de uma inteligência artificial, e não de pessoas. Em 21 sites novos, ela errou por 11 pontos, em média.',
+        'Se o seu público acha o site bonito. A nota de design foi calibrada em 273 sites, 200 deles entre os mais acessados no Brasil. Quem avaliou as imagens foi uma inteligência artificial, corrigida com notas que pessoas deram a outros sites. Em 67 sites populares deixados de fora, a nota errou por 12 pontos, em média.',
       ],
       sourcesTitle: 'As fontes citadas neste boletim',
     },
@@ -771,6 +800,41 @@ export const pt = {
       exportsNote: 'Para guardar, comparar ou ligar a um processo automático.',
       json: 'Dados completos (JSON)',
       junit: 'Resultado para integração contínua (JUnit)',
+    },
+  },
+  /** What visitors come for on each type of page, and what fails them the most (engine/scenarios/test-basis.ts). */
+  purposes: {
+    store: {
+      goal: 'comparar produtos e comprar com confiança',
+      risks: 'preço, foto ou botão de compra com defeito, e demora para carregar',
+    },
+    article: {
+      goal: 'ler sem esforço',
+      risks: 'letra pequena ou clara demais, e anúncios que empurram ou cobrem o texto',
+    },
+    app: {
+      goal: 'terminar uma tarefa e confiar no resultado',
+      risks: 'botões que não respondem, erros que a página esconde e controles que o teclado não alcança',
+    },
+    docs: {
+      goal: 'achar uma resposta rápido',
+      risks: 'busca e índice que não levam à resposta, e tabelas que não cabem no celular',
+    },
+    landing: {
+      goal: 'entender a oferta em segundos e dar o próximo passo',
+      risks: 'falta de um título claro ou de um botão em destaque, demora e visual descuidado',
+    },
+    form: {
+      goal: 'preencher uma vez só e acertar',
+      risks: 'campos sem nome, alvos pequenos para o dedo e dados enviados sem proteção',
+    },
+    error: {
+      goal: 'saber o que houve e achar o caminho de volta',
+      risks: 'mensagem que não explica e falta de um link para seguir',
+    },
+    unknown: {
+      goal: 'fazer o que o título e os botões prometem',
+      risks: 'conteúdo ou ação principal ausente, coberto ou lento',
     },
   },
   /** What the coordinator recognized the page as. */

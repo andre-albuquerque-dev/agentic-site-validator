@@ -4,7 +4,7 @@ description: Visual design review of a rendered page from measurable signals - h
 license: Apache-2.0
 metadata:
   author: agentic-site-validator
-  version: "1.1"
+  version: "1.2"
 ---
 
 # UI design review
@@ -17,7 +17,7 @@ People tell four things apart when they judge the looks of a website (Moshagen a
 
 | Facet | What it asks | Criteria that measure it |
 |---|---|---|
-| Simplicity | Can a visitor take it in at a glance? | Amount of text, contours of the first screen, space between texts, alignment, line length |
+| Simplicity | Can a visitor take it in at a glance? | Amount of text, contours of the first screen, room taken by ads, space between texts, alignment, line length |
 | Variety | Is there something to look at, and a place to start? | Title against body size, imagery, a main action |
 | Color | Do the colors belong together and help to read? | Hues in use, the links' colors, legible text |
 | Craft | Was it made with care, and today? | Text size, line height, typefaces, size and style of the controls, sharp and undistorted images, current markup |

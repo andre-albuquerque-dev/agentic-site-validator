@@ -1,5 +1,6 @@
 /** The design grade, explained by the four aspects people judge a site's looks by (ADR-0043). */
 import type { Report } from '@agentic-site-validator/engine';
+import { aheadOfPopular, onCurrentScales, POPULAR_SITES } from '@agentic-site-validator/engine/rubric';
 import { Cost, pointsShown } from '../components/pen.tsx';
 import { Entry, Fold, Part } from '../components/ui.tsx';
 import { useCopy } from '../i18n/copy.tsx';
@@ -116,6 +117,9 @@ export function Design({ report, facets }: { report: Report; facets: readonly Fa
   return (
     <Part id="design" title={designPart.title} lead={designPart.lead} className="part-desk">
       {design.review && <Review review={design.review} />}
+      {design.measured !== null && onCurrentScales(report) && (
+        <p className="lead">{designPart.compared(aheadOfPopular(design.measured), POPULAR_SITES.count)}</p>
+      )}
       {design.reviewNote && <p className="note">{designPart.noReview}</p>}
       {design.measured === null ? (
         <p>{designPart.noScore}</p>

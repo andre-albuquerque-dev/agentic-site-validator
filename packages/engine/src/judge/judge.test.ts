@@ -13,7 +13,7 @@ import type {
 import { SPECIALIST_IDS } from '../schemas/contract.ts';
 import { JudgeVerdict, type DesignReview } from '../schemas/report.ts';
 import type { DesignReviewOutcome } from './design-review.ts';
-import { bandOf, ceilingOf, SEVERITY_SHARE } from './rubric.ts';
+import { aheadOfPopular, bandOf, ceilingOf, POPULAR_SITES, SEVERITY_SHARE } from './rubric.ts';
 import { judgeIncidents, lossesOf } from './score.ts';
 import { judgeRun } from './verdict.ts';
 
@@ -326,8 +326,8 @@ describe('the design grade (ADR-0043)', () => {
     const { design, technical: works } = verdictOf(
       designed(all({ 'visual.text-size': 0, 'visual.palette': 50, 'visual.link-color': 0 })),
     );
-    // 0.66 and 0.66 for two heavy ones at zero, 0.925 for a light one at half.
-    expect(design).toMatchObject({ score: 40, grade: 'F', measured: 40 });
+    // 0.75 and 0.75 for two heavy ones at zero, 0.925 for a light one at half.
+    expect(design).toMatchObject({ score: 52, grade: 'F', measured: 52 });
     const [simplicity, , color, craft] = design.facets;
     expect(simplicity?.points).toBe(0);
     expect(color?.criteria.slice(0, 2).map((c) => c.checkId)).toEqual([
@@ -336,10 +336,17 @@ describe('the design grade (ADR-0043)', () => {
     ]);
     expect(craft?.criteria[0]).toMatchObject({ checkId: 'visual.text-size', score: 0 });
     const lost = design.facets.reduce((sum, f) => sum + f.points, 0);
-    expect(Math.abs(lost - (100 - 100 * 0.66 * 0.66 * 0.925))).toBeLessThan(0.3);
+    expect(Math.abs(lost - (100 - 100 * 0.75 * 0.75 * 0.925))).toBeLessThan(0.3);
     // How it looks takes nothing from how it works.
     expect(works.score).toBe(100);
     expect(works.coverage.denominator).toBe(0);
+  });
+
+  it('places a score among the popular sites the scales were set on', () => {
+    const { deciles } = POPULAR_SITES;
+    expect(deciles).toHaveLength(9);
+    expect([...deciles]).toEqual([...deciles].sort((x, y) => x - y));
+    expect([0, deciles[0], deciles[4], 100].map(aheadOfPopular)).toEqual([0, 1, 5, 9]);
   });
 
   it('takes each criterion as its mean over the computer and the phone', () => {

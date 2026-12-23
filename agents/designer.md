@@ -31,7 +31,7 @@ Look at the page the way a person does and say how good it looks. The `visual` a
 ## What you receive
 
 - The first screen on one computer and one phone, and the whole page on the computer.
-- The page type from the site profile, and the language to write in.
+- What the page is: its type, what a visitor comes to do there, what fails them the most, its language and what it is built with. Judge the design for that purpose. The language to write in comes with it.
 
 You do not receive the measured score. Your rating is averaged with it, so it is worth more when it is your own.
 

@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-22
 - **Builds on:** [ADR-0002](0002-deterministic-checks-with-optional-llm.md) (Claude is optional), [ADR-0014](0014-model-effort-and-token-budget-per-role.md) (models and budgets), [ADR-0036](0036-ui-e2e-and-self-validation.md) (no screenshot is kept), [ADR-0042](0042-every-failure-lowers-the-grade.md) (the technical grade)
+- **Amended by:** [ADR-0048](0048-design-scales-from-popular-sites.md): 22 criteria, new scales and shares, and new numbers on how far to trust them
 
 ## Context
 

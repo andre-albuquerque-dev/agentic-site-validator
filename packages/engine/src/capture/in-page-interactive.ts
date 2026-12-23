@@ -191,7 +191,7 @@ export function openDialog({ close }: { close: string }, h: VisualHelpers): Dial
   ].filter((d) => h.isShown(d));
   const dialog = dialogs.at(-1);
   if (!dialog) return null;
-  const box = dialog.getBoundingClientRect();
+  const box = Element.prototype.getBoundingClientRect.call(dialog);
   const { clientWidth, clientHeight } = document.documentElement;
   const outsidePx = Math.max(0, -box.left, -box.top, box.right - clientWidth, box.bottom - clientHeight);
   let modal = false;

@@ -5,6 +5,7 @@
  */
 import type { ConditionFacts } from '../profile/conditions.ts';
 import { planScenarios } from '../scenarios/planner.ts';
+import { techniquesFor } from '../scenarios/test-basis.ts';
 import type {
   AgentBrief,
   Budget,
@@ -84,7 +85,7 @@ export function budgetFor(
   return overrides[agentId] ?? DEFAULT_BUDGETS[agentId] ?? DEFAULT_BUDGET;
 }
 
-/** The brief an agent receives: its planned scenarios and, with Claude on, its skills (ADR-0012). */
+/** The brief an agent receives: its planned scenarios with their test techniques (ADR-0046) and, with Claude on, its skills (ADR-0012). */
 export function briefFor(
   agentId: SpecialistId,
   budget: Budget,
@@ -99,7 +100,7 @@ export function briefFor(
     agentId,
     objective: OBJECTIVES[agentId],
     scenarios: [...scenarios],
-    techniques: [],
+    techniques: techniquesFor(scenarios.map((s) => s.id)),
     skills: [...skills],
     ...(journeys.length > 0 ? { journeys: [...journeys] } : {}),
     expectedOutput: 'agent-result@1',

@@ -21,6 +21,8 @@ export const SOURCES_EN: Readonly<Record<string, string>> = {
     'The research behind VisAWI, a questionnaire that measures the beauty of sites in four aspects.',
   'Reinecke et al., CHI 2013': 'A study with 548 people and 450 sites on what pleases at first sight.',
   'Aalto Interface Metrics': 'Visual metrics gathered and validated by Aalto University, in Finland.',
+  'Better Ads Standards':
+    'The kinds of ads people tolerate the least, from surveys by the Coalition for Better Ads.',
   'OWASP ASVS 5.0': 'The security checklist of OWASP, the world’s reference in web application security.',
   'OWASP Secure Headers Project': 'OWASP’s project on the protections a server turns on in the browser.',
   'Core Web Vitals': 'The three measures of experience Google follows on every site.',

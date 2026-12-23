@@ -6,7 +6,7 @@
 
 Paste an address. A lead agent studies the page and plans the evaluation, six specialists test it at the same time, and a judge closes two grades from A to F. You get the answer in plain words, in English or Portuguese, with the reason behind every point.
 
-![The home page asks "What grade would your site get?" and shows an example page being corrected](docs/images/home.png)
+![The home page asks "What grade would your page get?" and shows an example page being corrected](docs/images/home.png)
 
 ## Why use it
 
@@ -30,7 +30,7 @@ You need [Node.js](https://nodejs.org/) 24.2 or later. Clone the repository and,
 npm start
 ```
 
-The first time, it installs what it needs and downloads two browsers (a few hundred MB). Then it opens `http://127.0.0.1:5170/`. Paste an address and choose **Grade my site**. Ctrl+C stops it.
+The first time, it installs what it needs and downloads two browsers (a few hundred MB). Then it opens `http://127.0.0.1:5170/`. Paste an address and choose **Grade this page**. Ctrl+C stops it.
 
 On Windows, the first run also asks the system to install the public certificate authorities that Windows already trusts. They stay on the machine.
 

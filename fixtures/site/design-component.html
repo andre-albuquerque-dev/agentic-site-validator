@@ -13,7 +13,10 @@
   <body>
     <whole-page></whole-page>
     <script>
-      const inside = document.querySelector('whole-page').attachShadow({ mode: 'open' });
+      const host = document.querySelector('whole-page');
+      const inside = host.attachShadow({ mode: 'open' });
+      // Some components give this name a meaning of their own.
+      host.getBoundingClientRect = () => undefined;
       const page = new XMLHttpRequest();
       page.open('GET', '/design-current.html', false);
       page.send();

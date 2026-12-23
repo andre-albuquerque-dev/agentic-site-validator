@@ -109,6 +109,19 @@ Reconnaissance records each signal with the evidence that produced it.
 | Landing page | `visual.design`, `performance.core`, `visual.core`, `responsive.core`, `dom.seo` |
 | Form-centric page | `dom.forms`, `responsive.core`, `network.privacy-signals` |
 
+### What each page has to get right
+
+Each type also has a test basis ([ADR-0046](adr/0046-test-basis-by-page-type.md)): what a visitor comes to do there, what fails them the most, and the ISTQB techniques of every scenario. It reaches the agents in their briefs and the reader in the report. It never changes a result.
+
+| Page type | A visitor comes to |
+|---|---|
+| Product or product listing | Compare products and buy with confidence |
+| Article | Read a text without effort |
+| Web app | Finish a task and trust the result |
+| Documentation | Find one answer quickly |
+| Landing page | Understand the offer in seconds and take the next step |
+| Form-centric page | Fill the form once and get it right |
+
 ## How the plan ranks scenarios
 
 The planner ([`scenarios/planner.ts`](../packages/engine/src/scenarios/planner.ts)) gives each applicable scenario a risk: impact times likelihood.
@@ -135,5 +148,6 @@ Agents add follow-ups on their own to scope a finding, within their budget (thre
 ## Adding a scenario
 
 1. Define it in the catalog module ([`scenarios/catalog.ts`](../packages/engine/src/scenarios/catalog.ts)) with its applicability rule and safety class. A test keeps the module and this page in step.
-2. Add a fixture page where it must run and one where it must not.
-3. Document it in this page in the same pull request.
+2. Name its test technique in [`scenarios/test-basis.ts`](../packages/engine/src/scenarios/test-basis.ts). A test fails without it.
+3. Add a fixture page where it must run and one where it must not.
+4. Document it in this page in the same pull request.

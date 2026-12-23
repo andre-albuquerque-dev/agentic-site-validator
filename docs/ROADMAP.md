@@ -215,6 +215,8 @@ Built in three pull requests:
 - The design has its own grade, from 21 measured criteria and, when the user asks, a design critic that sees the page ([ADR-0043](adr/0043-design-grade-and-review.md)).
 - The home page explains the tool, and the report is written for the owner of the site, in Portuguese and English ([ADR-0044](adr/0044-a-report-for-the-owner-of-the-site.md)).
 - The tool has a palette, a color per grade, medals, a logo and its author's name, and the report downloads as PDF or HTML ([ADR-0045](adr/0045-brand-and-pdf.md)).
+- The home page says that a run judges one page, never the whole site. The agents know what the page is for and which test techniques they apply ([ADR-0046](adr/0046-test-basis-by-page-type.md)), and slow runs stop repeating finished measurements ([ADR-0047](adr/0047-faster-runs-on-the-same-measurements.md)).
+- The design scales are set on 200 popular Brazilian sites, corrected with people's ratings, and the report compares the page with them ([ADR-0048](adr/0048-design-scales-from-popular-sites.md)).
 
 ## 12. One-command start and v1.0.0
 

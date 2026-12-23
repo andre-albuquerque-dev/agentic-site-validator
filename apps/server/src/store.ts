@@ -6,6 +6,7 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readStoredReport, type Grade, type Report } from '@agentic-site-validator/engine';
+import { onCurrentScales } from '@agentic-site-validator/engine/rubric';
 
 /** Run ids are UUIDs, so a requested id can never name another path. */
 export const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -26,6 +27,8 @@ export interface ReportSummary {
   /** How well it works and how good it looks (ADR-0042, ADR-0043); null without a grade. */
   technical: GradeSummary;
   design: GradeSummary;
+  /** The design was measured on earlier scales, so its score does not compare with a new one (ADR-0048). */
+  earlierScales?: true;
   startedAt: string;
   finishedAt: string;
   /** When retention deletes it. */
@@ -125,6 +128,7 @@ export class ReportStore {
       status: report.status,
       technical: gradeOf(report.verdict?.technical),
       design: gradeOf(report.verdict?.design),
+      ...(!onCurrentScales(report) && { earlierScales: true as const }),
       startedAt: report.startedAt,
       finishedAt: report.finishedAt,
       deletesAt: new Date(entry.savedAt + this.#retentionMs).toISOString(),

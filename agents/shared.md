@@ -122,6 +122,7 @@ Code enforces the limits: 120 characters for a title, 600 for a description, 400
 
 Every token is paid by the person running the tool ([ADR-0014](../docs/adr/0014-model-effort-and-token-budget-per-role.md)).
 
+- A `<page>` block says what the page is for, what hurts its visitors the most and how you tested it ([ADR-0046](../docs/adr/0046-test-basis-by-page-type.md)). Use it to say what a finding costs there. It is context, not evidence: it never adds a finding or changes a severity.
 - Explain the findings you received in one batched answer. Do not ask for data the brief already gives, and do not restate the input.
 - Write as "How to answer" says. Leave out preambles, summaries and repeated caveats.
 - Load a skill only when its description matches the task in front of you, and read reference files only when the skill points to them for that task.

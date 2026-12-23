@@ -96,6 +96,13 @@ export const CHECKS_EN: Readonly<Record<string, CheckCopy>> = {
     fix: 'Remove borders and ornaments that do not help people understand. Widen the space between blocks and leave the main thing on its own.',
     measure: 'Outlines and details in the first screen',
   },
+  'visual.ads': {
+    name: 'Room for ads',
+    problem: 'Ads take the place of the content',
+    why: 'Ads fill a good part of the first two screens. People who came for the content have to look for it, and the page seems less trustworthy.',
+    fix: 'Keep the first screen for the content and move the ads down. Use fewer and smaller blocks: the industry standard rejects pages with more than 30% of ads.',
+    measure: 'Ads in the first two screens',
+  },
   'visual.spacing': {
     name: 'Space between texts',
     problem: 'The texts sit against each other',

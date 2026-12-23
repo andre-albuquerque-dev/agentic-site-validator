@@ -92,14 +92,19 @@ function jobsFor(scenarios: readonly string[]): DeviceJob[] {
 }
 
 /** A device's session, or why it could not be had. */
-async function sessionOn(ctx: AgentContext, job: DeviceJob, desktop: Destinations): Promise<Turned | string> {
+async function sessionOn(
+  ctx: AgentContext,
+  job: DeviceJob,
+  desktop: Destinations,
+  keep: string,
+): Promise<Turned | string> {
   const live = await ctx.captures.live(
     job.device,
     async (view): Promise<Turned> => ({
       ...(job.navigation ? { navigation: await reach(view, desktop) } : {}),
       ...(job.landscape ? { landscape: await turn(view) } : {}),
     }),
-    { signal: ctx.signal, holder: contextShare(ctx.brief.agentId) },
+    { signal: ctx.signal, holder: contextShare(ctx.brief.agentId), keep },
   );
   return 'unavailable' in live ? live.unavailable : live.value;
 }
@@ -143,7 +148,7 @@ export async function runLive(
       const captured = await ctx.captures.device(job.device);
       const reason = unavailableReason(captured);
       if (reason !== undefined || !('capture' in captured)) return { job, outcome: reason ?? 'no capture' };
-      return { job, capture: captured.capture, outcome: await sessionOn(ctx, job, destinations) };
+      return { job, capture: captured.capture, outcome: await sessionOn(ctx, job, destinations, 'turn') };
     }),
   );
   return async () => {
@@ -204,7 +209,7 @@ async function confirm(
   if (!ctx.followUp(`re-check ${job.device}'s navigation and landscape`, `live:${job.device}:again`)) {
     return analyses;
   }
-  const again = await sessionOn(ctx, job, destinations);
+  const again = await sessionOn(ctx, job, destinations, 'turn-again');
   if (typeof again === 'string') return analyses;
   const later = analyze(capture, again);
   return analyses.map((analysis) => {

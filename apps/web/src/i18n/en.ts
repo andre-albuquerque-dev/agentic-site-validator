@@ -5,7 +5,7 @@ const many = (n: number, one: string, more: string) => `${String(n)} ${n === 1 ?
 
 export const en: Ui = {
   meta: {
-    title: 'Agentic Site Validator: what grade would your site get?',
+    title: 'Agentic Site Validator: what grade would your page get?',
     description:
       'Paste the address of a page and get two grades, one for its design and one for how it works, with the reason for each and what to fix first.',
     live: (site) => `Grading ${site}`,
@@ -151,19 +151,19 @@ export const en: Ui = {
   },
 
   home: {
-    title: 'What grade would your site get?',
+    title: 'What grade would your page get?',
     lead: (criteria) =>
-      `Paste the address of the page. Six specialists open it on eight screens, check ${String(criteria)} criteria and hand you a report card: one grade for the design, one for how it works, the reason for each and what to fix first.`,
+      `Paste its address. Six specialists open the page on eight screens, check ${String(criteria)} criteria and hand you a report card: one grade for the design, one for how it works, the reason for each and what to fix first.`,
     field: 'Page address',
     placeholder: 'https://www.yoursite.com',
-    submit: 'Grade my site',
+    submit: 'Grade this page',
     busy: 'Starting…',
     empty: 'Type the address of the page you want graded.',
     incomplete: 'That address does not look complete. An example: www.yoursite.com.',
     refused: 'The evaluation did not start, because the server refused the request.',
     offline: 'The tool did not answer. See whether it is still open in the terminal where you ran npm start.',
     reassurance:
-      'It is free and runs on your computer. It only looks at the page: it submits no forms, signs in nowhere and buys nothing.',
+      'The grade is for the exact page at this address, not for the whole site. It is free, runs on your computer and only looks: it submits no forms, signs in nowhere and buys nothing.',
     options: {
       title: 'More options',
       loadTest:
@@ -202,7 +202,7 @@ export const en: Ui = {
       notes: [
         { text: 'An image that does not load', cost: '−11 technical' },
         { text: 'Text too pale to read', cost: '−8 design' },
-        { text: 'A button too small for a finger', cost: '−29 design, −4 technical' },
+        { text: 'A button too small for a finger', cost: '−20 design, −4 technical' },
       ],
       more: 'The report card explains each item in text: what happens to a visitor and how to fix it.',
     },
@@ -229,6 +229,18 @@ export const en: Ui = {
       keep: 'Keep',
       errorTitle: 'Your report cards did not load',
       retry: 'Try again',
+    },
+    scope: {
+      title: 'Every page deserves a grade of its own',
+      lead: 'The report card is for the exact page you paste. It does not go through the other pages, nor test the system behind them.',
+      caption: 'Example: you pasted the address of the checkout',
+      pages: [
+        { address: 'yoursite.com', note: 'For another report card' },
+        { address: 'yoursite.com/products', note: 'For another report card' },
+        { address: 'yoursite.com/checkout', note: 'This one gets the grade' },
+      ],
+      close:
+        'Your home page can shine while the checkout scares customers away. Start with the page that matters most today. Then paste the next one: every address earns a new report card.',
     },
     receive: {
       title: 'A report card you can read, with proof of every point',
@@ -330,6 +342,11 @@ export const en: Ui = {
             'Yes. The tool is free software and runs on your computer. Only the options with Claude cost anything: they are off by default and use the Anthropic account of whoever installed it.',
         },
         {
+          question: 'Does the grade cover the whole site?',
+          answer:
+            'No. It covers the page at the address you pasted, as it opens for someone who has not signed in. To know the others, grade them one at a time. Start with the home page and the one where customers decide.',
+        },
+        {
           question: 'Does my site’s data go anywhere?',
           answer:
             'Not if you leave the Claude options off. The page is opened from your computer, and the report card, text only, stays on it until the date it is deleted.',
@@ -361,7 +378,7 @@ export const en: Ui = {
         },
       ],
     },
-    last: { title: 'Find out your site’s grade', button: 'Paste the address' },
+    last: { title: 'Find out your page’s grade', button: 'Paste the address' },
   },
 
   live: {
@@ -587,6 +604,14 @@ export const en: Ui = {
     designPart: {
       title: 'The design',
       lead: 'Research shows that people judge the look of a site by four aspects. This is how the page does in each.',
+      compared: (tens, sites) =>
+        `${
+          tens === 0
+            ? 'By the measures, it is among the 10% with the lowest grade'
+            : tens === 9
+              ? 'By the measures, it is among the 10% with the highest grade'
+              : `By the measures, it is ahead of ${String(tens)} in 10`
+        }, compared with the home pages of ${String(sites)} popular sites in Brazil.`,
       kept: 'No points lost',
       good: (list) => `Already good: ${list}.`,
       small: 'Nothing here needs fixing: the points come from small distances from the ideal.',
@@ -673,6 +698,9 @@ export const en: Ui = {
         },
       ],
       mps: 'Do you follow TMMi, CMMI or MPS.BR? Keep this report card as evidence of the test. It certifies neither the company nor the site.',
+      purposeTitle: 'What this page has to get right',
+      purpose: (type, goal, risks) =>
+        `Recognized as ${type}. Visitors come to ${goal}. So the specialists looked first at what gets in the way the most here: ${risks}. The type sets the order of the tests, and does not change what a failure weighs.`,
       gradesTitle: 'How a grade is made',
       technicalRule: (critical, major, minor) =>
         `Each grade starts at 100, and every problem takes a share of what is left. In the technical one, a critical failure takes ${critical}, a serious one ${major} and a moderate one ${minor}. What only a person can confirm takes about a third of that.`,
@@ -681,10 +709,11 @@ export const en: Ui = {
       scale: 'A runs from 90 up, B from 80, C from 70, D from 60, and F is anything below.',
       limitsTitle: 'What this report card does not say',
       limits: [
+        'What the other pages of the site are like, or the system behind them. This report card is only about the page at the address above.',
         'What real people feel when they use the site. For that, watch someone use the page.',
         'How the page behaves on a real device, at another time, from another place or for someone signed in to an account. The screens here are simulated: close, but not the same.',
         'Whether the page complies with the law. Accessibility and cookies need a specialist’s check.',
-        'Whether your audience finds the site beautiful. The design grade was calibrated on 73 sites with the eye of an artificial intelligence, not of people. On 21 new sites, it was 11 points off on average.',
+        'Whether your audience finds the site beautiful. The design grade was calibrated on 273 sites, 200 of them among the most accessed in Brazil. An artificial intelligence rated their images, corrected with the ratings people gave to other sites. On 67 popular sites kept apart, it was 12 points off on average.',
       ],
       sourcesTitle: 'The sources this report card cites',
     },
@@ -759,6 +788,40 @@ export const en: Ui = {
       exportsNote: 'To keep, to compare or to plug into an automated process.',
       json: 'Full data (JSON)',
       junit: 'Result for continuous integration (JUnit)',
+    },
+  },
+  purposes: {
+    store: {
+      goal: 'compare products and buy with confidence',
+      risks: 'a faulty price, photo or buy button, and a slow page',
+    },
+    article: {
+      goal: 'read without effort',
+      risks: 'text too small or too pale, and ads that push or cover it',
+    },
+    app: {
+      goal: 'finish a task and trust the result',
+      risks: 'buttons that do nothing, errors the page hides and controls the keyboard cannot reach',
+    },
+    docs: {
+      goal: 'find an answer quickly',
+      risks: 'a search or an index that does not lead to it, and tables that do not fit a phone',
+    },
+    landing: {
+      goal: 'understand the offer in seconds and take the next step',
+      risks: 'no clear title or no button that stands out, a slow page and a careless look',
+    },
+    form: {
+      goal: 'fill it in once and get it right',
+      risks: 'fields without a name, targets too small for a finger and data sent without protection',
+    },
+    error: {
+      goal: 'learn what happened and find the way back',
+      risks: 'a message that does not explain and no link to go on',
+    },
+    unknown: {
+      goal: 'do what its title and buttons promise',
+      risks: 'the main content or action missing, covered or slow',
     },
   },
   pageTypes: {

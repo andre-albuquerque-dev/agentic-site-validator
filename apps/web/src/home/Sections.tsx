@@ -37,6 +37,28 @@ function Sample() {
   );
 }
 
+/** What the grade covers: the pasted page and no other, shown on three addresses of one site. */
+function Scope() {
+  const { scope } = useCopy().ui.home;
+  const last = scope.pages.length - 1;
+  return (
+    <Part id="scope" title={scope.title} lead={scope.lead}>
+      <figure className="scope">
+        <figcaption className="small">{scope.caption}</figcaption>
+        <ul>
+          {scope.pages.map(({ address, note }, i) => (
+            <li key={address} className={i === last ? 'scope-graded' : undefined}>
+              <span translate="no">{address}</span>
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      </figure>
+      <p className="lead scope-close">{scope.close}</p>
+    </Part>
+  );
+}
+
 function Receive() {
   const { receive } = useCopy().ui.home;
   return (
@@ -157,6 +179,7 @@ function Questions() {
 export function Sections() {
   return (
     <>
+      <Scope />
       <Receive />
       <Why />
       <How />

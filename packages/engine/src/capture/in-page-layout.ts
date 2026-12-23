@@ -59,7 +59,7 @@ export function selectorOf(element: Element): string {
 
 /** Rendered and visible: not hidden by `display`, `visibility` or `opacity`, and not of zero size. */
 export function isShown(element: Element): boolean {
-  const box = element.getBoundingClientRect();
+  const box = Element.prototype.getBoundingClientRect.call(element);
   if (box.width === 0 || box.height === 0) return false;
   return element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 }
@@ -91,7 +91,7 @@ export function targetFlags(element: Element, h: Helpers): TargetFlags {
  * an ancestor that clips its content, as the hidden slides of a carousel are.
  */
 export function offscreen(element: Element): boolean {
-  const box = element.getBoundingClientRect();
+  const box = Element.prototype.getBoundingClientRect.call(element);
   const outside = (c: { left: number; right: number; top: number; bottom: number }) =>
     box.right <= c.left || box.left >= c.right || box.bottom <= c.top || box.top >= c.bottom;
   const page = { left: 0, right: document.documentElement.clientWidth, top: -Infinity, bottom: Infinity };
@@ -99,7 +99,7 @@ export function offscreen(element: Element): boolean {
   for (let el = element.parentElement; el && el !== document.body; el = el.parentElement) {
     const style = getComputedStyle(el);
     const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
-    if (clips && outside(el.getBoundingClientRect())) return true;
+    if (clips && outside(Element.prototype.getBoundingClientRect.call(el))) return true;
   }
   return false;
 }
@@ -236,7 +236,7 @@ export function navigationOf(textMax: number, h: Helpers): NavigationLink[] {
 export function readLayout(limits: LayoutLimits, h: Helpers): PageLayout {
   const root = document.documentElement;
   const box = (el: Element) => {
-    const r = el.getBoundingClientRect();
+    const r = Element.prototype.getBoundingClientRect.call(el);
     return { x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height };
   };
   const images = [...document.images];
@@ -312,7 +312,7 @@ export function wideKind(element: Element, container: number): OverflowKind {
   const parent = element.parentElement ? getComputedStyle(element.parentElement).display : '';
   if (parent.includes('flex') && style.minWidth === 'auto') return 'flex-item';
   if (parent.includes('grid')) return 'grid-item';
-  const width = element.getBoundingClientRect().width;
+  const width = Element.prototype.getBoundingClientRect.call(element).width;
   const root = document.documentElement.clientWidth;
   if (Math.abs(width - window.innerWidth) < 1 && window.innerWidth > root) return 'viewport-units';
   return parseFloat(style.minWidth) > container ? 'min-width' : 'width';
@@ -334,7 +334,7 @@ export function causeOf(leaf: Element, h: Helpers): { element: Element; cause: O
     el = el.parentElement
   ) {
     const container = el.parentElement.clientWidth;
-    if (el.getBoundingClientRect().width > container + 1)
+    if (Element.prototype.getBoundingClientRect.call(el).width > container + 1)
       return { element: el, cause: h.wideKind(el, container) };
   }
   // Nothing is wider than its container: an offset, a margin or a transform pushes it out.
@@ -347,7 +347,7 @@ export function readOverflow(max: number, h: Helpers): { causes: OverflowCause[]
   const limit = root.clientWidth + 1;
   if (root.scrollWidth <= limit) return { causes: [], total: 0 };
   const reach = (el: Element) => {
-    const r = el.getBoundingClientRect();
+    const r = Element.prototype.getBoundingClientRect.call(el);
     // An element that scrolls or clips its own content keeps it inside its box.
     const content = getComputedStyle(el).overflowX === 'visible' ? el.scrollWidth : 0;
     return r.left + window.scrollX + Math.max(r.width, content);
@@ -361,7 +361,7 @@ export function readOverflow(max: number, h: Helpers): { causes: OverflowCause[]
   const causes = new Map<Element, OverflowCause>();
   for (const leaf of leaves) {
     const { element, cause } = h.causeOf(leaf, h);
-    const width = element.getBoundingClientRect().width;
+    const width = Element.prototype.getBoundingClientRect.call(element).width;
     const tag = element.tagName.toLowerCase();
     causes.set(element, {
       selector: h.selectorOf(element),
@@ -441,7 +441,7 @@ export function pinned(element: Element, cache: Map<Element, Element | null>): E
     }
     chain.push(el);
     const style = getComputedStyle(el);
-    const box = el.getBoundingClientRect();
+    const box = Element.prototype.getBoundingClientRect.call(el);
     const stuckTop = Math.abs(box.top - parseFloat(style.top)) < 1;
     const stuckBottom = Math.abs(window.innerHeight - box.bottom - parseFloat(style.bottom)) < 1;
     if (style.position === 'fixed' || (style.position === 'sticky' && (stuckTop || stuckBottom))) {
@@ -501,7 +501,7 @@ export function* readStickyCoverage(
     if (sample.pct > best.pct) best = { ...sample, scrollY: window.scrollY };
   }
   const elements = best.elements.slice(0, maxElements).map((el) => {
-    const r = el.getBoundingClientRect();
+    const r = Element.prototype.getBoundingClientRect.call(el);
     const position = getComputedStyle(el).position;
     return { selector: h.selectorOf(el), position, x: r.x, y: r.y, width: r.width, height: r.height };
   });

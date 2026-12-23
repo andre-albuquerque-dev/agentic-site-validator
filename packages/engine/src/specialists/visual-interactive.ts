@@ -313,7 +313,7 @@ async function sessionOn(
   const live = await ctx.captures.live(
     device,
     (view) => runSession(view, capture, scenarios, terms(capture)),
-    { signal: ctx.signal, holder: contextShare(ctx.brief.agentId) },
+    { signal: ctx.signal, holder: contextShare(ctx.brief.agentId), keep: 'interactive' },
   );
   return 'unavailable' in live ? live.unavailable : live.value;
 }
@@ -385,6 +385,7 @@ async function confirm(
   const again = await ctx.captures.live(DESKTOP.id, (view) => runSession(view, first.capture, replay, []), {
     signal: ctx.signal,
     holder: contextShare(ctx.brief.agentId),
+    keep: 'interactive-replay',
   });
   if ('unavailable' in again) return analyses;
   const seen = analyze(again.value, pageType);

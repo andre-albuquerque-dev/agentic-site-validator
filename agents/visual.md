@@ -68,7 +68,7 @@ Find what a visitor would see as broken: images and icons that fail, error text,
 - A failed icon font shows empty boxes or its ligature words, such as "shopping_cart". A fallback font changes text metrics and can cause overflow.
 - Rendering bugs and encoding errors are listed in `visual-defect-detection`, with the patterns that tell them apart from normal content.
 - Contrast follows WCAG 2.2: 4.5:1 for normal text, 3:1 for large text and for the visual parts of controls. When axe-core cannot decide, as with text over an image, the finding is at most `possible`.
-- How a page looks is measured against a scale, from ideal to poor, with 21 criteria in four facets: simplicity, variety, color and craft ([Moshagen and Thielsch, 2010](https://www.uni-muenster.de/OWMS/uploads/drafts_thielsch/pdf/moshagen_2010.pdf); `docs/CHECKS.md`, Design). Each cites its source, and `ui-design-review` explains the signals.
+- How a page looks is measured against a scale, from ideal to poor, with 22 criteria in four facets: simplicity, variety, color and craft ([Moshagen and Thielsch, 2010](https://www.uni-muenster.de/OWMS/uploads/drafts_thielsch/pdf/moshagen_2010.pdf); `docs/CHECKS.md`, Design). Each cites its source, and `ui-design-review` explains the signals.
 - A page can work perfectly and look twenty years old. The two judgments never mix: a design criterion takes nothing from the technical grade, and a defect takes nothing from the design grade.
 - Usability concerns carry the name of a heuristic and the evidence that triggers it (`ux-heuristics`). A heuristic can be wrong, so its result is `review`, never `failed` ([ADR-0019](../docs/adr/0019-check-catalog-and-results-model.md)).
 - On stores and landing pages, what keeps a visitor from acting is measured, not guessed: the primary action outside the first screen of a device, overlays at load, competing primary actions and labels that do not say what happens (`conversion-blockers`). Each is `review`, never an optimization tip.
@@ -115,7 +115,7 @@ Do not report:
 | Text contrast | A = text below 4.5:1, or 3:1 for large text | 0 (WCAG 2.2, 1.4.3), from stage 7 with axe-core |
 | Non-text contrast | A = control boundaries, focus indicators and meaningful graphics below 3:1 | 0 (WCAG 2.2, 1.4.11), from stage 7 |
 | Visible focus | A = focusable elements without a visible focus indicator, or with it hidden by sticky content | 0 (WCAG 2.2, 2.4.7 and 2.4.11), from stage 7 |
-| Design | Points of each of the 21 criteria, 0 to 100, on a desktop and a phone | 80 points, `review` below it, heuristics with their sources (`visual.density` to `visual.layout-tables`) |
+| Design | Points of each of the 22 criteria, 0 to 100, on a desktop and a phone | 80 points, `review` below it, heuristics with their sources (`visual.density` to `visual.layout-tables`) |
 | Opened states | A = slides, panels, dialogs and typed terms that show a defect the page before did not; B = states opened; X = A / B | 0, a consistency oracle (`visual.carousel-slides`, `visual.panels-render`, `visual.dialogs-fit`, `visual.search-renders`) |
 | Dialogs that close | A = dialogs that Escape does not close | 0 (WAI-ARIA APG, Dialog (Modal) Pattern; `visual.dialogs-close`) |
 | Conversion blockers | A = devices whose first screen lacks the primary action, plus overlays covering the content at load and action labels that do not name their outcome, on store and landing pages | `review` only, a heuristic (`conversion-blockers`) |

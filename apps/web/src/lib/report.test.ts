@@ -302,6 +302,7 @@ describe('two evaluations of the same page', () => {
       { grade: 'technical', then: 41, now: verdict.technical.score },
     ]);
     expect(movedSince(summary({ design: { grade: null, score: null } }), verdict)).toHaveLength(1);
+    expect(movedSince(summary({ earlierScales: true }), verdict).map((m) => m.grade)).toEqual(['technical']);
     expect(movedSince(summary({}), null)).toEqual([]);
   });
 });
